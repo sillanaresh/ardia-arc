@@ -366,6 +366,47 @@ pub fn main_bundle_id() -> Option<String> {
     None
 }
 
+pub const LOGIN_KEYCHAIN_KEY: &str = "ArdiaLoginKeychain";
+
+#[cfg(target_os = "macos")]
+fn main_bundle_string(key: &str) -> Option<String> {
+    use objc2::rc::Retained;
+    use objc2::runtime::AnyObject;
+    use objc2::{class, msg_send};
+    use objc2_foundation::NSString;
+    let bundle: Option<Retained<AnyObject>> = unsafe { msg_send![class!(NSBundle), mainBundle] };
+    let key = NSString::from_str(key);
+    let value: Option<Retained<AnyObject>> =
+        unsafe { msg_send![&*bundle?, objectForInfoDictionaryKey: &*key] };
+    let value = value?;
+    let is_string: bool = unsafe { msg_send![&*value, isKindOfClass: class!(NSString)] };
+    if !is_string {
+        return None;
+    }
+    let text: Retained<NSString> = unsafe { Retained::cast_unchecked(value) };
+    Some(text.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn main_bundle_string(_key: &str) -> Option<String> {
+    None
+}
+
+pub fn opts_into_the_login_keychain(bundle_id: Option<&str>, marker: Option<&str>) -> bool {
+    bundle_id == Some(RELEASE_BUNDLE_ID) && marker == Some("YES")
+}
+
+pub fn uses_the_login_keychain() -> bool {
+    static LOGIN_KEYCHAIN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *LOGIN_KEYCHAIN.get_or_init(|| {
+        team_signed()
+            || opts_into_the_login_keychain(
+                main_bundle_id().as_deref(),
+                main_bundle_string(LOGIN_KEYCHAIN_KEY).as_deref(),
+            )
+    })
+}
+
 pub fn team_signed() -> bool {
     static TEAM_SIGNED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *TEAM_SIGNED.get_or_init(|| {
@@ -687,7 +728,7 @@ impl LaunchConfig {
         options.test_hooks = test_hooks;
         options.program = self.program.clone();
         options.scratch_data_dir = self.scratch;
-        options.mock_keychain = self.scratch || !team_signed();
+        options.mock_keychain = self.scratch || !uses_the_login_keychain();
         options.background = self.background;
         options.allow_audio = self.allow_audio;
         options.allow_occlusion = self.allow_occlusion;
@@ -712,6 +753,24 @@ mod tests {
     use super::*;
 
     #[cfg(target_os = "macos")]
+    #[test]
+    fn only_a_marked_release_bundle_opts_into_the_login_keychain() {
+        assert!(opts_into_the_login_keychain(
+            Some(RELEASE_BUNDLE_ID),
+            Some("YES")
+        ));
+        assert!(!opts_into_the_login_keychain(Some(RELEASE_BUNDLE_ID), None));
+        assert!(!opts_into_the_login_keychain(
+            Some(RELEASE_BUNDLE_ID),
+            Some("NO")
+        ));
+        assert!(!opts_into_the_login_keychain(
+            Some(DEV_BUNDLE_ID),
+            Some("YES")
+        ));
+        assert!(!opts_into_the_login_keychain(None, Some("YES")));
+    }
+
     #[test]
     fn prewarm_env_is_read_once_from_the_launch_environment() {
         let captured = prewarm_env(
@@ -1013,7 +1072,7 @@ mod tests {
         assert_eq!(mac_data_folder(Some("../escape")), DEV_DATA_FOLDER);
         assert_eq!(mac_data_folder(Some("a/b")), DEV_DATA_FOLDER);
         let options = config.launch_options();
-        assert_eq!(options.mock_keychain, !team_signed());
+        assert_eq!(options.mock_keychain, !uses_the_login_keychain());
         assert!(
             options
                 .to_args()

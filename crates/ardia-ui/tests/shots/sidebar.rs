@@ -614,6 +614,33 @@ pub(super) fn shoot_the_arc_peek() {
         shot.settle();
     }
     shot.film_frame("arc-command", 0, 1512, 949);
+    let closed = ardia_state::windows::CommandBarState {
+        open: false,
+        initial_text: String::new(),
+        new_tab: None,
+        placement: ardia_state::windows::CommandBarPlacementState::Field,
+    };
+    shot.act(Action::SetCommandBar {
+        window: shot.window.clone(),
+        state: closed.clone(),
+    });
+    shot.act(Action::ToggleSidebar {
+        window: shot.window.clone(),
+    });
+    shot.settle();
+    shot.act(Action::SetCommandBar {
+        window: shot.window.clone(),
+        state: ardia_state::windows::CommandBarState {
+            open: true,
+            initial_text: "google.com".into(),
+            ..closed
+        },
+    });
+    for _ in 0..40 {
+        ardia_ui::sidebar::motion_clock::advance(FRAME);
+        shot.settle();
+    }
+    shot.film_frame("arc-dropdown", 0, 900, 600);
     ardia_theme::theme_file::set_base_theme(None);
     ardia_theme::theme_look::set_active_look(None);
 }
