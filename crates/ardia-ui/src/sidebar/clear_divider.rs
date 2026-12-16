@@ -291,6 +291,15 @@ fn actions_divider(c: &Chrome) -> AnyElement {
         .into_any_element()
 }
 
+pub fn active_is_unpinned(c: &Chrome) -> bool {
+    c.active.is_some_and(|active| {
+        c.sections
+            .unpinned
+            .iter()
+            .any(|entry| entry.tab_ids().contains(&active.id))
+    })
+}
+
 pub fn clear_divider(c: &Chrome, profile: &ardia_state::ProfileId, clearable: usize) -> AnyElement {
     let height = c.look.text_size.clear_divider_height();
     let clear = c.state.settings.show_clear_button && clearable > 0;
@@ -302,7 +311,8 @@ pub fn clear_divider(c: &Chrome, profile: &ardia_state::ProfileId, clearable: us
     let key = c.window.id.as_str().to_owned();
     let redraw = crate::window::panes::redraw_part();
     let hovered = crate::sidebar::row_look::is_hovered(&key, DIVIDER_GROUP);
-    let arrow_shown = hovered || sidebar_hovered(&key);
+    let arrow_shown = (hovered || sidebar_hovered(&key))
+        && !(crate::primitives::fade_label::arc_rows() && active_is_unpinned(c));
     div()
         .id("clear-divider")
         .on_hover(move |hovered, window, cx| {

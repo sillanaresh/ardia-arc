@@ -110,6 +110,28 @@ pub struct FieldButtons {
     pub page: bool,
 }
 
+pub const ARC_FIELD_PART: &str = "arcFieldButtons";
+pub const ARC_CONTROL_BOX: f32 = 21.0;
+pub const ARC_CONTROL_GAP: f32 = 7.0;
+pub const ARC_CONTROL_PITCH: f32 = ARC_CONTROL_BOX + ARC_CONTROL_GAP;
+pub const ARC_EXTENSION_GAP: f32 = ARC_CONTROL_PITCH - (FIELD_CONTROL_BOX + ARC_CONTROL_BOX) / 2.0;
+pub const ARC_CONTROL_RIGHT: f32 = 8.0;
+pub const ARC_LINK_GLYPH: f32 = 14.5;
+pub const ARC_SITE_GLYPH: f32 = 17.5;
+const FIELD_GLYPH: f32 = 13.0;
+
+pub fn arc_field_buttons() -> bool {
+    ardia_theme::theme_look::shows(ARC_FIELD_PART)
+}
+
+pub fn arc_buttons(insecure: bool) -> FieldButtons {
+    FieldButtons {
+        leading: insecure,
+        site_controls: !insecure,
+        page: true,
+    }
+}
+
 pub fn field_buttons(always: bool, hovered: bool, insecure: bool) -> FieldButtons {
     let shown = always || hovered;
     FieldButtons {
@@ -565,7 +587,11 @@ pub(crate) fn field_accessory_room(sidebar_width: f32, buttons: Option<FieldButt
                 .into_iter()
                 .filter(|shown| *shown)
                 .count();
-            FIELD_CONTROL_INSET + text + controls as f32 * FIELD_CONTROL_BOX
+            if arc_field_buttons() {
+                ARC_CONTROL_RIGHT + text + controls as f32 * (ARC_CONTROL_BOX + ARC_CONTROL_GAP)
+            } else {
+                FIELD_CONTROL_INSET + text + controls as f32 * FIELD_CONTROL_BOX
+            }
         }
     };
     let field_width = field_load_width(sidebar_width);
@@ -671,14 +697,32 @@ fn field_control(
     tip: SharedString,
     msg: Msg,
 ) -> AnyElement {
+    sized_field_control(
+        c,
+        id,
+        (glyph, FIELD_GLYPH),
+        FIELD_CONTROL_BOX,
+        active,
+        tip,
+        msg,
+    )
+}
+
+fn sized_field_control(
+    c: &Chrome,
+    id: &'static str,
+    (glyph, glyph_size): (Icon, f32),
+    side: f32,
+    active: bool,
+    tip: SharedString,
+    msg: Msg,
+) -> AnyElement {
     let p = c.p;
+    let inset = (ARC_FIELD_ROW - side) / 2.0;
     crate::primitives::controls::IconButton::new(id, glyph, p)
         .selector(id)
-        .square(
-            FIELD_CONTROL_BOX,
-            row_look::concentric(row_look::chrome_radius(), FIELD_CONTROL_INSET),
-        )
-        .glyph(13.0)
+        .square(side, row_look::concentric(row_look::chrome_radius(), inset))
+        .glyph(glyph_size)
         .toggled(active.then_some(p.toolbar_pressed))
         .tooltip(tip, p)
         .on_click({
@@ -713,9 +757,14 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
         tab.live.security,
         ardia_state::tabs::SecurityState::Insecure | ardia_state::tabs::SecurityState::Dangerous
     );
-    let always =
-        c.state.settings.address_bar_buttons == ardia_state::settings::AddressBarButtons::Always;
-    let shown = field_buttons(always, actions_hovered, insecure);
+    let arc = arc_field_buttons();
+    let always = arc
+        || c.state.settings.address_bar_buttons == ardia_state::settings::AddressBarButtons::Always;
+    let shown = if arc {
+        arc_buttons(insecure)
+    } else {
+        field_buttons(always, actions_hovered, insecure)
+    };
     let host = crate::content::toolbar::page_host_label(&tab.url);
     let trail = crate::content::toolbar::url_trail(
         &tab.url,
@@ -790,7 +839,29 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
             .into_any_element(),
     );
     let mut trailing = Vec::new();
-    if shown.page {
+    if arc && let Some(row) = field_accessories(c, true, Some(shown), None) {
+        trailing.push(
+            div()
+                .flex_none()
+                .mr(px(ARC_EXTENSION_GAP - ARC_CONTROL_GAP))
+                .child(row)
+                .into_any_element(),
+        );
+    }
+    if shown.page && arc {
+        trailing.push(sized_field_control(
+            c,
+            "field-copy",
+            (Icon::Link, ARC_LINK_GLYPH),
+            ARC_CONTROL_BOX,
+            false,
+            crate::content::find_bar::with_shortcut(
+                "Copy URL",
+                crate::keybindings::hint(c.state, "copyUrl"),
+            ),
+            Msg::command("copyUrl"),
+        ));
+    } else if shown.page {
         let bookmarks = c.state.settings.show_bookmarks;
         let bookmarked = bookmarks && crate::bookmarks_bar::tab_is_bookmarked(c.state, tab);
         trailing.push(if bookmarks {
@@ -827,7 +898,17 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
             )
         });
     }
-    if shown.site_controls {
+    if shown.site_controls && arc {
+        trailing.push(sized_field_control(
+            c,
+            "field-site-trailing",
+            (Icon::SlidersSquare, ARC_SITE_GLYPH),
+            ARC_CONTROL_BOX,
+            site_open,
+            SharedString::new_static("Site Controls"),
+            site,
+        ));
+    } else if shown.site_controls {
         trailing.push(field_control(
             c,
             "field-site-trailing",
@@ -837,14 +918,30 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
             site,
         ));
     }
-    if let Some(row) = field_accessories(c, actions_hovered, Some(shown), None) {
+    if !arc && let Some(row) = field_accessories(c, actions_hovered, Some(shown), None) {
         trailing.push(row);
     }
+    let trailing = if arc && !trailing.is_empty() {
+        vec![
+            div()
+                .flex()
+                .items_center()
+                .gap(px(ARC_CONTROL_GAP))
+                .children(trailing)
+                .into_any_element(),
+        ]
+    } else {
+        trailing
+    };
     out.push(field_actions_container(
         c,
         field_hovered,
         always,
-        FIELD_CONTROL_INSET,
+        if arc {
+            ARC_CONTROL_RIGHT
+        } else {
+            FIELD_CONTROL_INSET
+        },
         trailing,
     ));
     out
@@ -1305,13 +1402,7 @@ pub(crate) fn vertical_indicator_element(
     origin_left: f32,
     origin_top: f32,
 ) -> AnyElement {
-    let fill = row_look::row_fill(c, true, false);
-    let glow = if fill.glow {
-        row_look::selected_glow(c)
-    } else {
-        Vec::new()
-    };
-    div()
+    tab_row::selected_tile(c)
         .id("sidebar-active-indicator")
         .debug_selector(|| "sidebar-active-indicator".into())
         .absolute()
@@ -1319,22 +1410,14 @@ pub(crate) fn vertical_indicator_element(
         .left(Pixels::from(glide.left - origin_left))
         .w(Pixels::from(glide.width))
         .h(px(sidebar::row_height()))
-        .rounded(px(row_look::chrome_radius()))
-        .when_some(fill.rest, |this, color| this.bg(color))
-        .when_some(fill.border, |this, hairline| {
-            this.child(tab_row::row_hairline(hairline))
-        })
-        .when(!glow.is_empty(), |this| {
-            this.child(crate::primitives::outer_glow::outer_glow(
-                px(row_look::chrome_radius()),
-                glow,
-            ))
-        })
         .when(glide.moving, |this| this.child(tab_row::frame_pump()))
         .into_any_element()
 }
 
 fn vertical_active_indicator(c: &Chrome, profile: &ProfileId) -> Option<AnyElement> {
+    if tab_row::new_tab_row_selected(c) {
+        return None;
+    }
     let window = c.window.id.as_str();
     let profile_key = profile.as_str();
     let active_tab = c.active?;
@@ -2231,6 +2314,29 @@ fn panel_gap(trailing: bool, [width, height]: [f32; 2], panel: Rect) -> AnyEleme
 mod tests {
     use super::*;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn arc_field_buttons_sit_on_arcs_28_point_pitch() {
+        assert_eq!(
+            arc_buttons(false),
+            FieldButtons {
+                leading: false,
+                site_controls: true,
+                page: true,
+            }
+        );
+        assert!(arc_buttons(true).leading && !arc_buttons(true).site_controls);
+        assert_eq!(ARC_CONTROL_PITCH, 28.0);
+        assert_eq!(
+            FIELD_CONTROL_BOX / 2.0 + ARC_EXTENSION_GAP + ARC_CONTROL_BOX / 2.0,
+            ARC_CONTROL_PITCH
+        );
+        assert_eq!(
+            ARC_CONTROL_RIGHT + FIELD_BORDER + ARC_CONTROL_BOX / 2.0,
+            19.0,
+            "Site Controls centres 19 points in from the field's edge"
+        );
+    }
 
     #[test]
     fn sidebar_scroll_cadence_and_list_scrolling() {

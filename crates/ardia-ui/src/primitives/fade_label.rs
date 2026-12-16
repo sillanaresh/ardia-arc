@@ -9,6 +9,20 @@ use gpui::{
 
 pub const TITLE_FADE: f32 = 24.0;
 pub const LABEL_CELL_INSET: f32 = 2.0;
+pub const ARC_ROWS_PART: &str = "arcRows";
+pub const ELLIPSIS: &str = "\u{2026}";
+
+pub fn arc_rows() -> bool {
+    ardia_theme::theme_look::shows(ARC_ROWS_PART)
+}
+
+pub fn cut_before(text: &str, kept: usize) -> String {
+    let end = text
+        .char_indices()
+        .nth(kept)
+        .map_or(text.len(), |(index, _)| index);
+    format!("{}{ELLIPSIS}", text[..end].trim_end())
+}
 
 static TABULAR_DIGITS: LazyLock<FontFeatures> =
     LazyLock::new(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])));
@@ -232,7 +246,41 @@ impl FadeLabel {
             None,
         );
         let fades = width.is_some_and(|room| overflows(f32::from(line.width), f32::from(room)));
-        Some(ShapedLabel { line, fades })
+        match width {
+            Some(room) if fades && arc_rows() => {
+                Some(self.ellipsized(f32::from(room), &template, window))
+            }
+            _ => Some(ShapedLabel { line, fades }),
+        }
+    }
+
+    fn ellipsized(&self, room: f32, template: &TextRun, window: &mut Window) -> ShapedLabel {
+        let shaped = |text: String, window: &mut Window| {
+            let run = TextRun {
+                len: text.len(),
+                ..template.clone()
+            };
+            window.text_system().shape_line(
+                SharedString::from(text),
+                self.font_size,
+                std::slice::from_ref(&run),
+                None,
+            )
+        };
+        let mut fitting = 0;
+        let mut overflowing = self.text.chars().count();
+        while fitting + 1 < overflowing {
+            let kept = (fitting + overflowing) / 2;
+            let candidate = shaped(cut_before(&self.text, kept), window);
+            if overflows(f32::from(candidate.width), room) {
+                overflowing = kept;
+            } else {
+                fitting = kept;
+            }
+        }
+        let line = shaped(cut_before(&self.text, fitting), window);
+        let fades = overflows(f32::from(line.width), room);
+        ShapedLabel { line, fades }
     }
 }
 
@@ -267,6 +315,20 @@ mod tests {
         assert_eq!(fade_length(200.0, TITLE_FADE), 24.0);
         assert_eq!(fade_length(10.0, TITLE_FADE), 10.0);
         assert_eq!(fade_length(-4.0, TITLE_FADE), 0.0);
+    }
+
+    #[test]
+    fn an_arc_title_keeps_whole_characters_then_an_ellipsis() {
+        assert_eq!(
+            cut_before("Compare AI Models: Pricing", 22),
+            "Compare AI Models: Pri\u{2026}"
+        );
+        assert_eq!(
+            cut_before("Compare AI Models: Pricing", 8),
+            "Compare\u{2026}"
+        );
+        assert_eq!(cut_before("Café au lait", 4), "Café\u{2026}");
+        assert_eq!(cut_before("Short", 0), "\u{2026}");
     }
 
     #[test]

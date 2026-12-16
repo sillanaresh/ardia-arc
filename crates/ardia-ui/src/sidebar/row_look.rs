@@ -17,6 +17,8 @@ use crate::scale::px;
 use crate::window::chrome::Chrome;
 
 pub const CONTAINER_TINT_ALPHA: f32 = 0.14;
+use crate::primitives::fade_label::arc_rows;
+
 pub const CONTAINER_GLOSS_ALPHA: f32 = 0.26;
 pub const CONTAINER_LINE_WIDTH: f32 = 3.0;
 pub const CONTAINER_LINE_INSET: f32 = 6.0;
@@ -27,6 +29,11 @@ pub const CLOSE_BOX: f32 = 22.0;
 pub const CLOSE_GLYPH: f32 = 14.0;
 pub const CLOSE_WEIGHT: crate::icon_picker::symbols::SymbolWeight =
     crate::icon_picker::symbols::SymbolWeight::Semibold;
+pub const ARC_CLOSE_BOX: f32 = 24.0;
+pub const ARC_CLOSE_GLYPH: f32 = 13.0;
+pub const ARC_CLOSE_WEIGHT: crate::icon_picker::symbols::SymbolWeight =
+    crate::icon_picker::symbols::SymbolWeight::Bold;
+pub const ARC_TITLE_RIGHT: f32 = 10.0;
 pub const SPACE_XXS: f32 = 2.0;
 pub const SPACE_XS: f32 = 4.0;
 pub const SPACE_M: f32 = 8.0;
@@ -192,8 +199,28 @@ pub fn concentric(outer: f32, inset: f32) -> f32 {
     (outer - inset).max(0.0)
 }
 
+pub fn close_box() -> f32 {
+    if arc_rows() { ARC_CLOSE_BOX } else { CLOSE_BOX }
+}
+
+pub fn close_glyph() -> (f32, crate::icon_picker::symbols::SymbolWeight) {
+    if arc_rows() {
+        (ARC_CLOSE_GLYPH, ARC_CLOSE_WEIGHT)
+    } else {
+        (CLOSE_GLYPH, CLOSE_WEIGHT)
+    }
+}
+
+pub fn close_slot_pull() -> f32 {
+    if arc_rows() {
+        ARC_TITLE_RIGHT - sidebar::ROW_TRAILING - crate::sidebar::tab_row::TITLE_GAP
+    } else {
+        0.0
+    }
+}
+
 pub fn close_radius() -> f32 {
-    concentric(chrome_radius(), (sidebar::row_height() - CLOSE_BOX) / 2.0)
+    concentric(chrome_radius(), (sidebar::row_height() - close_box()) / 2.0)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

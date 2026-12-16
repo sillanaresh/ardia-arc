@@ -5876,6 +5876,7 @@ impl BrowserWindowView {
         }
         let mut ui = self.ui.clone().with_scale(window);
         ui.zoom_bubble = self.site.zoom_bubble;
+        ui.new_tab_bar_open = self.panel.is_open() && self.panel.new_tab.is_some();
         ui.snapshot_epoch = window.scene_snapshot_epoch();
         ui.a11y_active = window.is_a11y_active();
         let kept = self.sidebar_state.clone().filter(|_| !layout.sidebar_field);

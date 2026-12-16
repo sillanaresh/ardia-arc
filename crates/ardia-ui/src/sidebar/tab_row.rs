@@ -724,9 +724,9 @@ pub fn close_control(c: &Chrome, tab: &Tab) -> CloseControl {
 pub fn close_button(c: &Chrome, tab: &Tab) -> IconButton {
     let control = close_control(c, tab);
     IconButton::new(row_id("close", tab.id.as_str()), control.glyph, c.p)
-        .glyph(row_look::CLOSE_GLYPH)
-        .weight(row_look::CLOSE_WEIGHT)
-        .square(row_look::CLOSE_BOX, row_look::close_radius())
+        .glyph(row_look::close_glyph().0)
+        .weight(row_look::close_glyph().1)
+        .square(row_look::close_box(), row_look::close_radius())
         .centres_ink()
         .color(c.p.icon)
         .fills(c.p.toolbar_hover, c.p.toolbar_pressed)
@@ -752,11 +752,12 @@ fn close_slot(c: &Chrome, tab: &Tab, active: bool, renaming: bool) -> AnyElement
         .flex_none()
         .relative()
         .self_stretch()
+        .ml(px(row_look::close_slot_pull()))
         .flex()
         .items_center()
         .justify_end()
         .when(!renaming && hovered, |this| {
-            this.min_w(px(row_look::CLOSE_BOX))
+            this.min_w(px(row_look::close_box()))
         })
         .when(status, |this| {
             this.child(
@@ -1109,9 +1110,34 @@ pub fn row_in_motion(c: &Chrome, key: &TabId) -> bool {
         || list_motion::appearing(window, key).is_some()
 }
 
+pub fn new_tab_row_selected(c: &Chrome) -> bool {
+    c.ui.new_tab_bar_open && crate::primitives::fade_label::arc_rows()
+}
+
+pub fn selected_tile(c: &Chrome) -> gpui::Div {
+    let fill = row_look::row_fill(c, true, false);
+    let glow = if fill.glow {
+        row_look::selected_glow(c)
+    } else {
+        Vec::new()
+    };
+    div()
+        .rounded(px(row_look::chrome_radius()))
+        .when_some(fill.rest, |this, color| this.bg(color))
+        .when_some(fill.border, |this, hairline| {
+            this.child(row_hairline(hairline))
+        })
+        .when(!glow.is_empty(), |this| {
+            this.child(crate::primitives::outer_glow::outer_glow(
+                px(row_look::chrome_radius()),
+                glow,
+            ))
+        })
+}
+
 pub fn tab_row(c: &Chrome, tab: &Arc<Tab>, depth: usize) -> AnyElement {
     note_row_built();
-    let active = c.is_active(&tab.id);
+    let active = c.is_active(&tab.id) && !new_tab_row_selected(c);
     let selected = !active && c.is_selected(&tab.id);
     let renaming = c.renaming_tab(&tab.id);
     let indent = depth as f32 * sidebar::GROUP_INDENT;
@@ -1865,7 +1891,7 @@ fn split_row_body(
     row_width: f32,
     key: &TabId,
 ) -> gpui::Stateful<gpui::Div> {
-    let active = tabs.iter().any(|t| c.is_active(&t.id));
+    let active = tabs.iter().any(|t| c.is_active(&t.id)) && !new_tab_row_selected(c);
     let tones = drag::split_pane_tones(c, active);
     let pane_width = split_pane_width(row_width, tabs.len());
     let preview = drag::split_half(c, key);
@@ -2218,6 +2244,13 @@ pub fn new_tab_row(c: &Chrome, at_list_end: bool) -> AnyElement {
     } else {
         tokens.new_tab_icon
     };
+    let chosen = new_tab_row_selected(c);
+    let (label_ink, hover_ink, plus_ink, plus_hover) = if chosen {
+        let ink = p.text_selected;
+        (ink, ink, ink, ink)
+    } else {
+        (label_ink, hover_ink, plus_ink, plus_hover)
+    };
     let show_tab_menu_button = c.state.settings.show_tab_menu_button;
     let end_sidebar = c.layout.sidebar.or(c.layout.peek).map(|r| (r.x, r.w));
     let end_emit = c.emit.clone();
@@ -2322,6 +2355,9 @@ pub fn new_tab_row(c: &Chrome, at_list_end: bool) -> AnyElement {
                 .flex()
                 .items_center()
                 .rounded(px(row_look::chrome_radius()))
+                .when(chosen, |this| {
+                    this.child(selected_tile(c).absolute().inset_0())
+                })
                 .child(
                     div()
                         .id("new-tab-press")
@@ -2334,7 +2370,9 @@ pub fn new_tab_row(c: &Chrome, at_list_end: bool) -> AnyElement {
                         .flex()
                         .items_center()
                         .gap(px(TITLE_GAP))
-                        .when(new_tab_fade > 0.0, |d| d.bg(hover.opacity(new_tab_fade)))
+                        .when(new_tab_fade > 0.0 && !chosen, |d| {
+                            d.bg(hover.opacity(new_tab_fade))
+                        })
                         .when(new_tab_fading, |d| d.child(frame_pump()))
                         .active(move |style| style.bg(pressed))
                         .tooltip(tooltip(new_tab_tooltip(c).into(), c.p))
