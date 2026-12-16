@@ -428,6 +428,7 @@ pub fn placeholder(scope: Option<&SearchScope>, incognito: bool) -> String {
     match scope {
         Some(scope) => crate::i18n::tf("Search {name}", &[("name", scope.name.as_str())]),
         None if incognito => crate::i18n::t("Search privately or enter address").to_owned(),
+        None if view::arc::on() => view::arc::placeholder(),
         None => crate::i18n::t("Search or enter address").to_owned(),
     }
 }

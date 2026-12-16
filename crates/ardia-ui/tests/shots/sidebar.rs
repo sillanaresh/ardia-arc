@@ -448,7 +448,7 @@ const ARC_THEME: &str = r##"{
     "iconDisabled": "rgba(0,0,0,0.27)"
   },
   "metrics": { "rowHeight": 36, "rowGap": 5, "sidebarWidth": 228 },
-  "layout": { "show": ["spaceName", "arcFolders"] }
+  "layout": { "show": ["spaceName", "arcFolders", "arcCommandBar"] }
 }"##;
 
 fn arc_tab(host: &MockUiHost, window: &WindowId, url: &str, title: &str) -> TabId {
@@ -551,7 +551,11 @@ pub(super) fn shoot_the_arc_peek() {
                 .set("sidebarWidth", 228)
                 .set("showTabMenuButton", false)
                 .set("newTabButtonPosition", "top")
-                .set("showTabHoverMenu", false),
+                .set("showTabHoverMenu", false)
+                .set(
+                    "commandBarStart",
+                    serde_json::json!({ "openTabs": { "limit": 5 } }),
+                ),
             from_sync: false,
         });
         arc_space(host);
@@ -586,6 +590,30 @@ pub(super) fn shoot_the_arc_peek() {
         },
     );
     shot.film_frame("arc-hover", 0, 360, 2000);
+    shot.cx
+        .update_window(shot.handle, |_, window, _| {
+            window.resize(gpui::size(Pixels::from(1512.0), Pixels::from(949.0)))
+        })
+        .expect("the window resizes");
+    shot.pointer(Point {
+        x: Pixels::from(900.0),
+        y: Pixels::from(700.0),
+    });
+    shot.settle();
+    shot.act(Action::SetCommandBar {
+        window: shot.window.clone(),
+        state: ardia_state::windows::CommandBarState {
+            open: true,
+            initial_text: String::new(),
+            new_tab: Some(ardia_state::windows::NewTabTarget::List),
+            placement: ardia_state::windows::CommandBarPlacementState::Centred,
+        },
+    });
+    for _ in 0..40 {
+        ardia_ui::sidebar::motion_clock::advance(FRAME);
+        shot.settle();
+    }
+    shot.film_frame("arc-command", 0, 1512, 949);
     ardia_theme::theme_file::set_base_theme(None);
     ardia_theme::theme_look::set_active_look(None);
 }

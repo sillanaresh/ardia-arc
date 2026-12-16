@@ -1,6 +1,6 @@
 mod chevron;
 pub(crate) mod folder_art;
-mod folder_icon;
+pub(crate) mod folder_icon;
 mod folder_motion;
 pub(crate) mod glyphs;
 pub(crate) mod motion;

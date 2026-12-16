@@ -164,12 +164,20 @@ fn mixed(from: RgbaColor, to: RgbaColor, amount: f32) -> RgbaColor {
     }
 }
 
-pub(crate) fn arc_palette(tints: &[RgbaColor]) -> Option<folder_art::FolderPalette> {
-    let hue = tints
+fn strongest_hue(tints: &[RgbaColor]) -> Option<f32> {
+    tints
         .iter()
         .filter_map(|tint| hue_and_saturation(*tint))
-        .max_by(|a, b| a.1.total_cmp(&b.1))?
-        .0;
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(hue, _)| hue)
+}
+
+pub(crate) fn arc_space_tint(tints: &[RgbaColor], saturation: f32) -> Option<RgbaColor> {
+    strongest_hue(tints).map(|hue| from_hsv(hue, saturation, 1.0))
+}
+
+pub(crate) fn arc_palette(tints: &[RgbaColor]) -> Option<folder_art::FolderPalette> {
+    let hue = strongest_hue(tints)?;
     let stroke = from_hsv(hue, ARC_STROKE_SATURATION, 1.0);
     let face = from_hsv(hue, ARC_FACE_SATURATION, 1.0);
     let flap = mixed(face, stroke, ARC_FLAP_MIX);

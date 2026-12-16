@@ -44,7 +44,7 @@ pub const CHROME_PARTS: [&str; 7] = [
     "downloads",
     "profile",
 ];
-pub const OPT_IN_PARTS: [&str; 2] = ["spaceName", "arcFolders"];
+pub const OPT_IN_PARTS: [&str; 3] = ["spaceName", "arcFolders", "arcCommandBar"];
 const PLACES: [&str; 2] = ["top", "bottom"];
 pub const ROW_HEIGHT: f32 = 34.0;
 pub const ROW_GAP: f32 = 3.0;
@@ -574,7 +574,9 @@ mod tests {
         assert_eq!(look.expect("a look").shown, vec!["spaceName".to_owned()]);
         assert_eq!(
             problems,
-            vec!["t.json: layout.show has \"clock\", which isn't a part (spaceName, arcFolders)"]
+            vec![
+                "t.json: layout.show has \"clock\", which isn't a part (spaceName, arcFolders, arcCommandBar)"
+            ]
         );
         let (plain, _) = parsed(json!({"layout": {"addressField": "top"}}));
         assert!(plain.is_none_or(|look| look.shown.is_empty()));
