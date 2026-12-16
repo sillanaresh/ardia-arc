@@ -183,6 +183,15 @@ fn the_peeked_sidebar_keeps_the_pointer_over_a_page(
         pointer.on_window,
         "{case}: the window takes the pointer at its edge"
     );
+    for _ in 0..crate::sidebar::edge_peek::ARC_EDGE_DWELL
+        .div_duration_f32(FRAME)
+        .ceil() as usize
+    {
+        if peeking(&browser) {
+            break;
+        }
+        step(&browser, cx);
+    }
     assert!(peeking(&browser), "{case}: the edge floats the sidebar out");
 
     let mut frames = 0;

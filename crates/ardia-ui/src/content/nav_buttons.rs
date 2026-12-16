@@ -164,13 +164,8 @@ pub fn handoff_poses(direction: i32, elapsed: Duration) -> (Pose, Pose) {
     (outgoing, incoming)
 }
 
-pub fn navigation_weight(icon: Icon) -> crate::icon_picker::symbols::SymbolWeight {
-    use crate::icon_picker::symbols::SymbolWeight;
-    if icon == Icon::XMark {
-        SymbolWeight::Medium
-    } else {
-        SymbolWeight::Semibold
-    }
+pub fn navigation_weight(_icon: Icon) -> crate::icon_picker::symbols::SymbolWeight {
+    crate::icon_picker::symbols::SymbolWeight::Medium
 }
 
 fn glyph(icon: Icon, side: f32, color: Hsla, pose: Pose) -> gpui::Div {
@@ -384,8 +379,8 @@ impl RenderOnce for HistoryButton {
             window.request_animation_frame();
         }
         let icon = match self.direction {
-            HistoryDirection::Back => Icon::ChevronLeft,
-            HistoryDirection::Forward => Icon::ChevronRight,
+            HistoryDirection::Back => Icon::ArrowLeft,
+            HistoryDirection::Forward => Icon::ArrowRight,
         };
         let color = if enabled {
             self.ink.icon
@@ -774,10 +769,10 @@ mod tests {
     }
 
     #[test]
-    fn mac_navigation_is_semibold_and_stop_stays_medium() {
+    fn mac_navigation_and_stop_are_medium_like_arc() {
         use crate::icon_picker::symbols::SymbolWeight;
-        for glyph in [Icon::ChevronLeft, Icon::ChevronRight, Icon::Reload] {
-            assert_eq!(navigation_weight(glyph), SymbolWeight::Semibold);
+        for glyph in [Icon::ArrowLeft, Icon::ArrowRight, Icon::Reload] {
+            assert_eq!(navigation_weight(glyph), SymbolWeight::Medium);
         }
         assert_eq!(navigation_weight(Icon::XMark), SymbolWeight::Medium);
     }

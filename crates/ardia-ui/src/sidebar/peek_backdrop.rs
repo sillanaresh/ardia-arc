@@ -16,6 +16,10 @@ use crate::window::layout::Rect;
 pub const PANEL_SHADOW_Y: f32 = 6.0;
 pub const PANEL_SHADOW_RADIUS: f32 = 20.0;
 pub const PANEL_RIM: f32 = 0.5;
+pub const ARC_PEEK_SHADOW_BLUR: f32 = 4.0;
+pub const ARC_PEEK_SHADOW_OPACITY: f32 = 0.2;
+pub const ARC_PEEK_RIM: f32 = 1.0;
+pub const ARC_PEEK_RIM_OPACITY: f32 = 0.3;
 
 #[derive(IntoElement)]
 pub struct SidebarBackdrop {
@@ -92,6 +96,29 @@ pub fn panel_rim(look: &Look, radius: f32) -> Div {
         .border_color(hsla(look.surface().theme.roles.panel_border))
 }
 
+pub fn peek_shadow(look: &Look) -> Vec<BoxShadow> {
+    if look.surface().dark {
+        return panel_shadow(look);
+    }
+    vec![crate::primitives::controls::shadow(
+        gpui::black().opacity(ARC_PEEK_SHADOW_OPACITY),
+        0.0,
+        ARC_PEEK_SHADOW_BLUR,
+    )]
+}
+
+pub fn peek_rim(look: &Look, radius: f32) -> Div {
+    if look.surface().dark {
+        return panel_rim(look, radius);
+    }
+    div()
+        .absolute()
+        .inset_0()
+        .rounded(px(radius))
+        .border(px(ARC_PEEK_RIM))
+        .border_color(gpui::white().opacity(ARC_PEEK_RIM_OPACITY))
+}
+
 pub struct FloatingCard {
     pub backdrop_id: &'static str,
     pub window: [f32; 2],
@@ -124,14 +151,14 @@ pub fn floating_card(
         .rounded(px(radius))
         .occlude()
         .child(crate::content::web_slot::page_hole(radius))
-        .shadow(panel_shadow(look))
+        .shadow(peek_shadow(look))
         .child(
             SidebarBackdrop::new(backdrop_id, look, window, rect, radius)
                 .keep_active(keep_active)
                 .painted(painted),
         )
         .child(body)
-        .child(panel_rim(look, radius))
+        .child(peek_rim(look, radius))
 }
 
 pub const UNMEASURED_HEIGHT: f32 = 120.0;

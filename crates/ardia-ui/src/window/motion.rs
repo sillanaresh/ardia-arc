@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use ardia_theme::motion::{
-    ARC_PEEK_OUT_MS, CubicBezier, PEEK_IN_MS, ease_in_out_cubic, ease_out_cubic,
+    ARC_PEEK_IN_MS, ARC_PEEK_OUT_MS, CubicBezier, PEEK_IN_MS, ease_in_out_cubic, ease_out_cubic,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -12,17 +12,20 @@ pub enum Curve {
     EaseInOutQuad,
     DockSlide,
     Linear,
+    ArcPeekIn,
+    ArcPeekOut,
 }
 
 pub const DOCK_SLIDE_MS: u64 = 200;
 pub const PEEK_IN: Duration = Duration::from_millis(PEEK_IN_MS);
+pub const ARC_PEEK_IN: Duration = Duration::from_millis(ARC_PEEK_IN_MS);
 pub const ARC_PEEK_OUT: Duration = Duration::from_millis(ARC_PEEK_OUT_MS);
 
 pub fn peek_move(wanted: bool, arc: bool) -> (Duration, Curve) {
-    if wanted || !arc {
-        (PEEK_IN, Curve::EaseOut)
-    } else {
-        (ARC_PEEK_OUT, Curve::EaseInOut)
+    match (arc, wanted) {
+        (false, _) => (PEEK_IN, Curve::EaseOut),
+        (true, true) => (ARC_PEEK_IN, Curve::ArcPeekIn),
+        (true, false) => (ARC_PEEK_OUT, Curve::ArcPeekOut),
     }
 }
 
@@ -59,6 +62,8 @@ impl Curve {
             }
             Curve::DockSlide => CubicBezier::EASE_IN_OUT.ease(f64::from(t)) as f32,
             Curve::Linear => t,
+            Curve::ArcPeekIn => CubicBezier::ARC_PEEK_IN.ease(f64::from(t)) as f32,
+            Curve::ArcPeekOut => CubicBezier::ARC_PEEK_OUT.ease(f64::from(t)) as f32,
         }
     }
 }

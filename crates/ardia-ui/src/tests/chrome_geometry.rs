@@ -121,7 +121,7 @@ fn hidden_chrome_leaves_one_even_concentric_bezel_on_all_four_sides() {
 }
 
 #[test]
-fn every_floating_card_rests_one_even_inset_from_the_window_with_a_concentric_corner() {
+fn every_floating_card_rests_one_even_inset_from_the_window_with_the_arc_corner() {
     for input in every_input() {
         let laid = chrome_layout(LayoutInput { peek: 1.0, ..input });
         let case = format!("{input:?}");
@@ -130,10 +130,10 @@ fn every_floating_card_rests_one_even_inset_from_the_window_with_a_concentric_co
             near(gap.left, gap.top) && near(gap.top, gap.bottom),
             "{case}: {gap:?}"
         );
-        let want_radius = (input.window_radius.max(laid.frame.inset) - gap.left).max(0.0);
+        let want_radius = ardia_theme::layout::PEEK_RADIUS;
         assert!(
             near(gap.radius, want_radius),
-            "{case}: the floating corner {} is not concentric (want {want_radius})",
+            "{case}: the floating corner {} is not Arc's (want {want_radius})",
             gap.radius
         );
         let strip = laid.resting_strip_peek();

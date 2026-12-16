@@ -78,13 +78,16 @@ fn edge_hover(browser: &Browser, cx: &mut TestAppContext, over: bool) {
 }
 
 fn reveal(browser: &Browser, cx: &mut TestAppContext) {
-    for over in [true, false, true] {
-        edge_hover(browser, cx, over);
-    }
     let mut visual = VisualTestContext::from_window(browser.handle.into(), cx);
     visual.simulate_mouse_move(gpui::point(px(400.0), px(300.0)), None, Modifiers::none());
     visual.simulate_mouse_move(gpui::point(px(400.0), px(1.0)), None, Modifiers::none());
     visual.run_until_parked();
+    for over in [true, false, true] {
+        edge_hover(browser, cx, over);
+    }
+    cx.executor()
+        .advance_clock(crate::sidebar::edge_peek::ARC_EDGE_DWELL);
+    cx.run_until_parked();
     browser.redraw(cx);
 }
 

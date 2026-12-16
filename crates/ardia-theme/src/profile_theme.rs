@@ -1225,7 +1225,10 @@ impl Theme {
         };
         let mut roles = preset.roles;
         look_go_button(&mut roles, &look_inks(accent, &power_up_palette));
-        let tab_selected = if base.dark {
+        let theme_sets = |role| crate::theme_file::base_sets(base.dark, role);
+        let tab_selected = if theme_sets("tabSelected") {
+            base.tab_selected
+        } else if base.dark {
             tokens::ARC_SELECTED_FILL_DARK
         } else {
             visible_selection(
@@ -1235,7 +1238,9 @@ impl Theme {
             )
         };
         let ink_over = |fill: RgbaColor, floor| {
-            if adaptive_ink {
+            if theme_sets("tabSelectedText") {
+                base.tab_selected_text
+            } else if adaptive_ink {
                 let rows = window_tint.map(|tint| backdrop_over(fill, tint));
                 ink_at_contrast(&rows, base.dark, floor)
             } else {

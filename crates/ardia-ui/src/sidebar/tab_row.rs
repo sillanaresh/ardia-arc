@@ -31,7 +31,7 @@ use crate::sidebar::row_look::{self, RowFill};
 use crate::window::chrome::{Chrome, TabDrag, tab_title};
 
 pub const ROW_GROUP: &str = "tab-row";
-pub const TITLE_GAP: f32 = 7.0;
+pub const TITLE_GAP: f32 = 10.5;
 pub const STATUS_GAP: f32 = 6.0;
 pub const STATUS_GLYPH_FRAME: (f32, f32) = (18.0, 16.0);
 
@@ -96,13 +96,15 @@ pub(crate) fn paint_row(
         (Some(level), Some(hover), true) if level > 0.0 => Some(hover.opacity(level)),
         _ => None,
     };
+    let (inset, outer): (Vec<_>, Vec<_>) = glow.into_iter().partition(|shadow| shadow.inset);
     row.when_some(fill.rest.or(faded_hover), |this, color| this.bg(color))
         .when_some(fill.border, |this, hairline| {
             this.child(row_hairline(hairline))
         })
-        .when(!glow.is_empty(), |this| {
-            this.child(outer_glow(px(row_look::chrome_radius()), glow))
+        .when(!outer.is_empty(), |this| {
+            this.child(outer_glow(px(row_look::chrome_radius()), outer))
         })
+        .when(!inset.is_empty(), |this| this.shadow(inset))
         .when(hoverable, |this| {
             this.when_some(fill.hover.filter(|_| fade.is_none()), |this, hover| {
                 this.hover(move |style| style.bg(hover))
@@ -723,6 +725,7 @@ pub fn close_button(c: &Chrome, tab: &Tab) -> IconButton {
     let control = close_control(c, tab);
     IconButton::new(row_id("close", tab.id.as_str()), control.glyph, c.p)
         .glyph(row_look::CLOSE_GLYPH)
+        .weight(row_look::CLOSE_WEIGHT)
         .square(row_look::CLOSE_BOX, row_look::close_radius())
         .centres_ink()
         .color(c.p.icon)
@@ -1256,6 +1259,9 @@ pub const PANE_INSET: f32 = 4.0;
 pub const PANE_GAP: f32 = 4.0;
 pub const GROUP_RING_WIDTH: f32 = 1.5;
 pub const GROUP_GLYPH: f32 = 13.0;
+pub const NEW_TAB_PLUS: f32 = 14.0;
+pub const NEW_TAB_PLUS_WEIGHT: crate::icon_picker::symbols::SymbolWeight =
+    crate::icon_picker::symbols::SymbolWeight::Medium;
 pub const GROUP_LIFT: (f32, f32, f32) = (0.16, 1.0, 6.0);
 
 fn agent_row_mark(c: &Chrome, tab: &TabId) -> AnyElement {
@@ -2230,7 +2236,11 @@ pub fn new_tab_row(c: &Chrome, at_list_end: bool) -> AnyElement {
     let (new_tab_fade, new_tab_fading) = row_look::hover_fade(&hover_key, "new-tab-row");
     let row_hovered = row_look::is_hovered(&hover_key, "new-tab-row");
     let size = row_look::icon_size(c);
-    let plus = if quiet { c.points(10.) } else { c.points(13.) };
+    let plus = if quiet {
+        c.points(10.)
+    } else {
+        c.points(NEW_TAB_PLUS)
+    };
     div()
         .id("new-tab-wrap")
         .flex_none()
@@ -2363,7 +2373,10 @@ pub fn new_tab_row(c: &Chrome, at_list_end: bool) -> AnyElement {
                                         .items_center()
                                         .justify_center()
                                         .group_hover("new-tab-row", |s| s.opacity(0.))
-                                        .child(icon(Icon::Plus, plus, plus_ink)),
+                                        .child(
+                                            icon(Icon::Plus, plus, plus_ink)
+                                                .weight(NEW_TAB_PLUS_WEIGHT),
+                                        ),
                                 )
                                 .child(
                                     div()
@@ -2374,7 +2387,10 @@ pub fn new_tab_row(c: &Chrome, at_list_end: bool) -> AnyElement {
                                         .justify_center()
                                         .opacity(0.)
                                         .group_hover("new-tab-row", |s| s.opacity(1.))
-                                        .child(icon(Icon::Plus, plus, plus_hover)),
+                                        .child(
+                                            icon(Icon::Plus, plus, plus_hover)
+                                                .weight(NEW_TAB_PLUS_WEIGHT),
+                                        ),
                                 ),
                         )
                         .child(

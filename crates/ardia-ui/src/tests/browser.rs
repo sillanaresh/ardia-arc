@@ -1022,7 +1022,7 @@ fn command_s_hides_the_sidebar_and_the_edge_peeks_it_back(cx: &mut TestAppContex
     });
     b.redraw(cx);
     let peek = b.rect(cx, "peek-sidebar").origin;
-    assert!(peek == point(px(9.), px(9.)) && b.win().chrome.sidebar_peeking);
+    assert!(peek == point(px(5.), px(5.)) && b.win().chrome.sidebar_peeking);
     b.keys(cx, "cmd-s");
     assert!(b.state().sidebar_shown(b.window.as_str()));
 }

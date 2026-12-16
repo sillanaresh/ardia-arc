@@ -314,6 +314,7 @@ Sizes and corner radii, in points.
 | Key | Values | Default | Affects |
 | --- | --- | --- | --- |
 | `hide` | a list of parts (below) | `[]` | hides those parts of the sidebar |
+| `show` | a list of extra parts: `spaceName`, `arcFolders` | `[]` | shows those extra parts. `spaceName` puts the profile's icon and name in a row under the sidebar address field, as Arc shows the Space name. `arcFolders` draws light-mode folders as Arc does: the profile gradient's hue at full strength, a bold name in the tab title colour and no disclosure arrow |
 | `addressField` | `"top"` or `"bottom"` | `"top"` | where the sidebar address field sits, when the address bar is in the sidebar. At the bottom (or hidden), ⌘L and a click on the field open the command bar centred |
 | `newTab` | `"top"` or `"bottom"` | none: Settings › Tabs decides | the New Tab row at the top or bottom of the tab list; set, it wins over Settings › Tabs while the theme is active |
 

@@ -76,6 +76,10 @@ fn reveal_at_edge(browser: &Browser, cx: &mut TestAppContext) -> Point<Pixels> {
     move_to(browser, cx, page);
     let edge = point(px(1.), page.y);
     move_to(browser, cx, edge);
+    cx.executor()
+        .advance_clock(crate::sidebar::edge_peek::ARC_EDGE_DWELL);
+    cx.run_until_parked();
+    browser.redraw(cx);
     assert!(
         peeking(browser),
         "the pointer at the edge slides the sidebar out"
@@ -196,6 +200,10 @@ fn assert_returning_to_the_edge_reveals_again(
     assert!(!peeking(browser));
     move_to(browser, cx, edge);
     native_report(browser, cx, edge, true);
+    cx.executor()
+        .advance_clock(crate::sidebar::edge_peek::ARC_EDGE_DWELL);
+    cx.run_until_parked();
+    browser.redraw(cx);
     assert!(
         peeking(browser),
         "leaving the edge and coming back slides the sidebar out again"

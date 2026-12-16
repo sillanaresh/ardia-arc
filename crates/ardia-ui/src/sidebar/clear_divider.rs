@@ -10,6 +10,33 @@ use crate::primitives::icons::{Icon, icon};
 use crate::window::chrome::Chrome;
 
 pub const DIVIDER_GROUP: &str = "clear-divider";
+
+crate::window::forget::window_state! {
+    static SIDEBAR_HOVERED: std::collections::HashSet<String>;
+}
+
+pub fn set_sidebar_hovered(
+    window_key: &str,
+    hovered: bool,
+    redraw: crate::window::panes::Redraw,
+    window: &mut gpui::Window,
+    cx: &mut gpui::App,
+) {
+    let changed = SIDEBAR_HOVERED.with_borrow_mut(|set| {
+        if hovered {
+            set.insert(window_key.to_owned())
+        } else {
+            set.remove(window_key)
+        }
+    });
+    if changed {
+        redraw.run(window, cx);
+    }
+}
+
+fn sidebar_hovered(window_key: &str) -> bool {
+    SIDEBAR_HOVERED.with_borrow(|set| set.contains(window_key))
+}
 pub const PADDING: f32 = ardia_theme::layout::sidebar::ROW_CONTENT_LEFT;
 pub fn label_size() -> f32 {
     crate::primitives::tokens::type_size::tiny()
@@ -33,23 +60,24 @@ struct Inks {
     pressed: Hsla,
 }
 
+pub const ARC_LABEL_INK: f32 = 0.35;
+
 fn inks(c: &Chrome) -> Inks {
     Inks {
-        rest: c.p.text_tertiary,
+        rest: if c.p.dark {
+            c.p.text_tertiary
+        } else {
+            gpui::black().opacity(ARC_LABEL_INK)
+        },
         hover: c.p.text,
         pressed: c.p.text_secondary,
     }
 }
 
-fn divider_button(
-    c: &Chrome,
-    id: &'static str,
-    title: &'static str,
-    label: &'static str,
-    glyph: Icon,
-    glyph_frame: (f32, f32),
-    msg: Msg,
-) -> AnyElement {
+fn clear_button(c: &Chrome, glyph_shown: bool) -> AnyElement {
+    let id = "clear-unpinned";
+    let title = "Clear";
+    let label = "Clear unpinned tabs";
     let ink = inks(c);
     let height = c.look.text_size.clear_divider_height();
     div()
@@ -63,54 +91,38 @@ fn divider_button(
         .flex()
         .items_center()
         .text_size(px(c.points(label_size())))
-        .font_weight(FontWeight::MEDIUM)
+        .font_weight(FontWeight::SEMIBOLD)
         .text_color(ink.rest)
         .cursor_pointer()
         .hover(move |style| style.text_color(ink.hover))
         .active(move |style| style.text_color(ink.pressed))
         .tooltip(tooltip(label.into(), c.p))
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .on_click(c.emit.click(msg))
-        .child(hover_glyph(glyph, 9., glyph_frame, ink.rest, ink.hover, id))
+        .on_click(c.emit.click(Msg::ClearUnpinned))
+        .child(
+            reveal_when(div().flex_none(), glyph_shown).child(hover_glyph(
+                Icon::ArrowDown,
+                9.,
+                (8., 11.),
+                ink.rest,
+                ink.hover,
+                id,
+            )),
+        )
         .child(title)
         .into_any_element()
 }
 
-pub const DASH: f32 = 3.0;
+pub const LINE: f32 = 0.5;
+pub const LINE_GAP: f32 = 12.0;
+pub const ARC_LINE_OPACITY: f32 = 0.18;
 
-pub fn dash_starts(width: f32, dash: f32) -> Vec<f32> {
-    if dash <= 0.0 {
-        return Vec::new();
+fn line_color(c: &Chrome) -> Hsla {
+    if c.p.dark {
+        c.p.divider
+    } else {
+        gpui::black().opacity(ARC_LINE_OPACITY)
     }
-    let mut out = Vec::new();
-    let mut x = 0.0;
-    while x < width {
-        out.push(x);
-        x += dash * 2.0;
-    }
-    out
-}
-
-fn dashes(color: gpui::Hsla) -> AnyElement {
-    gpui::canvas(
-        |_, _, _| {},
-        move |bounds, _, window, _| {
-            let dash = crate::scale::px(DASH);
-            let width = f32::from(bounds.size.width);
-            for start in dash_starts(width, f32::from(dash)) {
-                let w = (width - start).min(f32::from(dash));
-                window.paint_quad(gpui::fill(
-                    gpui::Bounds::new(
-                        gpui::point(bounds.origin.x + gpui::px(start), bounds.origin.y),
-                        gpui::size(gpui::px(w), bounds.size.height),
-                    ),
-                    color,
-                ));
-            }
-        },
-    )
-    .size_full()
-    .into_any_element()
 }
 
 pub fn reveal_when(slot: gpui::Div, shown: bool) -> gpui::Div {
@@ -176,7 +188,7 @@ fn fold_button(c: &Chrome, collapsed: bool) -> AnyElement {
         .items_center()
         .cursor_pointer()
         .text_size(px(c.points(label_size())))
-        .font_weight(FontWeight::MEDIUM)
+        .font_weight(FontWeight::SEMIBOLD)
         .text_color(ink.rest)
         .hover(move |style| style.text_color(ink.hover))
         .active(move |style| style.text_color(ink.pressed))
@@ -253,7 +265,7 @@ fn tidy_button(c: &Chrome) -> AnyElement {
         .flex()
         .items_center()
         .text_size(px(c.points(label_size())))
-        .font_weight(FontWeight::MEDIUM)
+        .font_weight(FontWeight::SEMIBOLD)
         .text_color(ink.rest)
         .cursor_pointer()
         .hover(move |style| style.text_color(ink.hover))
@@ -290,6 +302,7 @@ pub fn clear_divider(c: &Chrome, profile: &ardia_state::ProfileId, clearable: us
     let key = c.window.id.as_str().to_owned();
     let redraw = crate::window::panes::redraw_part();
     let hovered = crate::sidebar::row_look::is_hovered(&key, DIVIDER_GROUP);
+    let arrow_shown = hovered || sidebar_hovered(&key);
     div()
         .id("clear-divider")
         .on_hover(move |hovered, window, cx| {
@@ -318,43 +331,23 @@ pub fn clear_divider(c: &Chrome, profile: &ardia_state::ProfileId, clearable: us
                     .child(fold_button(c, collapsed)),
             )
         })
-        .child(
-            div()
-                .flex_1()
-                .h(px(1.))
-                .overflow_hidden()
-                .child(dashes(c.p.divider)),
-        )
-        .when(tidy || clear, |this| {
+        .child(div().flex_1().h(px(LINE)).bg(line_color(c)))
+        .when(tidy, |this| {
             this.child(
                 reveal_when(div().flex_none(), hovered)
                     .flex()
                     .items_center()
-                    .when(tidy, |this| this.child(tidy_button(c)))
-                    .when(tidy && clear, |this| this.child(actions_divider(c)))
-                    .when(clear, |this| {
-                        this.child(divider_button(
-                            c,
-                            "clear-unpinned",
-                            "Clear",
-                            "Clear unpinned tabs",
-                            Icon::ArrowDown,
-                            (8., 11.),
-                            Msg::ClearUnpinned,
-                        ))
-                    }),
+                    .child(tidy_button(c))
+                    .when(clear, |this| this.child(actions_divider(c))),
+            )
+        })
+        .when(clear, |this| {
+            this.child(
+                div()
+                    .flex_none()
+                    .pl(px(LINE_GAP - ACTION_GAP))
+                    .child(clear_button(c, arrow_shown)),
             )
         })
         .into_any_element()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn dashes_run_three_on_three_off() {
-        assert_eq!(dash_starts(14.0, 3.0), vec![0.0, 6.0, 12.0]);
-        assert!(dash_starts(10.0, 0.0).is_empty());
-    }
 }

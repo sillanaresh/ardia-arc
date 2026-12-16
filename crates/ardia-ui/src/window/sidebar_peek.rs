@@ -20,6 +20,7 @@ pub(crate) struct SidebarEdge {
     sent: Option<SidebarEdgeWatch>,
     sink: SidebarEdgeSink,
     timer: Option<Task<()>>,
+    open_timer: Option<Task<()>>,
     full_screen_peek_at: Option<Instant>,
     pub(crate) empty: EmptyWindowPeek,
     _events: Task<()>,
@@ -54,6 +55,7 @@ impl SidebarEdge {
             sent: None,
             sink,
             timer: None,
+            open_timer: None,
             full_screen_peek_at: None,
             empty: EmptyWindowPeek::default(),
             _events: events,
@@ -335,9 +337,40 @@ impl BrowserWindowView {
         cx: &mut Context<Self>,
     ) {
         self.schedule_sidebar_close(outcome.hide_at, window, cx);
+        self.schedule_sidebar_open(outcome.open_at, window, cx);
         if outcome.opened || outcome.closed {
             self.update_peek(window, cx);
         }
+    }
+
+    fn schedule_sidebar_open(
+        &mut self,
+        at: Option<Instant>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.sidebar_edge.peek.dwelling() {
+            self.sidebar_edge.open_timer = None;
+        }
+        let Some(at) = at else {
+            return;
+        };
+        let wait = at.saturating_duration_since(crate::sidebar::motion_clock::now());
+        self.sidebar_edge.open_timer = Some(cx.spawn_in(window, async move |view, cx| {
+            cx.background_executor().timer(wait).await;
+            let _ = view.update_in(cx, |view, window, cx| view.sidebar_open_due(at, window, cx));
+        }));
+    }
+
+    fn sidebar_open_due(&mut self, at: Instant, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar_edge.open_timer = None;
+        let (enabled, front) = (self.sidebar_edge_enabled(), self.app_in_front());
+        let now = crate::sidebar::motion_clock::now().max(at);
+        let outcome = self.sidebar_edge.peek.dwell_due(now, enabled, front);
+        if outcome.opened {
+            self.sidebar_edge.empty.by_hand();
+        }
+        self.apply_sidebar_edge(outcome, window, cx);
     }
 
     fn schedule_sidebar_close(
@@ -424,6 +457,14 @@ impl BrowserWindowView {
             }
             return None;
         }
+        let arc = layout.layout == EffectiveLayout::ArcSidebar;
+        self.sidebar_edge.peek.dwell = if arc {
+            crate::sidebar::edge_peek::ARC_EDGE_DWELL
+        } else {
+            Duration::ZERO
+        };
+        self.sidebar_edge.peek.gate.linger =
+            arc.then_some(crate::sidebar::edge_peek::ARC_CLOSE_DELAY);
         let dragging = crate::sidebar::drag::live_drag(self.window_id.as_str()).is_some();
         let holding = self.sidebar_edge.peek.gate.is_out();
         let hold_width = layout.frame.peek_hold_width(layout.sidebar_width);

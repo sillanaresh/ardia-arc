@@ -48,10 +48,10 @@ fn the_sidebar_address_field_takes_the_tab_corner_setting(cx: &mut TestAppContex
     browser.new_tab(cx, "https://site.example/");
 
     for (chosen, field, button) in [
-        (Value::Null, 10.0, 5.0),
+        (Value::Null, 10.0, 4.0),
         (json!(0), 0.0, 0.0),
-        (json!(16), 16.0, 11.0),
-        (Value::Null, 10.0, 5.0),
+        (json!(16), 16.0, 10.0),
+        (Value::Null, 10.0, 4.0),
     ] {
         set(cx, "tabCornerRadius", chosen.clone());
         let painted = field_corners(cx, &browser);

@@ -2,7 +2,8 @@ use std::f64::consts::TAU;
 use std::time::Duration;
 
 pub const PEEK_IN_MS: u64 = 150;
-pub const ARC_PEEK_OUT_MS: u64 = 150;
+pub const ARC_PEEK_IN_MS: u64 = 105;
+pub const ARC_PEEK_OUT_MS: u64 = 100;
 pub const ARC_DOCK_MS: u64 = 100;
 pub const HOVER_CARD_FADE_MS: u64 = 100;
 pub const HOVER_CARD_DELAY_MS: u64 = 800;
@@ -52,6 +53,8 @@ impl CubicBezier {
     pub const EASE_OUT_CUBIC: Self = Self::new(0.215, 0.61, 0.355, 1.0);
     pub const EMIL_EASE_OUT: Self = Self::new(0.23, 1.0, 0.32, 1.0);
     pub const HOVER_CARD: Self = Self::new(0.25, 0.46, 0.45, 0.94);
+    pub const ARC_PEEK_IN: Self = Self::new(0.0, 0.3, 0.4, 1.0);
+    pub const ARC_PEEK_OUT: Self = Self::new(0.42, 0.6, 0.4, 0.8);
 
     pub const fn new(x1: f64, y1: f64, x2: f64, y2: f64) -> Self {
         Self { x1, y1, x2, y2 }

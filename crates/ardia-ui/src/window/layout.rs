@@ -4,7 +4,7 @@ use ardia_theme::layout::{PageFrame, lights, sidebar, tab_strip, toolbar};
 
 pub use ardia_theme::layout::DEFAULT_WINDOW_CORNER_RADIUS as WINDOW_CORNER_RADIUS;
 
-pub const ARC_FIELD_ROW: f32 = 34.0;
+pub const ARC_FIELD_ROW: f32 = 36.0;
 pub const ARC_FIELD_GAP: f32 = 6.0;
 pub const PEEK_OVERRUN: f32 = 12.0;
 pub const RESIZE_HANDLE: f32 = 8.0;
@@ -836,7 +836,13 @@ mod tests {
                 if inset > 0.0 {
                     assert_eq!(laid.frame.radius + laid.card.y.min(inset), window_radius);
                 }
-                assert_eq!(laid.frame.peek.radius + laid.frame.peek.left, window_radius);
+                assert_eq!(
+                    (laid.frame.peek.left, laid.frame.peek.radius),
+                    (
+                        ardia_theme::layout::PEEK_GAP,
+                        ardia_theme::layout::PEEK_RADIUS
+                    )
+                );
             }
             let page_full = chrome_layout(LayoutInput {
                 page_full_screen: true,
@@ -936,15 +942,15 @@ mod tests {
         hidden.peek = 1.0;
         let peeking = chrome_layout(hidden);
         let peek = peeking.peek.expect("a peek");
-        assert_eq!((peek.x, peek.y, peek.w), (9.0, 9.0, 190.0));
-        assert_eq!(peek.bottom(), 940.0);
-        assert_eq!(peeking.lights, Some([34.0, 39.0]));
+        assert_eq!((peek.x, peek.y, peek.w), (5.0, 5.0, 190.0));
+        assert_eq!(peek.bottom(), 944.0);
+        assert_eq!(peeking.lights, Some([30.0, 35.0]));
         assert_eq!(peeking.card.x, 9.0);
         hidden.peek = 0.5;
         let half = chrome_layout(hidden);
         let half_peek = half.peek.expect("a peek");
-        assert_eq!(half_peek.x, 9.0 - 0.5 * (190.0 + PEEK_OVERRUN));
-        assert_eq!(half.lights, Some([half_peek.x + 25.0, 39.0]));
+        assert_eq!(half_peek.x, 5.0 - 0.5 * (190.0 + PEEK_OVERRUN));
+        assert_eq!(half.lights, Some([half_peek.x + 25.0, 35.0]));
         assert!((half.peek_shown() - 0.5).abs() < 1e-4);
         assert_eq!(peeking.peek_shown(), 1.0);
         hidden.peek = 0.0001;

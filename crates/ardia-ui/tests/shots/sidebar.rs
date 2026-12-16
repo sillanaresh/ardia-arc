@@ -433,3 +433,159 @@ pub(super) fn shoot_the_sidebar_field_revealing_a_path() {
         );
     }
 }
+
+const ARC_THEME: &str = r##"{
+  "light": {
+    "textTab": "#0C0A3C",
+    "tabSelectedText": "#0C0A3C",
+    "tabSelected": "#F3F3F5",
+    "tabHover": "rgba(0,0,0,0.05)",
+    "pinnedRestingStroke": "rgba(0,0,0,0)",
+    "tabSelectedBorder": ["rgba(255,255,255,0)", "rgba(0,0,0,0)"],
+    "tabSelectedShadow": "rgba(0,0,0,0.22)",
+    "tabSelectedShadowRadius": 1,
+    "icon": "rgba(0,0,0,0.64)",
+    "iconDisabled": "rgba(0,0,0,0.27)"
+  },
+  "metrics": { "rowHeight": 36, "rowGap": 5, "sidebarWidth": 228 },
+  "layout": { "show": ["spaceName", "arcFolders"] }
+}"##;
+
+fn arc_tab(host: &MockUiHost, window: &WindowId, url: &str, title: &str) -> TabId {
+    let tab = host
+        .store()
+        .dispatch(Action::NewTab {
+            window: window.clone(),
+            tab: NewTab {
+                url: Some(url.into()),
+                ..NewTab::default()
+            },
+        })
+        .expect("a new tab")
+        .tab
+        .expect("a tab id");
+    host.dispatch(Action::UpdatePage {
+        tab: tab.clone(),
+        update: ardia_state::actions::PageUpdate {
+            title: Some(title.into()),
+            ..Default::default()
+        },
+    });
+    tab
+}
+
+fn arc_tabs(host: &MockUiHost, window: &WindowId) {
+    let gmail = arc_tab(host, window, "https://mail.google.com/", "Gmail");
+    let models = arc_tab(
+        host,
+        window,
+        "https://models.example/",
+        "Compare AI Models: Pricing and Benchmarks",
+    );
+    let notes = arc_tab(host, window, "https://notes.example/", "Notes");
+    arc_tab(host, window, "https://timeout.example/", "Timeout");
+    let google = arc_tab(host, window, "https://www.google.com/", "Google");
+    host.dispatch(Action::PinTabs {
+        tabs: vec![gmail, models],
+        pin: Some(ardia_state::model::TabPin::Row),
+    });
+    host.dispatch(Action::GroupTabs {
+        tabs: vec![notes.clone()],
+        name: "random".into(),
+        pinned: true,
+    });
+    let group = host
+        .store()
+        .snapshot()
+        .group_of(notes.as_str())
+        .map(|g| g.id.clone());
+    if let Some(group) = group {
+        host.dispatch(Action::UpdateGroup {
+            group,
+            patch: ardia_state::actions::GroupPatch {
+                collapsed: Some(true),
+                ..Default::default()
+            },
+        });
+    }
+    host.dispatch(Action::ActivateTab { tab: google });
+}
+
+fn arc_space(host: &MockUiHost) {
+    let theme: Arc<ardia_theme::ProfileTheme> = Arc::new(
+        serde_json::from_value(serde_json::json!({
+            "angle": 132, "grain": 0, "intensity": 1, "mode": "light", "texture": "grain", "translucency": 0,
+            "stops": [
+                {"color": {"a": 1, "r": 0.8741, "g": 0.8721, "b": 0.9871}, "x": 0.35, "y": 0.3},
+                {"color": {"a": 1, "r": 0.993, "g": 0.9253, "b": 0.9313}, "x": 0.65, "y": 0.7}
+            ]
+        }))
+        .expect("a profile theme"),
+    );
+    let profiles: Vec<_> = host.store().snapshot().profile_order.to_vec();
+    for profile in profiles {
+        host.dispatch(Action::UpdateProfile {
+            profile,
+            patch: ardia_state::ProfilePatch {
+                name: Some("Space 1".into()),
+                color: Some(ardia_theme::ProfileColor::Purple),
+                theme: Some(Some(Arc::clone(&theme))),
+                ..Default::default()
+            },
+        });
+    }
+}
+
+pub(super) fn shoot_the_arc_peek() {
+    let parsed = ardia_theme::theme_file::parse_theme_file("arc.json", ARC_THEME);
+    assert!(parsed.problems.is_empty(), "{:?}", parsed.problems);
+    ardia_theme::theme_file::set_base_theme(parsed.roles.clone());
+    ardia_theme::theme_look::set_active_look(parsed.look);
+    let mut shot = Shot::open(|host, window| {
+        host.dispatch(Action::UpdateSettings {
+            patch: SettingsPatch::new()
+                .set("appearance", "light")
+                .set("spacesFollowAppearance", false)
+                .set("addressBar", "sidebar")
+                .set("pageFrame", 0)
+                .set("sidebarWidth", 228)
+                .set("showTabMenuButton", false)
+                .set("newTabButtonPosition", "top")
+                .set("showTabHoverMenu", false),
+            from_sync: false,
+        });
+        arc_space(host);
+        arc_tabs(host, window);
+    });
+    shot.cx
+        .update_window(shot.handle, |_, window, _| window.toggle_fullscreen())
+        .expect("the window goes full screen");
+    shot.settle();
+    shot.settle();
+    shot.film_frame("arc-docked", 0, 360, 600);
+    let window = shot.window.clone();
+    shot.act(Action::ToggleSidebar { window });
+    shot.pointer(Point {
+        x: Pixels::from(600.0),
+        y: Pixels::from(300.0),
+    });
+    shot.pointer(Point {
+        x: Pixels::from(1.0),
+        y: Pixels::from(300.0),
+    });
+    shot.cx
+        .advance_clock(ardia_ui::sidebar::edge_peek::ARC_EDGE_DWELL);
+    shot.settle();
+    shot.settle();
+    shot.film_frame("arc-peek", 0, 360, 2000);
+    hover_and_rest(
+        &mut shot,
+        Point {
+            x: Pixels::from(120.0),
+            y: Pixels::from(335.0),
+        },
+    );
+    shot.film_frame("arc-hover", 0, 360, 2000);
+    ardia_theme::theme_file::set_base_theme(None);
+    ardia_theme::theme_look::set_active_look(None);
+}

@@ -34,6 +34,7 @@ pub mod scroll_hold;
 pub mod search_tabs;
 pub mod selected_pill;
 pub mod sort_tabs;
+pub mod space_row;
 pub mod split_rules;
 pub mod strip_counts;
 pub mod strip_drag;
@@ -91,6 +92,7 @@ pub const FIELD_CONTROL_BOX: f32 = 24.0;
 pub const FIELD_CONTROL_INSET: f32 = (ARC_FIELD_ROW - FIELD_CONTROL_BOX) / 2.0;
 pub const FIELD_TEXT_GAP: f32 = 6.0;
 pub const FIELD_TEXT_ALONE: f32 = 10.0;
+pub const FIELD_TEXT_LEAD: f32 = 12.5;
 pub const FIELD_TRAIL_FADE: f32 = 14.0;
 const FIELD_EMPTY_LEFT: f32 = 12.0;
 const FIELD_ADDRESS_MIN: f32 = 82.0;
@@ -754,7 +756,7 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
             .pl(px(if shown.leading || show_incognito {
                 FIELD_TEXT_GAP
             } else {
-                FIELD_TEXT_ALONE
+                FIELD_TEXT_LEAD
             }))
             .when(!always && !field_hovered && !actions_hovered, |this| {
                 this.pr(px(FIELD_TEXT_ALONE))
@@ -767,8 +769,8 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
                     .min_w_0()
                     .truncate()
                     .text_size(px(crate::primitives::tokens::type_size::body()))
-                    .font_weight(gpui::FontWeight::MEDIUM)
-                    .text_color(p.text)
+                    .font_weight(gpui::FontWeight::NORMAL)
+                    .text_color(p.text.opacity(0.65))
                     .child(SharedString::from(host)),
             )
             .child(
@@ -1229,6 +1231,7 @@ fn page(c: &Chrome, profile: &ProfileId, page_height: f32, top_apps_anchored: bo
             this.child(grid)
                 .child(div().flex_none().h(px(TILES_TO_LIST)))
         })
+        .children(space_row::space_row(c, profile))
         .child(edge_slot(
             top_line,
             -(EDGE_INSET + sidebar::SCROLL_EDGE_LINE) - lift,
@@ -2110,6 +2113,13 @@ pub fn sidebar_body(c: &Chrome) -> AnyElement {
     let ink = c.ink();
     let c = &ink;
     mouse_buttons::switch_profiles(div().id("sidebar-body"), c)
+        .on_hover({
+            let key = window_key.clone();
+            let redraw = crate::window::panes::redraw_part();
+            move |hovered, window, cx| {
+                clear_divider::set_sidebar_hovered(&key, *hovered, redraw, window, cx)
+            }
+        })
         .size_full()
         .flex()
         .flex_col()
@@ -2191,8 +2201,30 @@ pub fn floating_sidebar(
     .on_hover(move |hovered, window, cx| emit.send(Msg::PeekHover(*hovered), window, cx))
     .on_drop::<crate::bookmarks_bar::BarDrag>(crate::bookmarks_bar::drop_on_floating_sidebar(c))
     .on_drop(drag::sidebar_link_drop(c))
+    .child(panel_gap(
+        c.layout.trailing,
+        [c.layout.width, c.layout.height],
+        rect,
+    ))
     .children(window_controls)
     .into_any_element()
+}
+
+fn panel_gap(trailing: bool, [width, height]: [f32; 2], panel: Rect) -> AnyElement {
+    let (left, gap) = if trailing {
+        (panel.w, (width - panel.right()).max(0.0))
+    } else {
+        (-panel.x.max(0.0), panel.x.max(0.0))
+    };
+    div()
+        .id("peek-sidebar-gap")
+        .absolute()
+        .left(px(left))
+        .top(px(-panel.y))
+        .w(px(gap))
+        .h(px(height))
+        .occlude()
+        .into_any_element()
 }
 
 #[cfg(test)]

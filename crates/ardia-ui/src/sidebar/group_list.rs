@@ -206,26 +206,53 @@ pub fn label_of(c: &Chrome, group: &TabGroup) -> String {
     group_label(&group.name, &members)
 }
 
-fn title_measurer(label: SharedString, size: f32, height: f32) -> gpui::Div {
+pub(crate) fn arc_folders() -> bool {
+    ardia_theme::theme_look::shows("arcFolders")
+}
+
+pub const ARC_FOLDER_TITLE: f32 = 14.0;
+pub const ARC_FOLDER_TITLE_LINE: f32 = 19.0;
+pub const ARC_FOLDER_TITLE_GAP: f32 = TITLE_BOX_GAP + 3.0;
+pub const ARC_FOLDER_ART: f32 = 19.0;
+
+fn title_measurer(label: SharedString, size: f32, height: f32, weight: FontWeight) -> gpui::Div {
     div().invisible().child(
         fade_label(label, gpui::transparent_black(), size)
-            .weight(FontWeight::MEDIUM)
+            .weight(weight)
             .line_height(height)
             .hug(),
     )
 }
 
 pub(crate) fn group_title(label: SharedString, color: Hsla, size: f32, height: f32) -> gpui::Div {
-    let measurer = title_measurer(label.clone(), size, height);
+    weighted_group_title(
+        label,
+        color,
+        size,
+        height,
+        FontWeight::MEDIUM,
+        TITLE_BOX_GAP,
+    )
+}
+
+fn weighted_group_title(
+    label: SharedString,
+    color: Hsla,
+    size: f32,
+    height: f32,
+    weight: FontWeight,
+    gap: f32,
+) -> gpui::Div {
+    let measurer = title_measurer(label.clone(), size, height, weight);
     let shown = fade_label(label, color, size)
-        .weight(FontWeight::MEDIUM)
+        .weight(weight)
         .line_height(height)
         .cell_inset();
     div()
         .flex_1()
         .min_w_0()
         .h(px(height))
-        .ml(px(TITLE_BOX_GAP))
+        .ml(px(gap))
         .flex()
         .items_center()
         .child(
@@ -251,9 +278,26 @@ pub(crate) fn group_title(label: SharedString, color: Hsla, size: f32, height: f
 }
 
 fn title(c: &Chrome, group: &TabGroup, label: SharedString) -> AnyElement {
-    let color = group_title_color(c.look.dark, c.look.high_contrast);
+    let arc = arc_folders() && !c.look.dark;
+    let color = if arc {
+        crate::sidebar::row_look::title_color(c, false)
+    } else {
+        group_title_color(c.look.dark, c.look.high_contrast)
+    };
     let mark = shared_mark(c, group);
-    group_title(label, color, c.points(13.), c.points(18.))
+    let title = if arc {
+        weighted_group_title(
+            label,
+            color,
+            c.points(ARC_FOLDER_TITLE),
+            c.points(ARC_FOLDER_TITLE_LINE),
+            FontWeight::BOLD,
+            ARC_FOLDER_TITLE_GAP,
+        )
+    } else {
+        group_title(label, color, c.points(13.), c.points(18.))
+    };
+    title
         .when_some(mark, |this, mark| {
             let tint = if mark == SharedMark::Error {
                 c.p.destructive
@@ -283,10 +327,12 @@ fn title(c: &Chrome, group: &TabGroup, label: SharedString) -> AnyElement {
                     ),
             )
         })
-        .child(Chevron {
-            group: group.id.clone(),
-            open: !group.collapsed,
-            color: color.alpha(0.5),
+        .when(!arc, |this| {
+            this.child(Chevron {
+                group: group.id.clone(),
+                open: !group.collapsed,
+                color: color.alpha(0.5),
+            })
         })
         .into_any_element()
 }
@@ -1612,7 +1658,7 @@ mod tests {
 
     #[test]
     fn the_title_measurer_paints_nothing_so_a_colour_emoji_is_drawn_once() {
-        let mut measurer = title_measurer("🐜 Ants".into(), 13.0, 18.0);
+        let mut measurer = title_measurer("🐜 Ants".into(), 13.0, 18.0, FontWeight::MEDIUM);
         assert_eq!(
             gpui::Styled::style(&mut measurer).visibility,
             Some(gpui::Visibility::Hidden),

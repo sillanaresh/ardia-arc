@@ -13,6 +13,8 @@ use crate::msg::{Emit, Msg};
 pub use crate::sidebar::tab_strip::PEEK_CLOSE_DELAY;
 
 pub const EDGE_REACH: f32 = 24.0;
+pub const ARC_EDGE_DWELL: Duration = Duration::from_millis(300);
+pub const ARC_CLOSE_DELAY: Duration = Duration::from_millis(30);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SidebarEdgeWatch {
@@ -193,6 +195,7 @@ impl Default for EdgeArm {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PeekGate {
+    pub linger: Option<Duration>,
     out: bool,
     hide_at: Option<Instant>,
     held_back: bool,
@@ -259,7 +262,11 @@ impl PeekGate {
             self.cancel_pending(false);
             return None;
         }
-        let at = now + close_delay(crossed);
+        let at = now
+            + match self.linger {
+                Some(linger) if !crossed => linger,
+                _ => close_delay(crossed),
+            };
         self.hide_at = Some(at);
         Some(at)
     }
@@ -293,7 +300,10 @@ impl PeekGate {
     }
 
     pub fn reset(&mut self) {
-        *self = PeekGate::default();
+        *self = PeekGate {
+            linger: self.linger,
+            ..PeekGate::default()
+        };
     }
 }
 
@@ -302,6 +312,7 @@ pub struct EdgeOutcome {
     pub opened: bool,
     pub closed: bool,
     pub hide_at: Option<Instant>,
+    pub open_at: Option<Instant>,
     pub crossed: bool,
 }
 
@@ -311,6 +322,8 @@ pub struct EdgePeek {
     pub arm: EdgeArm,
     pub strip_over: bool,
     pub native_over: bool,
+    pub dwell: Duration,
+    dwell_from: Option<(Instant, bool)>,
 }
 
 impl EdgePeek {
@@ -318,7 +331,51 @@ impl EdgePeek {
         self.strip_over || self.native_over
     }
 
-    fn reveal(&mut self, enabled: bool, app_in_front: bool, through_overlay: bool) -> EdgeOutcome {
+    fn reveal(
+        &mut self,
+        enabled: bool,
+        app_in_front: bool,
+        through_overlay: bool,
+        now: Instant,
+    ) -> EdgeOutcome {
+        if self.arm.armed && enabled && !self.gate.is_out() && !self.dwell.is_zero() {
+            let (from, overlay) = *self.dwell_from.get_or_insert((now, through_overlay));
+            let open_at = from + self.dwell;
+            if now < open_at {
+                return EdgeOutcome {
+                    open_at: Some(open_at),
+                    ..EdgeOutcome::default()
+                };
+            }
+            self.dwell_from = None;
+            return self.reveal_now(enabled, app_in_front, overlay || through_overlay);
+        }
+        self.dwell_from = None;
+        self.reveal_now(enabled, app_in_front, through_overlay)
+    }
+
+    pub fn dwelling(&self) -> bool {
+        self.dwell_from.is_some()
+    }
+
+    pub fn dwell_due(&mut self, now: Instant, enabled: bool, app_in_front: bool) -> EdgeOutcome {
+        match self.dwell_from {
+            Some((_, overlay)) if self.pointer_at_edge() => {
+                self.reveal(enabled, app_in_front, overlay, now)
+            }
+            _ => {
+                self.dwell_from = None;
+                EdgeOutcome::default()
+            }
+        }
+    }
+
+    fn reveal_now(
+        &mut self,
+        enabled: bool,
+        app_in_front: bool,
+        through_overlay: bool,
+    ) -> EdgeOutcome {
         if !self.arm.armed {
             ardia_telemetry::counts::count("sidebar_peek_reveals_held_back");
         }
@@ -345,7 +402,10 @@ impl EdgePeek {
         self.strip_over = over;
         self.arm = self.arm.seen(EdgeSource::Strip, over);
         if over {
-            return self.reveal(enabled, app_in_front, false);
+            return self.reveal(enabled, app_in_front, false, now);
+        }
+        if !self.native_over {
+            self.dwell_from = None;
         }
         if !self.gate.is_out() {
             self.gate.cancel_pending(self.native_over);
@@ -384,8 +444,11 @@ impl EdgePeek {
         if event.over {
             return Some(EdgeOutcome {
                 crossed,
-                ..self.reveal(enabled, app_in_front, event.overlay)
+                ..self.reveal(enabled, app_in_front, event.overlay, now)
             });
+        }
+        if !self.strip_over {
+            self.dwell_from = None;
         }
         if self.strip_over {
             return Some(EdgeOutcome::default());
@@ -406,6 +469,7 @@ impl EdgePeek {
     }
 
     pub fn disable(&mut self) -> bool {
+        self.dwell_from = None;
         let was_out = self.gate.is_out();
         self.gate.reset();
         if was_out {
@@ -415,10 +479,12 @@ impl EdgePeek {
     }
 
     pub fn docked(&mut self) {
+        self.dwell_from = None;
         self.gate.reset();
     }
 
     pub fn undocked(&mut self) {
+        self.dwell_from = None;
         self.arm = EdgeArm::DISARMED;
         self.strip_over = false;
         self.native_over = false;
@@ -495,7 +561,7 @@ mod tests {
         PointerWatch {
             holding,
             band,
-            hold_width: 239.0,
+            hold_width: 265.0,
             trailing: false,
             width: 1000.0,
             height: 700.0,
@@ -526,12 +592,12 @@ mod tests {
     }
 
     #[test]
-    fn the_hold_column_spans_the_peek_plus_forty_points() {
+    fn the_hold_column_spans_the_peek_plus_seventy_points() {
         let frame = ardia_theme::layout::PageFrame::default_window(9.0);
-        assert_eq!(frame.peek_hold_width(190.0), 9.0 + 190.0 + 40.0);
+        assert_eq!(frame.peek_hold_width(190.0), 5.0 + 190.0 + 70.0);
         let held = watch(true, 3.0);
-        assert!(held.over(238.0, 300.0));
-        assert!(!held.over(239.0, 300.0));
+        assert!(held.over(264.0, 300.0));
+        assert!(!held.over(265.0, 300.0));
         assert!(held.over(100.0, -24.0));
         assert!(!held.over(100.0, -24.5));
         assert!(held.over(100.0, 723.0));

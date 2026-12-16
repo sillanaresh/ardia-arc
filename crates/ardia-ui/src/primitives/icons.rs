@@ -172,6 +172,10 @@ icons! {
     HalfBottom => "rectangle.bottomhalf.filled", "<rect x=\"1.75\" y=\"2.75\" width=\"12.5\" height=\"10.5\" rx=\"2\"/><path d=\"M1.75 8h12.5v3.25a2 2 0 0 1-2 2h-8.5a2 2 0 0 1-2-2Z\" fill=\"#000\"/>";
     PlusSquareOnSquare => "plus.square.on.square", "<rect x=\"3.75\" y=\"4.75\" width=\"10.5\" height=\"9\" rx=\"1.75\"/><path d=\"M1.75 11V3.75A1.75 1.75 0 0 1 3.5 2h7.25M9 6.75v5M6.5 9.25h5\"/>";
     ArrowRight => "arrow.right", "<path d=\"M3 8h9.75M8.5 3.75 12.75 8 8.5 12.25\"/>";
+    ArrowLeft => "arrow.left", "<path d=\"M13 8H3.25M7.5 3.75 3.25 8 7.5 12.25\"/>";
+    Planet => "ardia.planet", "<defs><mask id=\"planet-ring-gap\"><rect width=\"16\" height=\"16\" fill=\"#fff\"/><path d=\"M-0.4 8A8.4 2.1 0 0 0 16.4 8\" transform=\"rotate(30 8 8)\" stroke=\"#000\" stroke-width=\"2.1\"/></mask></defs><circle cx=\"8\" cy=\"8\" r=\"5.6\" fill=\"#000\" stroke=\"none\" mask=\"url(#planet-ring-gap)\"/><ellipse cx=\"8\" cy=\"8\" rx=\"8.4\" ry=\"2.1\" transform=\"rotate(30 8 8)\" stroke-width=\"1.2\"/>";
+    ArcArchive => "ardia.archive", "<path d=\"M3.02 7.47H13.69V13.69a1.78 1.78 0 0 1-1.78 1.78H4.8a1.78 1.78 0 0 1-1.78-1.78ZM7.47 8.53H9.24a0.89 0.89 0 0 1 0 1.78H7.47a0.89 0.89 0 0 1 0-1.78Z\" fill=\"#000\" fill-rule=\"evenodd\" stroke=\"none\"/><path d=\"M2.22 5.69L5.69 2.04L9.42 5.69ZM12.36 3.82L13.87 5.6L11.29 5.69Z\" fill=\"#000\" stroke-width=\"0.7\"/><circle cx=\"10.13\" cy=\"1.51\" r=\"0.89\" fill=\"#000\" stroke=\"none\"/>";
+    ArchiveBox => "archivebox.fill", "<path d=\"M2 3.25h12v3H2Z\" fill=\"#000\"/><path d=\"M3 7.25h10v5.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z\" fill=\"#000\"/>";
     ArrowUpRight => "arrow.up.right", "<path d=\"M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75\"/>";
     EqualCircle => "equal.circle", "<circle cx=\"8\" cy=\"8\" r=\"6.25\"/><path d=\"M5.5 6.75h5M5.5 9.25h5\"/>";
     Doc => "doc", "<path d=\"M4.25 1.75h4.75l2.75 2.75v9.75h-7.5Z\"/><path d=\"M9 1.75V4.5h2.75\"/>";

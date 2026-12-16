@@ -184,7 +184,11 @@ fn the_resting_selected_glow_reaches_its_full_tail_over_a_folded_group(cx: &mut 
     let row = browser.bounds(cx, selector(&active)).expect("the row");
     let glow = shadows_around(cx, &browser, |s, scale| {
         s.color.l > 0.99
-            && (s.shape_bounds.origin.y.0 / scale - f32::from(row.origin.y)).abs() < 1.0
+            && (s.shape_bounds.origin.y.0 / scale
+                - f32::from(row.origin.y)
+                - crate::sidebar::row_look::SELECTED_ROW_SHADOW_Y)
+                .abs()
+                < 1.0
             && s.content_mask.bounds.size.height.0 > 2.0
     });
     let below: Vec<&Painted> = glow.iter().filter(|g| g.below > 0.0).collect();

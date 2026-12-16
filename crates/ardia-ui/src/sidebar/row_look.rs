@@ -24,7 +24,9 @@ pub const CONTAINER_LINE_INSET: f32 = 6.0;
 pub const SLEEPING_ICON_OPACITY: f32 = 0.45;
 pub const SLEEPING_TITLE_OPACITY: f32 = 0.6;
 pub const CLOSE_BOX: f32 = 22.0;
-pub const CLOSE_GLYPH: f32 = 13.0;
+pub const CLOSE_GLYPH: f32 = 14.0;
+pub const CLOSE_WEIGHT: crate::icon_picker::symbols::SymbolWeight =
+    crate::icon_picker::symbols::SymbolWeight::Semibold;
 pub const SPACE_XXS: f32 = 2.0;
 pub const SPACE_XS: f32 = 4.0;
 pub const SPACE_M: f32 = 8.0;
@@ -34,7 +36,10 @@ pub const TILE_STATUS_BOX: (f32, f32) = (14.0, 12.0);
 pub const TILE_STATUS_INSET: (f32, f32) = (5.0, 4.0);
 pub const TILE_STATUS_RADIUS: f32 = 4.0;
 pub const TILE_SELECTION_STROKE: f32 = 3.0;
-pub const SELECTED_ROW_SHADOW_Y: f32 = 0.5;
+pub const SELECTED_ROW_SHADOW_Y: f32 = 1.0;
+pub const SELECTED_ROW_HIGHLIGHT: f32 = 0.6;
+pub const SELECTED_ROW_HIGHLIGHT_Y: f32 = 1.0;
+pub const SELECTED_ROW_HIGHLIGHT_BLUR: f32 = 0.75;
 
 fn rgba(r: u8, g: u8, b: u8, a: f32) -> Hsla {
     Rgba {
@@ -112,8 +117,8 @@ pub fn sidebar_tokens(dark: bool, high_contrast: bool) -> SidebarTokens {
             edge_glow: black(0.1),
             folder_drop_fill: black(0.05),
             split_drop_fill: black(0.08),
-            new_tab_label: black(0x80 as f32 / 255.0),
-            new_tab_icon: black(0x42 as f32 / 255.0),
+            new_tab_label: black(0.35),
+            new_tab_icon: black(0.55),
             badge: black(0.75),
             tile_glow: black(1.0),
             quiet_wash: black(0.063),
@@ -146,7 +151,7 @@ pub fn tokens_of(c: &Chrome) -> SidebarTokens {
 
 pub fn tokens_for(look: &Look) -> SidebarTokens {
     let mut tokens = sidebar_tokens(look.p.dark, look.theme.high_contrast_text);
-    if look.theme.adaptive_ink && look.theme.custom.is_some() {
+    if look.p.dark && look.theme.adaptive_ink && look.theme.custom.is_some() {
         tokens.new_tab_label = look.p.text_secondary;
         tokens.new_tab_icon = look.p.icon;
     }
@@ -420,10 +425,20 @@ pub fn selected_glow_for(
     if quiet {
         return Vec::new();
     }
-    glow_shadows(
+    let mut shadows = glow_shadows(
         look.theme
             .selected_tab_glow(settings.selected_tab_glow.glow()),
-    )
+    );
+    if !look.surface().dark {
+        shadows.push(BoxShadow {
+            color: gpui::white().opacity(SELECTED_ROW_HIGHLIGHT),
+            offset: gpui::point(px(0.), px(SELECTED_ROW_HIGHLIGHT_Y)),
+            blur_radius: px(SELECTED_ROW_HIGHLIGHT_BLUR),
+            spread_radius: px(0.),
+            inset: true,
+        });
+    }
+    shadows
 }
 
 pub fn glow_shadows(glow: ardia_theme::profile_theme::Glow) -> Vec<BoxShadow> {
@@ -523,11 +538,11 @@ pub fn title_size(c: &Chrome) -> f32 {
 }
 
 pub fn title_size_for(look: &Look, quiet: bool) -> f32 {
-    look.points(if quiet { 12.0 } else { 13.0 })
+    look.points(if quiet { 12.0 } else { 14.0 })
 }
 
 pub fn title_line_height_for(look: &Look, quiet: bool) -> f32 {
-    look.points(if quiet { 17.0 } else { 18.0 })
+    look.points(if quiet { 17.0 } else { 19.0 })
 }
 
 pub fn icon_size(c: &Chrome) -> f32 {

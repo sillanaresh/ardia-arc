@@ -374,12 +374,12 @@ pub fn dots_shown(c: &Chrome) -> bool {
 
 pub fn footer_update_fit(c: &Chrome) -> crate::sidebar::update_button::Fit {
     use crate::sidebar::update_button::Fit;
-    let dots = if dots_shown(c) {
-        c.state.profile_order.len() as f32 * switcher_cell(false)
+    let dots = natural_dots_row(c);
+    let room = if arc_bar(c) {
+        arc_dots_room(c, Fit::Label)
     } else {
-        0.0
+        c.layout.sidebar_width - 2.0 * footer_side_room_for(c, Fit::Label)
     };
-    let room = c.layout.sidebar_width - 2.0 * footer_side_room_for(c, Fit::Label);
     if room >= dots { Fit::Label } else { Fit::Icon }
 }
 
@@ -394,6 +394,9 @@ fn footer_side_room_for(c: &Chrome, fit: crate::sidebar::update_button::Fit) -> 
     } else {
         0.0
     };
+    if arc_bar(c) {
+        return arc_left_room(c, fit).max(arc_bar_right_room());
+    }
     match (downloads, update > 0.0) {
         (false, false) => sidebar::INSET,
         (true, false) => side_room_beside_downloads(),
@@ -422,8 +425,14 @@ fn dots(c: &Chrome, side_room: f32, position: f32) -> AnyElement {
         .collect();
     let pixel = 1.0 / crate::scale::current();
     let active = ids.iter().position(|id| *id == c.window.profile_id);
-    let icons = switcher_icons(saved, active, width - 2.0 * side_room, pixel);
-    let Some(widths) = fitted_cells(&icons, dots_row_room(width, side_room), pixel) else {
+    let (icon_room, room) = if arc_bar(c) {
+        let between = width - side_room - arc_bar_right_room();
+        (between, between)
+    } else {
+        (width - 2.0 * side_room, dots_row_room(width, side_room))
+    };
+    let icons = switcher_icons(saved, active, icon_room, pixel);
+    let Some(widths) = fitted_cells(&icons, room, pixel) else {
         with_footer(&key, |s| s.reorder = None);
         crate::sidebar::drag::with_drag(&key, |s| {
             s.profiles.dot = None;
@@ -726,8 +735,85 @@ fn bottom_field_band(c: &Chrome) -> f32 {
     }
 }
 
+pub const ARC_BAR_SIDE: f32 = 6.5;
+pub const ARC_BAR_BOTTOM: f32 = 8.5;
+pub const ARC_BAR_PLUS: f32 = 17.0;
+pub const ARC_BAR_ARCHIVE: f32 = 18.0;
+
+pub fn arc_bar(c: &Chrome) -> bool {
+    c.layout.sidebar_shows_address()
+        && !c.state.minimalism_in(c.window.id.as_str())
+        && arc_dots_room(c, crate::sidebar::update_button::Fit::Icon) >= natural_dots_row(c)
+}
+
+fn arc_archive_shown(c: &Chrome) -> bool {
+    arc_bar(c) && !in_footer_update(c)
+}
+
+fn natural_dots_row(c: &Chrome) -> f32 {
+    if dots_shown(c) {
+        c.state.profile_order.len() as f32 * switcher_cell(false)
+    } else {
+        0.0
+    }
+}
+
+fn arc_left_room(c: &Chrome, fit: crate::sidebar::update_button::Fit) -> f32 {
+    let gap = crate::sidebar::update_button::GAP;
+    let update = in_footer_update(c);
+    let archive = if update { 0.0 } else { DOWNLOADS_SIZE + gap };
+    let shelf = if has_downloads(c) && downloads_in_footer(c) {
+        DOWNLOADS_SIZE + gap
+    } else {
+        0.0
+    };
+    let pending = if update {
+        crate::sidebar::update_button::slot(c, fit)
+    } else {
+        0.0
+    };
+    ARC_BAR_SIDE + archive + shelf + pending
+}
+
+fn arc_dots_room(c: &Chrome, fit: crate::sidebar::update_button::Fit) -> f32 {
+    c.layout.sidebar_width - arc_left_room(c, fit) - arc_bar_right_room()
+}
+
+fn arc_bar_right_room() -> f32 {
+    ARC_BAR_SIDE + DOWNLOADS_SIZE + crate::sidebar::update_button::GAP
+}
+
+fn arc_bar_button(
+    c: &Chrome,
+    id: &'static str,
+    glyph: crate::primitives::icons::Icon,
+    size: f32,
+    tip: &'static str,
+    target: MenuTarget,
+) -> AnyElement {
+    let emit = c.emit.clone();
+    crate::primitives::controls::IconButton::new(id, glyph, c.p)
+        .selector(id)
+        .square(DOWNLOADS_SIZE, crate::sidebar::header::DOWNLOADS_RADIUS)
+        .glyph(size)
+        .weight(crate::icon_picker::symbols::SymbolWeight::Medium)
+        .tooltip(tip, c.p)
+        .on_click(move |event, window, cx| {
+            emit.send(
+                Msg::Menu(Some((target.clone(), event.position()))),
+                window,
+                cx,
+            )
+        })
+        .into_any_element()
+}
+
 fn dots_band(c: &Chrome) -> f32 {
-    if dots_shown(c) || (has_downloads(c) && downloads_in_footer(c)) || in_footer_update(c) {
+    if arc_bar(c)
+        || dots_shown(c)
+        || (has_downloads(c) && downloads_in_footer(c))
+        || in_footer_update(c)
+    {
         sidebar::FOOTER_HEIGHT
     } else {
         0.0
@@ -785,6 +871,7 @@ fn stock_footer(c: &Chrome, position: f32) -> Option<AnyElement> {
     }
     let footer_downloads = has_downloads(c) && downloads_in_footer(c);
     let footer_update = in_footer_update(c);
+    let arc = arc_bar(c);
     let side_room = footer_side_room(c);
     let emit = c.emit.clone();
     Some(
@@ -822,16 +909,53 @@ fn stock_footer(c: &Chrome, position: f32) -> Option<AnyElement> {
                         .child(dots(c, side_room, position)),
                 )
             })
-            .when(footer_downloads || footer_update, |this| {
+            .when(arc, |this| {
                 this.child(
                     div()
                         .absolute()
-                        .left(px(footer_downloads_inset()))
-                        .bottom(px(footer_downloads_inset()))
+                        .right(px(ARC_BAR_SIDE))
+                        .bottom(px(ARC_BAR_BOTTOM))
+                        .h(px(DOWNLOADS_SIZE))
+                        .flex()
+                        .items_center()
+                        .child(arc_bar_button(
+                            c,
+                            "arc-bar-new",
+                            crate::primitives::icons::Icon::Plus,
+                            ARC_BAR_PLUS,
+                            "New",
+                            MenuTarget::NewTab,
+                        )),
+                )
+            })
+            .when(arc || footer_downloads || footer_update, |this| {
+                this.child(
+                    div()
+                        .absolute()
+                        .left(px(if arc {
+                            ARC_BAR_SIDE
+                        } else {
+                            footer_downloads_inset()
+                        }))
+                        .bottom(px(if arc {
+                            ARC_BAR_BOTTOM
+                        } else {
+                            footer_downloads_inset()
+                        }))
                         .h(px(DOWNLOADS_SIZE))
                         .flex()
                         .items_center()
                         .gap(px(crate::sidebar::update_button::GAP))
+                        .when(arc_archive_shown(c), |this| {
+                            this.child(arc_bar_button(
+                                c,
+                                "arc-bar-archive",
+                                crate::primitives::icons::Icon::ArcArchive,
+                                ARC_BAR_ARCHIVE,
+                                "Recently Closed Tabs",
+                                MenuTarget::SidebarOverflow,
+                            ))
+                        })
                         .when(footer_downloads, |this| this.child(downloads_button(c)))
                         .when(footer_update, |this| {
                             this.children(crate::sidebar::update_button::update_button(
@@ -926,7 +1050,7 @@ mod tests {
     #[test]
     fn the_active_profile_keeps_its_icon_when_the_others_fall_back_to_dots() {
         let default_room = ardia_theme::layout::DEFAULT_SIDEBAR_WIDTH - 2.0 * sidebar::INSET;
-        assert_eq!(default_room, 172.0);
+        assert_eq!(default_room, 174.0);
         for count in [7, 11] {
             let wide = SWITCHER_ICON_CELL * count as f32;
             assert!(

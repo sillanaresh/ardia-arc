@@ -17,6 +17,7 @@ mod sidebar;
 mod sidebar_text;
 mod site_controls;
 mod splits;
+mod system_symbols;
 mod tab_hover;
 mod tab_motion;
 mod tab_status;
@@ -278,6 +279,7 @@ pub fn main() {
         eprintln!("shots: set ARDIA_SHOTS=<dir> and ARDIA_SHOT_LABEL=<label> to render them");
         return;
     }
+    system_symbols::use_the_system_symbols_when_a_tool_is_given();
     let films: &[(&str, fn())] = &[
         (
             "favicon-contrast",
@@ -304,6 +306,7 @@ pub fn main() {
             "sidebar-grain",
             sidebar::shoot_the_sidebar_grain_without_native_materials,
         ),
+        ("arc-peek", sidebar::shoot_the_arc_peek),
         (
             "plugin-chrome",
             plugins::shoot_plugin_chrome_slots_and_docks,

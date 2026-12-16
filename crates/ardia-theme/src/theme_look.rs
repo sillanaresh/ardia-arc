@@ -44,6 +44,7 @@ pub const CHROME_PARTS: [&str; 7] = [
     "downloads",
     "profile",
 ];
+pub const OPT_IN_PARTS: [&str; 2] = ["spaceName", "arcFolders"];
 const PLACES: [&str; 2] = ["top", "bottom"];
 pub const ROW_HEIGHT: f32 = 34.0;
 pub const ROW_GAP: f32 = 3.0;
@@ -66,6 +67,7 @@ pub struct ThemeLook {
     pub sidebar_width: Option<f32>,
     pub radii: BTreeMap<String, f32>,
     pub hidden: Vec<String>,
+    pub shown: Vec<String>,
     pub address_field_bottom: bool,
     pub new_tab: Option<String>,
     pub icons: BTreeMap<String, String>,
@@ -89,6 +91,7 @@ impl Default for ThemeLook {
                 .map(|(k, v, _)| ((*k).to_owned(), *v))
                 .collect(),
             hidden: Vec::new(),
+            shown: Vec::new(),
             address_field_bottom: false,
             new_tab: None,
             icons: BTreeMap::new(),
@@ -282,7 +285,7 @@ fn parse_layout(
     look: &mut ThemeLook,
     report: &mut dyn FnMut(String),
 ) {
-    let keys = ["hide", "addressField", "newTab"];
+    let keys = ["hide", "show", "addressField", "newTab"];
     let places = PLACES.join(", ");
     for (key, value) in block {
         let at = format!("{path}.{key}");
@@ -302,6 +305,25 @@ fn parse_layout(
                             "{at} has {}, which isn't a part ({})",
                             quoted(part),
                             CHROME_PARTS.join(", ")
+                        )),
+                    }
+                }
+            }
+            "show" => {
+                let Some(parts) = value.as_array() else {
+                    report(format!(
+                        "{at} must be a list of parts ({})",
+                        OPT_IN_PARTS.join(", ")
+                    ));
+                    continue;
+                };
+                for part in parts {
+                    match part.as_str().filter(|p| OPT_IN_PARTS.contains(p)) {
+                        Some(part) => look.shown.push(part.to_owned()),
+                        None => report(format!(
+                            "{at} has {}, which isn't a part ({})",
+                            quoted(part),
+                            OPT_IN_PARTS.join(", ")
                         )),
                     }
                 }
@@ -474,6 +496,10 @@ pub fn hides(part: &str) -> bool {
     with_look(|look| look.is_some_and(|l| l.hidden.iter().any(|h| h == part)))
 }
 
+pub fn shows(part: &str) -> bool {
+    with_look(|look| look.is_some_and(|l| l.shown.iter().any(|h| h == part)))
+}
+
 pub fn address_field_bottom() -> bool {
     with_look(|look| look.is_some_and(|l| l.address_field_bottom))
 }
@@ -538,6 +564,20 @@ mod tests {
                 "t.json: icons.ok must be an SF Symbol name (lowercase letters, digits and dots)",
             ]
         );
+    }
+
+    #[test]
+    fn a_theme_opts_into_the_space_name_and_nothing_unknown() {
+        let (look, problems) = parsed(json!({
+            "layout": {"show": ["spaceName", "clock"]}
+        }));
+        assert_eq!(look.expect("a look").shown, vec!["spaceName".to_owned()]);
+        assert_eq!(
+            problems,
+            vec!["t.json: layout.show has \"clock\", which isn't a part (spaceName, arcFolders)"]
+        );
+        let (plain, _) = parsed(json!({"layout": {"addressField": "top"}}));
+        assert!(plain.is_none_or(|look| look.shown.is_empty()));
     }
 
     #[test]

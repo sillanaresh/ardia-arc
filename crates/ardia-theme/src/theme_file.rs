@@ -439,6 +439,17 @@ pub fn base_chooses_bar(dark: bool) -> bool {
     current_base().is_some_and(|base| base.theme.chooses_bar(dark))
 }
 
+pub fn base_sets(dark: bool, role: &str) -> bool {
+    current_base().is_some_and(|base| {
+        let given = if dark {
+            &base.theme.dark
+        } else {
+            &base.theme.light
+        };
+        given.iter().any(|(name, _)| name == role)
+    })
+}
+
 pub const ROLE_NAMES: &[&str] = &[
     "grain",
     "card",

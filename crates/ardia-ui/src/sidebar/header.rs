@@ -40,11 +40,11 @@ pub const DOWNLOADS_GLYPH: f32 = 16.0;
 pub const DOWNLOADS_RADIUS: f32 = 10.0;
 pub const DOWNLOADS_GAP: f32 = 2.0;
 pub const FOOTER_BAND_BOTTOM: f32 = 3.0;
-pub const TOOLS_PITCH: f32 = 35.0;
+pub const TOOLS_PITCH: f32 = 34.0;
 pub const TOOLS_PLATE: f32 = 32.0;
 pub const TOOLS_BUTTON: f32 = 30.0;
-pub const TOOLS_GLYPH: f32 = 15.0;
-pub const TOOLS_EDGE: f32 = sidebar::INSET + 1.0;
+pub const TOOLS_GLYPH: f32 = 16.0;
+pub const TOOLS_EDGE: f32 = sidebar::INSET - 1.0;
 pub const TOOLS_TOGGLE_X: f32 = 70.75 + 32.0;
 pub const NAV_LEFT_WITHOUT_TOGGLE: f32 = 70.75 + 27.0 - TOOLS_PITCH;
 pub const FULL_SCREEN_TOGGLE_X: f32 = 29.0;
@@ -751,6 +751,7 @@ fn header_tools(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
                     )
                     .square(TOOLS_PLATE, TOOLS_RADIUS)
                     .glyph(TOOLS_GLYPH)
+                    .weight(crate::icon_picker::symbols::SymbolWeight::Medium)
                     .tooltip(
                         with_shortcut("Hide Tabs", hint(c.state, "toggleSidebar")),
                         p,
@@ -1011,7 +1012,7 @@ mod tests {
     fn header_tools_fit_three_buttons_in_a_wide_sidebar() {
         let (buttons, step) = nav_buttons_fitting(240.0, true, false);
         assert_eq!(buttons.len(), 3);
-        assert_eq!(step, 35.0);
+        assert_eq!(step, 34.0);
         let (narrow, _) = nav_buttons_fitting(160.0, true, false);
         assert_eq!(narrow, vec![HeaderButton::Back]);
         let (without_toggle, _) = nav_buttons_fitting(160.0, false, false);
@@ -1050,7 +1051,7 @@ mod tests {
         }
         let (_, step) = nav_buttons_fitting(190.0, true, false);
         let back = nav_last_center(190.0) - step;
-        assert_eq!(nav_plate(step, Some(back - TOOLS_TOGGLE_X)), 30.25);
+        assert_eq!(nav_plate(step, Some(back - TOOLS_TOGGLE_X)), 32.0);
     }
 
     #[test]

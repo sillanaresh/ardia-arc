@@ -6,10 +6,11 @@ pub const PAGE_FRAME_MIN: u8 = 0;
 pub const PAGE_FRAME_MAX: u8 = 12;
 pub const PAGE_FRAME_DEFAULT: u8 = 9;
 pub const SPLIT_MIN_GAP: f32 = 2.0;
-pub const MIN_PEEK_GAP: f32 = 1.0;
+pub const PEEK_GAP: f32 = 5.0;
+pub const PEEK_RADIUS: f32 = 12.0;
 pub const PEEK_EDGE_STRIP: f32 = 3.0;
 pub const TAB_DRAG_EDGE_STRIP: f32 = 8.0;
-pub const PEEK_HOLD_SLACK: f32 = 40.0;
+pub const PEEK_HOLD_SLACK: f32 = 70.0;
 pub const DEFAULT_SIDEBAR_WIDTH: f32 = 190.0;
 pub const SIDEBAR_MIN_WIDTH: f32 = 160.0;
 pub const SIDEBAR_MAX_WIDTH: f32 = 400.0;
@@ -85,26 +86,24 @@ pub struct PageFrame {
 impl PageFrame {
     pub fn concentric(inset: f32, window_radius: f32) -> Self {
         let inset = inset.max(0.0);
-        let corner = (window_radius.max(0.0) - inset).max(0.0);
-        Self::with_corner(inset, concentric_radius(window_radius, inset), corner)
+        Self::with_radius(inset, concentric_radius(window_radius, inset))
     }
 
     pub fn default_window(inset: f32) -> Self {
         Self::concentric(inset, DEFAULT_WINDOW_CORNER_RADIUS)
     }
 
-    fn with_corner(inset: f32, radius: f32, corner: f32) -> Self {
-        let peek_gap = inset.max(MIN_PEEK_GAP);
+    fn with_radius(inset: f32, radius: f32) -> Self {
         PageFrame {
             inset,
             radius,
             split_gap: inset.max(SPLIT_MIN_GAP),
-            dock_gap: (inset - sidebar::INSET).max(0.0),
+            dock_gap: (inset - CARD_INSET).max(0.0),
             peek: PeekFrame {
-                left: peek_gap,
-                top: peek_gap,
-                bottom: peek_gap,
-                radius: (corner + inset - peek_gap).max(0.0),
+                left: PEEK_GAP,
+                top: PEEK_GAP,
+                bottom: PEEK_GAP,
+                radius: PEEK_RADIUS,
             },
         }
     }
@@ -264,7 +263,7 @@ impl<'de> Deserialize<'de> for SidebarTextSize {
 
 pub mod sidebar {
     pub const HEADER: f32 = 46.0;
-    pub const INSET: f32 = super::CARD_INSET;
+    pub const INSET: f32 = 8.0;
     pub const PINNED_TOP: f32 = 54.0;
     pub const PINNED_TILE_HEIGHT: f32 = 41.0;
     pub const PINNED_TILE_GAP: f32 = 6.0;
@@ -273,7 +272,7 @@ pub mod sidebar {
     pub const ROW_HEIGHT: f32 = 34.0;
     pub const ROW_GAP: f32 = 3.0;
     pub const ROW_PITCH: f32 = ROW_HEIGHT + ROW_GAP;
-    pub const ROW_CONTENT_LEFT: f32 = 9.0;
+    pub const ROW_CONTENT_LEFT: f32 = 10.0;
     pub const ROW_TRAILING: f32 = 6.0;
     pub const ROW_FAVICON: f32 = 16.0;
     pub const ROW_TITLE_GAP: f32 = 5.0;
@@ -641,7 +640,11 @@ mod tests {
             if frame > 0 {
                 assert_eq!(page.radius + page.inset, 16.0, "frame {frame}");
             }
-            assert_eq!(page.peek.radius + page.peek.left, 16.0, "frame {frame}");
+            assert_eq!(
+                (page.peek.left, page.peek.radius),
+                (PEEK_GAP, PEEK_RADIUS),
+                "frame {frame}"
+            );
         }
         assert_eq!(PageFrame::default_window(9.0).radius, 7.0);
         assert_eq!(concentric_radius(16.0, 0.0), 0.0);
@@ -653,7 +656,7 @@ mod tests {
         let zero = PageFrame::default_window(0.0);
         assert_eq!(
             (zero.peek.left, zero.peek.top, zero.peek.bottom),
-            (1.0, 1.0, 1.0)
+            (5.0, 5.0, 5.0)
         );
         assert_eq!(zero.split_gap, 2.0);
         let wide = PageFrame::default_window(12.0);
@@ -666,7 +669,7 @@ mod tests {
         );
         assert_eq!(PageFrame::default_window(4.0).edge_watch_band(), 3.0);
         assert_eq!(PageFrame::default_window(12.0).edge_watch_band(), 3.0);
-        assert_eq!(PageFrame::default_window(9.0).peek_hold_width(190.0), 239.0);
+        assert_eq!(PageFrame::default_window(9.0).peek_hold_width(190.0), 265.0);
     }
 
     #[test]
