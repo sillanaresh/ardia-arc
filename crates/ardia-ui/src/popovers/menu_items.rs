@@ -530,6 +530,7 @@ struct Facts {
     above: Vec<TabId>,
     below: Vec<TabId>,
     others: Vec<TabId>,
+    same_site: Option<(String, Vec<TabId>)>,
     group: Option<GroupId>,
     split: Option<ardia_state::SplitId>,
     incognito: bool,
@@ -550,7 +551,13 @@ fn facts(state: &BrowserState, window: &BrowserWindow, tab: &Tab) -> Facts {
         (false, Some(at)) => (list[..at].to_vec(), list[at + 1..].to_vec()),
         _ => (Vec::new(), Vec::new()),
     };
+    let same_site = if housed {
+        None
+    } else {
+        same_site_tabs(state, tab, &list)
+    };
     Facts {
+        same_site,
         housed,
         member_pin: housed && tab.pin.is_none(),
         tile: tab.pin.as_ref().is_some_and(TabPin::is_tile),
@@ -568,6 +575,34 @@ fn facts(state: &BrowserState, window: &BrowserWindow, tab: &Tab) -> Facts {
         across: state.tab_layout(window.id.as_str()) == TabLayout::Top,
         active: window.active_tab() == Some(&tab.id),
     }
+}
+
+pub fn site_of(url: &str) -> Option<String> {
+    let lower = url.trim().to_ascii_lowercase();
+    if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+        return None;
+    }
+    let host = ardia_state::air_traffic::site_host(&lower)?;
+    Some(host.strip_prefix("www.").map(str::to_owned).unwrap_or(host))
+}
+
+pub fn same_site_tabs(
+    state: &BrowserState,
+    tab: &Tab,
+    list: &[TabId],
+) -> Option<(String, Vec<TabId>)> {
+    let site = site_of(&tab.url)?;
+    let tabs: Vec<TabId> = list
+        .iter()
+        .filter(|id| {
+            state
+                .tab(id.as_str())
+                .and_then(|other| site_of(&other.url))
+                .is_some_and(|other| other == site)
+        })
+        .cloned()
+        .collect();
+    (tabs.len() > 1 && tabs.contains(&tab.id)).then_some((site, tabs))
 }
 
 fn pin_items(state: &BrowserState, tab: &Tab, f: &Facts) -> Vec<MenuEntry> {
@@ -716,7 +751,36 @@ fn bookmark_folder_items(
     )]
 }
 
+pub fn mute_others(state: &BrowserState, tab: &Tab) -> Vec<Action> {
+    let mut others: Vec<&Arc<Tab>> = state
+        .tabs
+        .values()
+        .filter(|other| {
+            other.id != tab.id && other.live.audible && !ardia_state::mute::silenced(state, other)
+        })
+        .collect();
+    others.sort_by(|a, b| a.id.as_str().cmp(b.id.as_str()));
+    others
+        .into_iter()
+        .flat_map(|other| ardia_state::mute::set_silenced(state, other, true))
+        .collect()
+}
+
 fn mute_items(state: &BrowserState, tab: &Tab) -> Vec<MenuEntry> {
+    let others = mute_others(state, tab);
+    let mut items = own_mute_items(state, tab);
+    if !others.is_empty() {
+        items.push(
+            MenuItem::new("muteOthers", "Mute Other Tabs")
+                .icon(Icon::SpeakerSlash)
+                .msg(Msg::Stores(others))
+                .entry(),
+        );
+    }
+    items
+}
+
+fn own_mute_items(state: &BrowserState, tab: &Tab) -> Vec<MenuEntry> {
     if tab.url.is_empty() {
         return Vec::new();
     }
@@ -1016,6 +1080,20 @@ fn close_items(state: &BrowserState, tab: &Tab, f: &Facts) -> Vec<MenuEntry> {
             ]
         })
         .unwrap_or_default();
+    let site = f
+        .same_site
+        .as_ref()
+        .map(|(site, tabs)| {
+            vec![
+                MenuItem::new("closeSameSite", format!("Close Tabs from {site}"))
+                    .msg(store(Action::CloseTabs {
+                        tabs: tabs.clone(),
+                        last_closes_window: false,
+                    }))
+                    .entry(),
+            ]
+        })
+        .unwrap_or_default();
     vec![
         MenuItem::new("close", "Close Tab")
             .icon(Icon::XMark)
@@ -1051,6 +1129,7 @@ fn close_items(state: &BrowserState, tab: &Tab, f: &Facts) -> Vec<MenuEntry> {
                         &f.above,
                     ),
                 ],
+                site,
                 split,
             ]),
         ),

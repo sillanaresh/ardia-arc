@@ -778,3 +778,82 @@ fn sleep_other_and_selected_tabs_target_live_background_tabs(cx: &mut TestAppCon
     assert!(!sleep_targets(&multi, "Sleep Selected Tabs").0);
     assert!(!sleep_targets(&multi, "Sleep Other Tabs").0);
 }
+
+#[gpui::test]
+fn close_tabs_from_a_site_closes_that_sites_open_tabs_and_keeps_its_pins(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    remove_default_containers(&browser, cx);
+    let first = browser.new_tab(cx, "https://www.github.com/a");
+    let second = browser.new_tab(cx, "https://github.com/b");
+    let other = browser.new_tab(cx, "https://news.ycombinator.com/");
+    let pinned = browser.new_tab(cx, "https://github.com/pinned");
+    browser.act(
+        cx,
+        Action::SetPin {
+            tab: pinned.clone(),
+            pin: Some(TabPin::Row),
+        },
+    );
+    let state = browser.state();
+    let entries = tab_or_selection(&state, &window_of(&browser, &state), &first);
+    let closing = submenu_titles(&entries, &["Close Tabs"]);
+    assert_eq!(
+        closing.last().map(String::as_str),
+        Some("Close Tabs from github.com")
+    );
+    let Some(MenuEntry::Item(item)) = find(&entries, &["Close Tabs", "Close Tabs from github.com"])
+    else {
+        panic!("no same-site item in {closing:?}");
+    };
+    let Some(Msg::Store(close)) = item.msgs.first().cloned() else {
+        panic!("the item closes through the store: {:?}", item.msgs);
+    };
+    let lone = tab_or_selection(&state, &window_of(&browser, &state), &other);
+    assert!(
+        !submenu_titles(&lone, &["Close Tabs"])
+            .iter()
+            .any(|title| title.starts_with("Close Tabs from")),
+        "a site with one open tab offers nothing extra"
+    );
+    browser.act(cx, close);
+    let state = browser.state();
+    assert!(state.tab(first.as_str()).is_none());
+    assert!(state.tab(second.as_str()).is_none());
+    assert!(state.tab(other.as_str()).is_some());
+    assert!(state.tab(pinned.as_str()).is_some());
+}
+
+#[gpui::test]
+fn mute_other_tabs_silences_every_other_tab_playing_sound(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    let here = browser.active();
+    let music = browser.new_tab(cx, "https://music.example/");
+    let video = browser.new_tab(cx, "https://video.example/");
+    let quiet = browser.new_tab(cx, "https://quiet.example/");
+    let offered = |browser: &Browser| {
+        tab_titles(browser, &here)
+            .iter()
+            .any(|title| title == "Mute Other Tabs")
+    };
+    assert!(!offered(&browser), "nothing else is playing");
+    for tab in [&here, &music, &video] {
+        super::tab_speaker::audible(&browser, cx, tab);
+    }
+    assert!(offered(&browser));
+    let state = browser.state();
+    let entries = tab_or_selection(&state, &window_of(&browser, &state), &here);
+    let Some(MenuEntry::Item(item)) = find(&entries, &["Mute Other Tabs"]) else {
+        panic!("no Mute Other Tabs item");
+    };
+    let Some(Msg::Stores(actions)) = item.msgs.first().cloned() else {
+        panic!("the item mutes through the store: {:?}", item.msgs);
+    };
+    for action in actions {
+        browser.act(cx, action);
+    }
+    let state = browser.state();
+    let muted = |tab: &TabId| state.tab(tab.as_str()).is_some_and(|t| t.muted);
+    assert!(muted(&music) && muted(&video));
+    assert!(!muted(&here) && !muted(&quiet));
+    assert!(!offered(&browser), "once they are muted the item goes away");
+}

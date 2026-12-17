@@ -567,6 +567,9 @@ pub(super) fn shoot_the_arc_peek() {
     shot.settle();
     shot.settle();
     shot.film_frame("arc-docked", 0, 360, 600);
+    let space = bounds_of(&mut shot, "space-row");
+    hover_and_rest(&mut shot, space.center());
+    shot.film_frame("arc-space-hover", 0, 360, 600);
     let window = shot.window.clone();
     shot.act(Action::ToggleSidebar { window });
     shot.pointer(Point {
