@@ -657,6 +657,24 @@ pub(super) fn shoot_the_arc_peek() {
         shot.settle();
     }
     shot.film_frame("arc-dropdown", 0, 900, 600);
+    shot.act(Action::SetCommandBar {
+        window: shot.window.clone(),
+        state: ardia_state::windows::CommandBarState::default(),
+    });
+    shot.act(Action::PushToast {
+        window: shot.window.clone(),
+        toast: ardia_ui::popovers::toast::copied(
+            "Copied Current URL",
+            ardia_ui::sidebar::motion_clock::now_ms(),
+        ),
+    });
+    for n in 0..48 {
+        ardia_ui::sidebar::motion_clock::advance(FRAME);
+        shot.settle();
+        if n % 4 == 3 {
+            shot.film_frame("arc-toast", n / 4, 1512, 120);
+        }
+    }
     ardia_theme::theme_file::set_base_theme(None);
     ardia_theme::theme_look::set_active_look(None);
 }

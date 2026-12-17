@@ -20,9 +20,9 @@ pub const TOP: f32 = 8.5;
 pub const HEIGHT: f32 = 47.0;
 pub const RADIUS: f32 = 12.0;
 pub const HAIRLINE: f32 = 0.5;
-pub const PAD_LEFT: f32 = 12.5;
+pub const PAD_LEFT: f32 = 11.5;
 pub const PAD_RIGHT: f32 = 11.25;
-pub const GAP: f32 = 11.0;
+pub const GAP: f32 = 10.0;
 pub const FONT: f32 = 14.0;
 pub const BORDER_INK: f32 = 0.35;
 pub const TINT_MIX: f32 = 0.3;
@@ -201,7 +201,7 @@ mod tests {
     #[test]
     fn the_pill_measures_arcs_195_point_toast() {
         let chrome = 2.0 * HAIRLINE + PAD_LEFT + GAP + BUTTON_WIDTH + PAD_RIGHT;
-        assert_eq!(chrome, 66.25);
+        assert_eq!(chrome, 64.25);
         assert_eq!(HEIGHT - 2.0 * HAIRLINE - BUTTON_HEIGHT, 19.0);
     }
 }
