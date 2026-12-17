@@ -715,9 +715,20 @@ pub fn close_control(c: &Chrome, tab: &Tab) -> CloseControl {
         }
     } else {
         CloseControl {
-            glyph: Icon::Minus,
+            glyph: unload_glyph(
+                crate::primitives::fade_label::arc_rows(),
+                c.is_active(&tab.id),
+            ),
             tooltip: shortcut("Unload Tab"),
         }
+    }
+}
+
+pub fn unload_glyph(arc_rows: bool, active: bool) -> Icon {
+    if arc_rows && !active {
+        Icon::XMark
+    } else {
+        Icon::Minus
     }
 }
 
@@ -2543,7 +2554,16 @@ mod split_row_tests {
 mod close_button_tests {
     use gpui::{Bounds, Modifiers, Pixels, TestAppContext, VisualTestContext, point, px};
 
+    use crate::primitives::icons::Icon;
     use crate::tests::support::Browser;
+
+    #[test]
+    fn arc_rows_keep_the_unload_dash_for_the_current_pinned_tab_alone() {
+        assert_eq!(super::unload_glyph(true, true), Icon::Minus);
+        assert_eq!(super::unload_glyph(true, false), Icon::XMark);
+        assert_eq!(super::unload_glyph(false, true), Icon::Minus);
+        assert_eq!(super::unload_glyph(false, false), Icon::Minus);
+    }
 
     fn row_bounds(
         browser: &Browser,
