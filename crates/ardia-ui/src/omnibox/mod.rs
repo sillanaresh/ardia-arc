@@ -825,7 +825,7 @@ impl CommandPanel {
     }
 
     pub fn page_start(&self) -> bool {
-        self.variant == Variant::Dropdown
+        !self.variant.hero()
             && view::arc::on()
             && !self.edited
             && self.scope.is_none()
@@ -871,7 +871,7 @@ impl CommandPanel {
         let result = match &indexed {
             Some(indexed) => self.suggest(state, window, prevent_inline, now, &indexed.index),
             None if self.idle() => open_tab_start(state, window),
-            None if self.page_start() => page_start_rows(state, window, now),
+            None if self.page_start() => page_start_rows(state, window),
             None => SuggestionResult::default(),
         };
         let completion = if prevent_inline || self.scope.is_some() {
@@ -1923,9 +1923,30 @@ pub fn is_bookmarklet(url: &str) -> bool {
         .is_some_and(|head| head.eq_ignore_ascii_case("javascript:"))
 }
 
-pub fn open_tab_start(state: &BrowserState, window: &WindowId) -> SuggestionResult {
+fn tab_title(t: &ardia_state::tabs::Tab) -> String {
+    t.custom_title
+        .clone()
+        .filter(|c| !c.is_empty())
+        .unwrap_or_else(|| t.title.clone())
+}
+
+fn switch_row(t: &ardia_state::tabs::Tab) -> Suggestion {
+    Suggestion::Page {
+        url: t.url.clone(),
+        title: tab_title(t),
+        favicon: t.favicon.clone(),
+        tab_id: Some(t.id.clone()),
+        bookmarked: false,
+        visited: false,
+    }
+}
+
+fn other_tabs_by_use<'a>(
+    state: &'a BrowserState,
+    window: &WindowId,
+) -> (Vec<&'a ardia_state::tabs::Tab>, usize) {
     let Some(shown) = state.window(window.as_str()) else {
-        return SuggestionResult::default();
+        return (Vec::new(), 0);
     };
     let active = shown.active_tab_ids.get(&shown.profile_id).cloned();
     let start = StartRows::of(&state.settings.command_bar_start);
@@ -1936,34 +1957,20 @@ pub fn open_tab_start(state: &BrowserState, window: &WindowId) -> SuggestionResu
             .filter(|(t, _)| !t.url.is_empty() && Some(&t.id) != active.as_ref())
             .collect();
     tabs.sort_by_key(|(_, used)| std::cmp::Reverse(*used));
+    (tabs.into_iter().map(|(t, _)| t).collect(), start.limit)
+}
+
+pub fn open_tab_start(state: &BrowserState, window: &WindowId) -> SuggestionResult {
+    let (tabs, limit) = other_tabs_by_use(state, window);
     SuggestionResult {
-        items: tabs
-            .into_iter()
-            .take(start.limit)
-            .map(|(t, _)| Suggestion::Page {
-                url: t.url.clone(),
-                title: t
-                    .custom_title
-                    .clone()
-                    .filter(|c| !c.is_empty())
-                    .unwrap_or_else(|| t.title.clone()),
-                favicon: t.favicon.clone(),
-                tab_id: Some(t.id.clone()),
-                bookmarked: false,
-                visited: false,
-            })
-            .collect(),
+        items: tabs.into_iter().take(limit).map(switch_row).collect(),
         ..Default::default()
     }
 }
 
 pub const PAGE_START_ROWS: usize = 5;
-pub const PAGE_START_SCAN: usize = 64;
 
-pub fn page_start_rows(state: &BrowserState, window: &WindowId, now: i64) -> SuggestionResult {
-    let Some(shown) = state.window(window.as_str()) else {
-        return SuggestionResult::default();
-    };
+pub fn page_start_rows(state: &BrowserState, window: &WindowId) -> SuggestionResult {
     let Some(page) = state
         .active_tab(window.as_str())
         .filter(|t| !t.url.is_empty())
@@ -1972,47 +1979,28 @@ pub fn page_start_rows(state: &BrowserState, window: &WindowId, now: i64) -> Sug
     };
     let page_row = Suggestion::Page {
         url: page.url.clone(),
-        title: page
-            .custom_title
-            .clone()
-            .filter(|c| !c.is_empty())
-            .unwrap_or_else(|| page.title.clone()),
+        title: tab_title(page),
         favicon: page.favicon.clone(),
         tab_id: None,
         bookmarked: false,
         visited: true,
     };
-    let mut hosts: Vec<String> = ardia_state::air_traffic::site_host(&page.url)
+    let (tabs, limit) = other_tabs_by_use(state, window);
+    let mut seen = vec![page.url.as_str()];
+    let rows = tabs
         .into_iter()
-        .collect();
-    let sites = state
-        .suggestion_history(&shown.profile_id)
-        .filter(|_| !shown.profile_id.is_incognito())
-        .map(|history| history.top_sites(PAGE_START_SCAN, now))
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|entry| entry.url.starts_with("https://") || entry.url.starts_with("http://"))
-        .filter(|entry| {
-            let Some(host) = ardia_state::air_traffic::site_host(&entry.url) else {
-                return false;
-            };
-            if hosts.contains(&host) {
+        .filter(|t| {
+            if seen.contains(&t.url.as_str()) {
                 return false;
             }
-            hosts.push(host);
+            seen.push(t.url.as_str());
             true
         })
-        .take(PAGE_START_ROWS - 1)
-        .map(|entry| Suggestion::Page {
-            url: entry.url.clone(),
-            title: entry.title.clone(),
-            favicon: entry.favicon.clone(),
-            tab_id: None,
-            bookmarked: false,
-            visited: true,
-        });
+        .take(limit.min(PAGE_START_ROWS - 1))
+        .map(switch_row)
+        .collect::<Vec<_>>();
     SuggestionResult {
-        items: std::iter::once(page_row).chain(sites).collect(),
+        items: std::iter::once(page_row).chain(rows).collect(),
         ..Default::default()
     }
 }
@@ -2246,62 +2234,57 @@ mod tests {
         .unwrap();
     }
 
-    fn page_start_urls(s: &BrowserState, window: &WindowId) -> Vec<String> {
-        page_start_rows(s, window, 90_000)
-            .items
+    #[test]
+    fn page_start_rows_lead_with_the_page_then_other_open_tabs_and_never_history() {
+        let (mut s, ids, a, _) = start_world();
+        let page = s.active_tab(a.as_str()).unwrap().url.clone();
+        visit(&mut s, &ids, &a, "https://x.com/", 20_000);
+        visit(&mut s, &ids, &a, "https://www.youtube.com/", 21_000);
+        let rows = page_start_rows(&s, &a).items;
+        assert!(
+            matches!(&rows[0], Suggestion::Page { url, tab_id: None, .. } if *url == page),
+            "the current page leads"
+        );
+        let tabs: Vec<String> = rows[1..]
             .iter()
-            .filter_map(|i| match i {
+            .filter_map(|r| match r {
                 Suggestion::Page {
-                    url, tab_id: None, ..
+                    url,
+                    tab_id: Some(_),
+                    ..
                 } => Some(url.clone()),
                 _ => None,
             })
-            .collect()
-    }
-
-    #[test]
-    fn page_start_rows_lead_with_the_page_then_one_row_per_most_visited_site() {
-        let (mut s, ids, a, _) = start_world();
-        let page = s.active_tab(a.as_str()).unwrap().url.clone();
-        let mut at = 20_000;
-        for (url, times) in [
-            ("https://x.com/", 4),
-            ("https://x.com/home", 3),
-            ("https://one.com/deep", 5),
-            ("https://www.youtube.com/", 2),
-            ("https://a.example/", 1),
-            ("https://b.example/", 1),
-            ("https://c.example/", 1),
-        ] {
-            for _ in 0..times {
-                at += 1_000;
-                visit(&mut s, &ids, &a, url, at);
-            }
-        }
-        let urls = page_start_urls(&s, &a);
-        assert_eq!(urls.len(), PAGE_START_ROWS);
-        assert_eq!(urls[0], page, "the current page leads");
-        assert_eq!(urls[1], "https://x.com/");
-        assert_eq!(urls[2], "https://www.youtube.com/");
-        let hosts: Vec<_> = urls
-            .iter()
-            .filter_map(|u| ardia_state::air_traffic::site_host(u))
             .collect();
-        let mut distinct = hosts.clone();
-        distinct.dedup();
+        assert_eq!(tabs.len(), rows.len() - 1, "every other row is an open tab");
+        let mut distinct = tabs.clone();
         distinct.sort();
         distinct.dedup();
-        assert_eq!(distinct.len(), hosts.len(), "one row per site: {urls:?}");
+        assert_eq!(distinct.len(), tabs.len(), "pin copies show once: {tabs:?}");
+        assert!(!tabs.contains(&page));
+        for url in ["https://row.com", "https://tile.com", "https://two.com"] {
+            assert!(tabs.contains(&url.to_owned()), "{url} missing: {tabs:?}");
+        }
+        assert!(
+            !rows
+                .iter()
+                .filter_map(Suggestion::url)
+                .any(|u| u.contains("x.com") || u.contains("youtube")),
+            "visited sites never fill the list"
+        );
         s.apply(
             ardia_state::actions::Action::UpdateSettings {
-                patch: ardia_state::settings::SettingsPatch::new().set("commandBarHistory", false),
+                patch: ardia_state::settings::SettingsPatch::new().set(
+                    "commandBarStart",
+                    serde_json::json!({"openTabs": {"limit": 1}}),
+                ),
                 from_sync: false,
             },
-            at + 1_000,
+            30_000,
             &ids,
         )
         .unwrap();
-        assert_eq!(page_start_urls(&s, &a), vec![page]);
+        assert_eq!(page_start_rows(&s, &a).items.len(), 2);
     }
 
     #[gpui::test]
@@ -2341,7 +2324,7 @@ mod tests {
             ..ThemeLook::default()
         })));
         window.update(|window, cx| open(&mut panel, Variant::Floating, window, cx));
-        assert!(!panel.page_start(), "the centred bar keeps its own rows");
+        assert!(panel.page_start(), "the centred bar lists the same rows");
         window.update(|window, cx| open(&mut panel, Variant::Dropdown, window, cx));
         assert!(panel.page_start());
         assert_eq!(
@@ -2349,12 +2332,14 @@ mod tests {
             Some(page.as_str())
         );
         assert!(
-            panel
-                .result
-                .items
-                .iter()
-                .any(|s| s.url() == Some("https://x.com/")),
-            "a visited site follows the page"
+            panel.result.items.iter().any(|s| matches!(
+                s,
+                Suggestion::Page {
+                    tab_id: Some(_),
+                    ..
+                }
+            )),
+            "an open tab follows the page"
         );
         window.update(|_, cx| {
             assert!(

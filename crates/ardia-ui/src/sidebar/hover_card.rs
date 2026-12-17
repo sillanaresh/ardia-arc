@@ -855,21 +855,21 @@ pub fn attach(
     let host = Arc::clone(c.host);
     if !c.state.settings.show_tab_hover_menu {
         let row_key = id.as_str().to_owned();
-        return row
-            .on_hover(crate::sidebar::scroll_hold::held_hover(
-                key.clone(),
-                row_key,
-                move |hovered, window, cx| {
-                    if *hovered {
-                        note_skipped_hover_player(&key, host.as_ref(), &id);
-                    }
-                    row_look::set_hovered(&key, id.as_str(), *hovered, redraw, window, cx)
-                },
-            ))
-            .tooltip(crate::primitives::controls::tooltip(
-                row_look::plain_tooltip(tab).into(),
-                c.p,
-            ));
+        let tip = row_look::plain_tooltip(tab);
+        let row = row.on_hover(crate::sidebar::scroll_hold::held_hover(
+            key.clone(),
+            row_key,
+            move |hovered, window, cx| {
+                if *hovered {
+                    note_skipped_hover_player(&key, host.as_ref(), &id);
+                }
+                row_look::set_hovered(&key, id.as_str(), *hovered, redraw, window, cx)
+            },
+        ));
+        if crate::primitives::fade_label::arc_rows() {
+            return row;
+        }
+        return row.tooltip(crate::primitives::controls::tooltip(tip.into(), c.p));
     }
     let side = c.state.settings.sidebar_side;
     let calendar_preview = crate::live::views::calendar_tab(tab)
