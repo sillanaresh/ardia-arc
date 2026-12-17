@@ -1280,6 +1280,9 @@ pub fn tab_menu_full(
         state,
         &[tab.as_ref()],
     ));
+    last.extend(crate::popovers::auto_reload_menu::auto_reload_entry(
+        state, tab,
+    ));
     if top_app_unloads(state, tab) {
         let close_tab_unloads = f.active;
         last.push(

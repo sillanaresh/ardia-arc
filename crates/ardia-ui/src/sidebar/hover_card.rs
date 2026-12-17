@@ -1364,6 +1364,19 @@ pub fn viewed_line(tab: &Tab, active: bool, now: ardia_state::model::Millis) -> 
     Some(format!("Last viewed {}", crate::host_data::ago(now, then)))
 }
 
+pub fn caption_line(
+    state: &ardia_state::BrowserState,
+    tab: &Tab,
+    active: bool,
+    now: ardia_state::model::Millis,
+) -> Option<String> {
+    let parts: Vec<String> = ardia_state::auto_reload::line(state, &tab.id)
+        .into_iter()
+        .chain(viewed_line(tab, active, now))
+        .collect();
+    (!parts.is_empty()).then(|| parts.join(" · "))
+}
+
 pub fn tab_card(c: &Chrome, tab: &Tab) -> AnyElement {
     crate::window::chrome::TabHoverCard::new(
         tab,
@@ -1372,7 +1385,8 @@ pub fn tab_card(c: &Chrome, tab: &Tab) -> AnyElement {
         c.state.settings.show_full_url_in_tab_hover_menu,
         c.p,
     )
-    .viewed(viewed_line(
+    .viewed(caption_line(
+        c.state,
         tab,
         c.is_active(&tab.id),
         crate::sidebar::motion_clock::now_ms(),

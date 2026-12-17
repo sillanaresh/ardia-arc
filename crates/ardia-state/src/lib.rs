@@ -7,6 +7,7 @@ pub mod adaptive_dark;
 pub mod air_traffic;
 pub mod arrangement;
 pub mod auto_clean_up;
+pub mod auto_reload;
 pub mod automation_rules;
 pub mod bookmarks;
 pub mod clean_up;

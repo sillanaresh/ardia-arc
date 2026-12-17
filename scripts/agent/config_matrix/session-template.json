@@ -73,6 +73,7 @@
   "commandScrollZoom": true,
   "blockAutoplayEverywhere": false,
   "frontTabSoundOnly": false,
+  "autoReloadTabs": {},
   "snoozedTabs": [],
   "blockNotificationRequests": false,
   "videoUpscaling": true,

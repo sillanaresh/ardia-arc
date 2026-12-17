@@ -43,6 +43,7 @@ fn the_tab_menu_matches_the_old_sections(cx: &mut TestAppContext) {
             "-",
             "Customize",
             "Snooze",
+            "Auto Reload",
             "Sleep Other Tabs",
             "-",
             "Close Tab",
@@ -1045,4 +1046,63 @@ fn snoozing_a_tab_closes_it_until_the_sidebar_menu_brings_it_back(cx: &mut TestA
             .any(|tab| tab.url == "https://ardia.dev/later")
     );
     assert!(!titles(&sidebar_menu(&state, &window)).contains(&"Snoozed Tabs".to_owned()));
+}
+
+#[gpui::test]
+fn auto_reload_saves_the_chosen_interval_and_shows_it_on_the_hover_card(cx: &mut TestAppContext) {
+    use crate::popovers::auto_reload_menu::TITLE;
+    use crate::sidebar::hover_card::caption_line;
+    let browser = Browser::open(cx);
+    remove_default_containers(&browser, cx);
+    let status = browser.new_tab(cx, "https://status.example/");
+    let state = browser.state();
+    let entries = tab_or_selection(&state, &window_of(&browser, &state), &status);
+    assert_eq!(
+        submenu_titles(&entries, &[TITLE]),
+        [
+            "Off",
+            "-",
+            "Every Minute",
+            "Every 5 Minutes",
+            "Every 15 Minutes",
+            "Every 30 Minutes",
+            "Every Hour"
+        ]
+    );
+    let Some(MenuEntry::Item(five)) = find(&entries, &[TITLE, "Every 5 Minutes"]) else {
+        panic!("no five minute choice");
+    };
+    for msg in five.msgs.clone() {
+        super::support::send_msg(&browser, cx, msg);
+    }
+    let state = browser.state();
+    assert_eq!(ardia_state::auto_reload::minutes(&state, &status), Some(5));
+    let entries = tab_or_selection(&state, &window_of(&browser, &state), &status);
+    match find(&entries, &[TITLE, "Every 5 Minutes"]) {
+        Some(MenuEntry::Item(item)) => assert!(item.checked),
+        other => panic!("{other:?}"),
+    }
+    match find(&entries, &[TITLE, "Off"]) {
+        Some(MenuEntry::Item(item)) => assert!(!item.checked),
+        other => panic!("{other:?}"),
+    }
+    let tab = state.tab(status.as_str()).expect("the tab").clone();
+    assert_eq!(
+        caption_line(&state, &tab, true, tab.last_active_at).as_deref(),
+        Some("Reloads every 5 minutes")
+    );
+    let Some(MenuEntry::Item(off)) = find(&entries, &[TITLE, "Off"]) else {
+        panic!("no Off choice");
+    };
+    for msg in off.msgs.clone() {
+        super::support::send_msg(&browser, cx, msg);
+    }
+    assert_eq!(
+        ardia_state::auto_reload::minutes(&browser.state(), &status),
+        None
+    );
+    let settings_page = browser.new_tab(cx, "ardia://settings");
+    let state = browser.state();
+    let entries = tab_or_selection(&state, &window_of(&browser, &state), &settings_page);
+    assert!(find(&entries, &[TITLE]).is_none());
 }

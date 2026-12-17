@@ -514,7 +514,8 @@ pub fn overlay(c: &Chrome, strip_bottom: f32) -> Option<AnyElement> {
         c.state.settings.show_full_url_in_tab_hover_menu,
         c.p,
     )
-    .viewed(crate::sidebar::hover_card::viewed_line(
+    .viewed(crate::sidebar::hover_card::caption_line(
+        c.state,
         tab,
         c.is_active(&tab.id),
         crate::sidebar::motion_clock::now_ms(),

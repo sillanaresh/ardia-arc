@@ -352,6 +352,14 @@ fn the_shown_tabs_native_menu_matches_the_old_reference_dump(cx: &mut TestAppCon
     expected.extend(
         [
             SNOOZE_LINE,
+            "Auto Reload [arrow.clockwise] ›",
+            "  Off ✓",
+            "  ---",
+            "  Every Minute",
+            "  Every 5 Minutes",
+            "  Every 15 Minutes",
+            "  Every 30 Minutes",
+            "  Every Hour",
             "Sleep Other Tabs [moon.zzz] (off)",
             "---",
             "Close Tab [xmark] ⌘W",
@@ -633,7 +641,21 @@ fn a_top_apps_tile_matches_the_old_reference_dump(cx: &mut TestAppContext) {
         expected.push("  ---".into());
         expected.push("  Open in WebKit [globe]".into());
     }
-    expected.push("Unload [moon.zzz]".into());
+    expected.extend(
+        [
+            "Auto Reload [arrow.clockwise] ›",
+            "  Off ✓",
+            "  ---",
+            "  Every Minute",
+            "  Every 5 Minutes",
+            "  Every 15 Minutes",
+            "  Every 30 Minutes",
+            "  Every Hour",
+            "Unload [moon.zzz]",
+        ]
+        .iter()
+        .map(|s| (*s).to_owned()),
+    );
     assert_eq!(lines, expected);
 }
 

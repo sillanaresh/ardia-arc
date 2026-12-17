@@ -8,6 +8,7 @@ pub mod app_link_tabs;
 pub mod approval_notices;
 pub mod arc_themes;
 pub mod auto_clean_up;
+pub mod auto_reloader;
 pub mod automation_rules;
 pub mod automations;
 pub mod backdrop;
