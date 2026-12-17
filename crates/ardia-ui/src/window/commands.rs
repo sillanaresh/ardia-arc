@@ -957,6 +957,24 @@ impl BrowserWindowView {
             },
             Command::CloseAllTabs => self.clear_unpinned(window, cx),
             Command::CloseDuplicateTabs => self.close_duplicate_tabs(window, cx),
+            Command::GoToPlayingTab => {
+                let here = self
+                    .state
+                    .active_tab(window_id.as_str())
+                    .map(|tab| tab.id.clone());
+                match ardia_state::mute::playing_tab(&self.state, here.as_ref()) {
+                    Some(tab) => self.handle(Msg::SwitchToTab(tab), window, cx),
+                    None => {
+                        let toast = crate::popovers::toast::toast(
+                            NO_PLAYING_TAB,
+                            ardia_state::windows::ToastKind::Info,
+                            None,
+                            motion_clock::now_ms(),
+                        );
+                        self.push_toast(toast, window, cx);
+                    }
+                }
+            }
             Command::CloseStaleTabs => {
                 let stale = self
                     .state
@@ -1819,6 +1837,7 @@ impl BrowserWindowView {
 }
 
 pub const TORN_OFF_GRAB: (f64, f64) = (90.0, 70.0);
+pub const NO_PLAYING_TAB: &str = "No Other Tab Is Playing Sound";
 
 pub fn torn_off_frame(
     from: ardia_state::model::Frame,

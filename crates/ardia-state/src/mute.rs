@@ -44,6 +44,19 @@ pub fn silenced_at(state: &BrowserState, tab: &Tab, url: &str) -> bool {
     tab.muted || site_muted_at(state, tab, url)
 }
 
+pub fn playing_tab(state: &BrowserState, from: Option<&TabId>) -> Option<TabId> {
+    state
+        .tabs
+        .values()
+        .filter(|t| t.live.audible && Some(&t.id) != from && !silenced(state, t))
+        .max_by(|a, z| {
+            a.last_active_at
+                .cmp(&z.last_active_at)
+                .then_with(|| z.id.as_str().cmp(a.id.as_str()))
+        })
+        .map(|t| t.id.clone())
+}
+
 pub fn in_front(state: &BrowserState, tab: &Tab) -> bool {
     let window = tab.window_id.as_str();
     if state.tab_is_active_or_peek(window, &tab.id) {
@@ -229,6 +242,62 @@ mod tests {
         for action in actions {
             store.dispatch(action).expect("the action applies");
         }
+    }
+
+    fn sounding(store: &BrowserStore, tab: &TabId) {
+        run(
+            store,
+            vec![Action::UpdatePage {
+                tab: tab.clone(),
+                update: crate::actions::PageUpdate {
+                    audible: Some(true),
+                    ..Default::default()
+                },
+            }],
+        );
+    }
+
+    #[test]
+    fn the_playing_tab_is_the_latest_one_making_sound_other_than_this_one() {
+        let (store, music) = tab_in(WindowKind::Main, "https://music.example/");
+        let window = store
+            .read(|state| state.windows.keys().next().cloned())
+            .expect("a window");
+        let new_tab = |url: &str| {
+            store
+                .dispatch(Action::NewTab {
+                    window: window.clone(),
+                    tab: NewTab {
+                        url: Some(url.to_owned()),
+                        ..NewTab::default()
+                    },
+                })
+                .expect("a tab")
+                .tab
+                .expect("a new tab")
+        };
+        let podcast = new_tab("https://podcast.example/");
+        let here = new_tab("https://reading.example/");
+        assert_eq!(store.read(|state| playing_tab(state, Some(&here))), None);
+        sounding(&store, &music);
+        assert_eq!(
+            store.read(|state| playing_tab(state, Some(&here))),
+            Some(music.clone())
+        );
+        assert_eq!(store.read(|state| playing_tab(state, Some(&music))), None);
+        sounding(&store, &podcast);
+        run(
+            &store,
+            vec![Action::SetMuted {
+                tab: podcast,
+                muted: true,
+            }],
+        );
+        assert_eq!(
+            store.read(|state| playing_tab(state, Some(&here))),
+            Some(music),
+            "a muted tab makes no sound"
+        );
     }
 
     fn state_of(store: &BrowserStore, tab: &TabId) -> (Option<MuteState>, bool, bool) {

@@ -105,6 +105,7 @@ string_enum!(Command {
     TidyPins = "tidyPins",
     SortTabs = "sortTabs",
     SearchTabs = "searchTabs",
+    GoToPlayingTab = "goToPlayingTab",
     RenameTab = "renameTab",
     ChangeTabIcon = "changeTabIcon",
     ReturnToPinnedUrl = "returnToPinnedUrl",
@@ -735,6 +736,9 @@ pub const COMMANDS: &[CommandSpec] = &[
     spec(Command::SearchTabs, "Search Tabs…")
         .symbol("magnifyingglass")
         .keys(&["⇧⌘A"])
+        .window_off(),
+    spec(Command::GoToPlayingTab, "Go to Tab Playing Sound")
+        .symbol("speaker.wave.2")
         .window_off(),
     spec(Command::RenameTab, "Rename…")
         .bar("Rename Tab")

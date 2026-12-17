@@ -1106,3 +1106,44 @@ fn auto_reload_saves_the_chosen_interval_and_shows_it_on_the_hover_card(cx: &mut
     let entries = tab_or_selection(&state, &window_of(&browser, &state), &settings_page);
     assert!(find(&entries, &[TITLE]).is_none());
 }
+
+#[gpui::test]
+fn go_to_tab_playing_sound_jumps_to_the_tab_making_noise(cx: &mut TestAppContext) {
+    use crate::window::commands::NO_PLAYING_TAB;
+    let browser = Browser::open(cx);
+    remove_default_containers(&browser, cx);
+    let music = browser.new_tab(cx, "https://music.example/");
+    let reading = browser.new_tab(cx, "https://reading.example/");
+    let run = |cx: &mut TestAppContext| {
+        browser
+            .handle
+            .update(cx, |view, window, cx| {
+                view.handle(Msg::command("goToPlayingTab"), window, cx);
+            })
+            .expect("the command runs");
+        cx.run_until_parked();
+    };
+    run(cx);
+    assert_eq!(browser.active(), reading, "nothing plays, so nothing moves");
+    let state = browser.state();
+    let window = window_of(&browser, &state);
+    assert!(
+        window
+            .chrome
+            .toasts
+            .iter()
+            .any(|toast| toast.message == NO_PLAYING_TAB)
+    );
+    browser.act(
+        cx,
+        Action::UpdatePage {
+            tab: music.clone(),
+            update: ardia_state::actions::PageUpdate {
+                audible: Some(true),
+                ..Default::default()
+            },
+        },
+    );
+    run(cx);
+    assert_eq!(browser.active(), music);
+}

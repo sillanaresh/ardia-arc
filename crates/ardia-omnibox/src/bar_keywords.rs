@@ -90,6 +90,16 @@ pub const BAR_KEYWORDS: &[(&str, &[&str])] = &[
             "order tabs",
         ],
     ),
+    (
+        "goToPlayingTab",
+        &[
+            "playing tab",
+            "tab playing sound",
+            "audio tab",
+            "music tab",
+            "where is the sound",
+        ],
+    ),
     ("newGroupWithTabs", &["tab group"]),
     ("reload", &["refresh"]),
     ("forceReload", &["hard reload", "hard refresh"]),
