@@ -718,6 +718,7 @@
   "balancedTopApps": false,
   "batterySaverWhen": "lowBattery",
   "blockAutoplayEverywhere": false,
+  "frontTabSoundOnly": false,
   "blockNotificationRequests": false,
   "bookmarksBar": "never",
   "bookmarksImportDismissed": false,

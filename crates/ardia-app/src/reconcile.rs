@@ -2956,7 +2956,9 @@ impl AppCoordinator {
                     next.contents_background = Some(color);
                 }
             }
-            let silenced = ardia_state::mute::silenced(state, listed);
+            let silenced = ardia_state::mute::silenced(state, listed)
+                || (ardia_state::mute::background_silenced(state, listed)
+                    && !self.media_pip_open_for(&tab));
             if silenced != applied.muted && engine.set_muted(engine_tab, silenced).is_ok() {
                 next.muted = silenced;
             }

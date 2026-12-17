@@ -820,7 +820,10 @@ pub fn mute_others(state: &BrowserState, tab: &Tab) -> Vec<Action> {
         .tabs
         .values()
         .filter(|other| {
-            other.id != tab.id && other.live.audible && !ardia_state::mute::silenced(state, other)
+            other.id != tab.id
+                && other.live.audible
+                && !ardia_state::mute::silenced(state, other)
+                && !ardia_state::mute::background_silenced(state, other)
         })
         .collect();
     others.sort_by(|a, b| a.id.as_str().cmp(b.id.as_str()));

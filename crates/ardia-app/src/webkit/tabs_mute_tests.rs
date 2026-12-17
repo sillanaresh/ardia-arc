@@ -86,6 +86,7 @@ fn reconciled_mute(world: &World, tab: &TabId, applied: bool) -> Option<bool> {
         &state,
         state.tab(tab.as_str()).expect("the tab"),
         Some(applied),
+        false,
     )
 }
 

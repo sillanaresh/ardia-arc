@@ -301,7 +301,8 @@ impl AppCoordinator {
             tab: tab.clone(),
             profile: state.engine_profile(&listed.profile_id),
             private: listed.is_incognito(),
-            muted: webkit_silenced(state, listed),
+            muted: webkit_silenced(state, listed)
+                || ardia_state::mute::background_silenced(state, listed),
             url,
             zoom: listed.zoom,
             inspectable: true,
@@ -512,7 +513,8 @@ impl AppCoordinator {
                     .applied_zoom
                     .insert(tab.clone(), listed.zoom);
             }
-            if let Some(silenced) = webkit_mute_change(state, listed, muted) {
+            let pip = self.media_pip_open_for(&tab);
+            if let Some(silenced) = webkit_mute_change(state, listed, muted, pip) {
                 page::set_muted(&tab, silenced);
                 self.bridge
                     .lock()
@@ -2705,8 +2707,10 @@ fn webkit_mute_change(
     state: &BrowserState,
     listed: &ardia_state::tabs::Tab,
     applied: Option<bool>,
+    pip: bool,
 ) -> Option<bool> {
     let wanted = ardia_state::mute::silenced(state, listed)
+        || (ardia_state::mute::background_silenced(state, listed) && !pip)
         || listed
             .live
             .navigation

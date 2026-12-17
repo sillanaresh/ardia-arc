@@ -68,6 +68,7 @@
   "tabs.showFullUrlInTabHoverMenu": ["hover", "hover card", "popup", "url", "address", "link", "domain", "full url", "path"],
   "tabs.autoPictureInPicture": ["pip", "video", "floating", "mini player"],
   "tabs.pipClosePausesVideo": ["pip", "close button", "x button", "pause", "keeps playing", "mini player", "arc"],
+  "tabs.frontTabSoundOnly": ["mute", "sound", "audio", "background", "autoplay", "quiet", "silence", "noise", "other tabs"],
   "tabs.playingNowAcrossProfiles": ["playing now", "now playing", "media card", "media controls", "sidebar player", "music", "spotify", "youtube", "spaces", "swipe", "follow", "persist", "every space", "all spaces", "arc", "arc's spaces", "every profile"],
   "tabs.videoUpscaling": ["super resolution", "sharpen", "video quality"],
   "tabs.newTabOpens": ["new tab page", "command bar", "cmd t"],

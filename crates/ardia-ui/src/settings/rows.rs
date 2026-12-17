@@ -953,6 +953,9 @@ pub const ROWS: &[Row] = &[
     row("tabs.pipClosePausesVideo", Tabs, "Tabs and Top Apps", "Close button pauses Picture in Picture video", Toggle("pipClosePausesVideo"))
         .says("The close button on a floating video also pauses it. Back to Tab keeps it playing.")
         .keys("pip picture in picture close button x stop pause playing background mini player arc"),
+    row("tabs.frontTabSoundOnly", Tabs, "Tabs and Top Apps", "Only the tab in front plays sound", Toggle("frontTabSoundOnly"))
+        .says("Other tabs stay quiet until you switch to them. Picture in Picture keeps its sound.")
+        .keys("mute sound audio background autoplay quiet silence other tabs front noise"),
     row("tabs.playingNowAcrossProfiles", Tabs, "Tabs and Top Apps", "Keep Playing now across profiles", Toggle("playingNowAcrossProfiles"))
         .explains("Media playing in one profile shows in every profile's sidebar.")
         .keys("playing now now playing media card media controls sidebar player music spotify youtube spaces every profile"),

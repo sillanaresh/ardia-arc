@@ -26,6 +26,7 @@ impl AppCoordinator {
         }
         self.signal.emit(HostTopics::PAGE);
         self.wake_lifecycle();
+        self.mark_dirty();
     }
 
     fn refocus_after_hidden_pip_entry(&self, source: &TabId) {

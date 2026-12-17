@@ -134,6 +134,7 @@ impl AppCoordinator {
                 if changed {
                     self.signal.emit(HostTopics::PAGE);
                     self.wake_lifecycle();
+                    self.mark_dirty();
                 }
             }
             _ => {}

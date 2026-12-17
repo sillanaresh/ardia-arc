@@ -44,6 +44,25 @@ pub fn silenced_at(state: &BrowserState, tab: &Tab, url: &str) -> bool {
     tab.muted || site_muted_at(state, tab, url)
 }
 
+pub fn in_front(state: &BrowserState, tab: &Tab) -> bool {
+    let window = tab.window_id.as_str();
+    if state.tab_is_active_or_peek(window, &tab.id) {
+        return true;
+    }
+    let Some(active) = state.active_tab(window) else {
+        return false;
+    };
+    state.split_of(tab.id.as_str()).is_some_and(|split| {
+        state
+            .split_of(active.id.as_str())
+            .is_some_and(|shown| shown.id == split.id)
+    })
+}
+
+pub fn background_silenced(state: &BrowserState, tab: &Tab) -> bool {
+    state.settings.front_tab_sound_only && !in_front(state, tab)
+}
+
 pub fn mute_state(state: &BrowserState, tab: &Tab) -> Option<MuteState> {
     if site_muted(state, tab) {
         Some(MuteState::Site)
@@ -164,6 +183,46 @@ mod tests {
             .tab
             .expect("a new tab");
         (store, tab)
+    }
+
+    #[test]
+    fn only_the_tab_in_front_plays_once_the_setting_is_on() {
+        let (store, back) = tab_in(WindowKind::Main, "https://music.example/");
+        let window = store
+            .read(|state| state.windows.keys().next().cloned())
+            .expect("a window");
+        let front = store
+            .dispatch(Action::NewTab {
+                window,
+                tab: NewTab {
+                    url: Some("https://news.example/".to_owned()),
+                    ..NewTab::default()
+                },
+            })
+            .expect("a tab")
+            .tab
+            .expect("a new tab");
+        let quiet = |store: &BrowserStore, tab: &TabId| {
+            store.read(|state| {
+                state
+                    .tab(tab.as_str())
+                    .is_some_and(|t| background_silenced(state, t))
+            })
+        };
+        assert!(!quiet(&store, &back), "off by default");
+        store
+            .dispatch(Action::UpdateSettings {
+                patch: crate::settings::SettingsPatch::new().set("frontTabSoundOnly", true),
+                from_sync: false,
+            })
+            .expect("the setting applies");
+        assert!(quiet(&store, &back));
+        assert!(!quiet(&store, &front));
+        store
+            .dispatch(Action::ActivateTab { tab: back.clone() })
+            .expect("the tab activates");
+        assert!(!quiet(&store, &back));
+        assert!(quiet(&store, &front));
     }
 
     fn run(store: &BrowserStore, actions: Vec<Action>) {
