@@ -51,6 +51,7 @@ pub mod shared_folders;
 mod shortcut_search;
 pub mod shortcuts;
 pub mod shown_tabs;
+pub mod snooze;
 pub mod splits;
 pub mod state;
 pub mod store;

@@ -742,6 +742,15 @@
   "synced": true
  },
  {
+  "key": "frontTabSoundOnly",
+  "schema": {
+   "type": "boolean"
+  },
+  "default": false,
+  "writable": true,
+  "synced": true
+ },
+ {
   "key": "blockNotificationRequests",
   "schema": {
    "type": "boolean"

@@ -719,6 +719,7 @@
   "batterySaverWhen": "lowBattery",
   "blockAutoplayEverywhere": false,
   "frontTabSoundOnly": false,
+  "snoozedTabs": [],
   "blockNotificationRequests": false,
   "bookmarksBar": "never",
   "bookmarksImportDismissed": false,

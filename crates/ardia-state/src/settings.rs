@@ -122,7 +122,7 @@ pub const DEFAULT_PAGE_ZOOM_STOPS: [(u16, f64); 11] = [
 pub const MAX_LAUNCH_ACTIONS: usize = 20;
 pub const COMMAND_BAR_START_MAX_TABS: u64 = 50;
 
-const LOCAL_ONLY_KEYS: [&str; 18] = [
+const LOCAL_ONLY_KEYS: [&str; 19] = [
     "cliControl",
     "allowJavaScriptFromAppleEvents",
     "extensionSearchEngines",
@@ -141,6 +141,7 @@ const LOCAL_ONLY_KEYS: [&str; 18] = [
     "engineSwitchCarriesSiteData",
     "showCliPill",
     "webKitFraudWarnings",
+    "snoozedTabs",
 ];
 
 const fn same_text(a: &str, b: &str) -> bool {
@@ -435,6 +436,7 @@ settings! {
     default_page_zoom: "defaultPageZoom" => f64 = 1.0, valid_default_page_zoom, false;
     block_autoplay_everywhere: "blockAutoplayEverywhere" => bool = false, any, true;
     front_tab_sound_only: "frontTabSoundOnly" => bool = false, any, true;
+    snoozed_tabs: "snoozedTabs" => Vec<crate::snooze::SnoozedTab> = Vec::new(), |v: &Vec<crate::snooze::SnoozedTab>| crate::snooze::valid(v), false;
     block_notification_requests: "blockNotificationRequests" => bool = false, any, true;
     video_upscaling: "videoUpscaling" => bool = true, any, true;
     sidebar_width: "sidebarWidth" => f64 = f64::from(DEFAULT_SIDEBAR_WIDTH), positive, false;
@@ -926,8 +928,8 @@ mod tests {
         keys.dedup();
         assert_eq!(keys.len(), SETTINGS.len());
         assert_eq!(Settings::from_value(Some(&Value::Object(fields))), defaults);
-        assert_eq!(SETTINGS.len(), 147);
-        assert_eq!(SETTINGS.iter().filter(|s| !s.config_file).count(), 18);
+        assert_eq!(SETTINGS.len(), 148);
+        assert_eq!(SETTINGS.iter().filter(|s| !s.config_file).count(), 19);
     }
 
     #[test]

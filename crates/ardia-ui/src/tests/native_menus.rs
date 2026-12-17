@@ -280,6 +280,21 @@ fn render(items: &[NativeMenuItem], depth: usize, out: &mut Vec<String>) {
     }
 }
 
+const SNOOZE_LINE: &str = "Snooze [clock] ›";
+
+fn without_children_of(lines: Vec<String>, parent: &str) -> Vec<String> {
+    let mut inside = false;
+    let mut out = Vec::new();
+    for line in lines {
+        if inside && line.starts_with("  ") {
+            continue;
+        }
+        inside = line == parent;
+        out.push(line);
+    }
+    out
+}
+
 #[gpui::test]
 #[cfg(target_os = "macos")]
 fn the_shown_tabs_native_menu_matches_the_old_reference_dump(cx: &mut TestAppContext) {
@@ -336,6 +351,7 @@ fn the_shown_tabs_native_menu_matches_the_old_reference_dump(cx: &mut TestAppCon
     }
     expected.extend(
         [
+            SNOOZE_LINE,
             "Sleep Other Tabs [moon.zzz] (off)",
             "---",
             "Close Tab [xmark] ⌘W",
@@ -347,7 +363,8 @@ fn the_shown_tabs_native_menu_matches_the_old_reference_dump(cx: &mut TestAppCon
         .iter()
         .map(|s| (*s).to_owned()),
     );
-    assert_eq!(lines, expected);
+    assert!(lines.iter().any(|line| line == "  In 3 Hours"));
+    assert_eq!(without_children_of(lines, SNOOZE_LINE), expected);
 }
 
 fn deep(entries: &[MenuEntry]) -> Vec<String> {

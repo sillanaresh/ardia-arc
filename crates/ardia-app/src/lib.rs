@@ -197,6 +197,7 @@ pub mod shell;
 pub mod shutdown_watchdog;
 pub mod sidebar_edge;
 pub mod site;
+pub mod snooze_waker;
 #[cfg(test)]
 pub(crate) use ardia_fs::sparse_files;
 pub mod spawn;

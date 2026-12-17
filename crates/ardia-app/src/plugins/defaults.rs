@@ -61,6 +61,7 @@ pub const CONFIG_SETTING_KEYS: &[&str] = &[
     "commandScrollZoom",
     "defaultPageZoom",
     "blockAutoplayEverywhere",
+    "frontTabSoundOnly",
     "videoUpscaling",
     "sidebarWidth",
     "showSidebarButton",

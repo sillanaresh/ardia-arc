@@ -72,6 +72,8 @@
   "sidebarMediaControls": true,
   "commandScrollZoom": true,
   "blockAutoplayEverywhere": false,
+  "frontTabSoundOnly": false,
+  "snoozedTabs": [],
   "blockNotificationRequests": false,
   "videoUpscaling": true,
   "sidebarWidth": 190,

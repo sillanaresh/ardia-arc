@@ -42,6 +42,7 @@ fn the_tab_menu_matches_the_old_sections(cx: &mut TestAppContext) {
             "Bookmark Tab…",
             "-",
             "Customize",
+            "Snooze",
             "Sleep Other Tabs",
             "-",
             "Close Tab",
@@ -162,6 +163,7 @@ fn a_selection_gets_the_multi_tab_menu(cx: &mut TestAppContext) {
             "New Group with 2 Tabs",
             "Move to",
             "-",
+            "Snooze",
             "Sleep Selected Tabs",
             "Sleep Other Tabs",
             "-",
@@ -986,4 +988,61 @@ fn tabs_left_alone_for_a_week_are_offered_for_closing(cx: &mut TestAppContext) {
         "the tab in front is never stale"
     );
     assert!(!much_later.contains(&pinned), "pinned tabs stay");
+}
+
+#[gpui::test]
+fn snoozing_a_tab_closes_it_until_the_sidebar_menu_brings_it_back(cx: &mut TestAppContext) {
+    use crate::popovers::snooze_menu::{snooze_entry_at, snoozed_entry_at};
+    use chrono::TimeZone;
+    let browser = Browser::open(cx);
+    remove_default_containers(&browser, cx);
+    let later = browser.new_tab(cx, "https://ardia.dev/later");
+    let morning = chrono::FixedOffset::east_opt(0)
+        .and_then(|zone| zone.with_ymd_and_hms(2026, 12, 16, 9, 30, 0).single())
+        .expect("a Wednesday morning");
+    let state = browser.state();
+    let tab = state.tab(later.as_str()).expect("the tab").clone();
+    let snooze = snooze_entry_at(&state, &[tab.as_ref()], &morning).expect("a Snooze menu");
+    let snooze = vec![snooze];
+    assert_eq!(
+        submenu_titles(&snooze, &["Snooze"]),
+        [
+            "In 3 Hours",
+            "This Evening at 6 PM",
+            "Tomorrow at 8 AM",
+            "Saturday at 8 AM",
+            "Next Monday at 8 AM"
+        ]
+    );
+    let Some(MenuEntry::Item(tomorrow)) = find(&snooze, &["Snooze", "Tomorrow at 8 AM"]) else {
+        panic!("no Tomorrow item");
+    };
+    for msg in tomorrow.msgs.clone() {
+        super::support::send_msg(&browser, cx, msg);
+    }
+    let state = browser.state();
+    assert!(state.tab(later.as_str()).is_none(), "the tab closed");
+    assert_eq!(state.settings.snoozed_tabs.len(), 1);
+    let window = window_of(&browser, &state);
+    assert!(titles(&sidebar_menu(&state, &window)).contains(&"Snoozed Tabs".to_owned()));
+    let snoozed = vec![snoozed_entry_at(&state, &morning).expect("a Snoozed Tabs menu")];
+    let rows = submenu_titles(&snoozed, &["Snoozed Tabs"]);
+    assert_eq!(rows.len(), 3, "{rows:?}");
+    assert!(rows[0].ends_with(" · Tomorrow 8 AM"), "{rows:?}");
+    assert_eq!(rows[1..], ["-", "Open All Now"]);
+    let Some(MenuEntry::Item(row)) = find(&snoozed, &["Snoozed Tabs", rows[0].as_str()]) else {
+        panic!("no snoozed row");
+    };
+    for msg in row.msgs.clone() {
+        super::support::send_msg(&browser, cx, msg);
+    }
+    let state = browser.state();
+    assert!(state.settings.snoozed_tabs.is_empty());
+    assert!(
+        state
+            .tabs
+            .values()
+            .any(|tab| tab.url == "https://ardia.dev/later")
+    );
+    assert!(!titles(&sidebar_menu(&state, &window)).contains(&"Snoozed Tabs".to_owned()));
 }

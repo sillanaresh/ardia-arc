@@ -1276,6 +1276,10 @@ pub fn tab_menu_full(
     places.extend(extras.calendar.iter().cloned());
     let unread = unread_entries(state, tab, extras.page_unread);
     let mut last = vec![customize(state, tab, f.housed, unread)];
+    last.extend(crate::popovers::snooze_menu::snooze_entry(
+        state,
+        &[tab.as_ref()],
+    ));
     if top_app_unloads(state, tab) {
         let close_tab_unloads = f.active;
         last.push(
@@ -1484,26 +1488,29 @@ pub fn multi_tab_menu(
             ),
             move_to,
         ],
-        vec![
-            with_msgs(
-                MenuItem::new("sleep", "Sleep Selected Tabs")
-                    .icon(Icon::Moon)
-                    .enabled(!sleepers.is_empty()),
-                vec![
-                    Msg::Count("tabs_slept_from_menu"),
-                    Msg::SleepFromMenu(sleepers),
-                ],
-            ),
-            with_msgs(
-                MenuItem::new("sleepOthers", "Sleep Other Tabs")
-                    .icon(Icon::Moon)
-                    .enabled(!other_sleepers.is_empty()),
-                vec![
-                    Msg::Count("tabs_slept_from_menu"),
-                    Msg::SleepFromMenu(other_sleepers),
-                ],
-            ),
-        ],
+        crate::popovers::snooze_menu::snooze_entry(state, &refs)
+            .into_iter()
+            .chain([
+                with_msgs(
+                    MenuItem::new("sleep", "Sleep Selected Tabs")
+                        .icon(Icon::Moon)
+                        .enabled(!sleepers.is_empty()),
+                    vec![
+                        Msg::Count("tabs_slept_from_menu"),
+                        Msg::SleepFromMenu(sleepers),
+                    ],
+                ),
+                with_msgs(
+                    MenuItem::new("sleepOthers", "Sleep Other Tabs")
+                        .icon(Icon::Moon)
+                        .enabled(!other_sleepers.is_empty()),
+                    vec![
+                        Msg::Count("tabs_slept_from_menu"),
+                        Msg::SleepFromMenu(other_sleepers),
+                    ],
+                ),
+            ])
+            .collect(),
         vec![
             with_msgs(
                 MenuItem::new("close", format!("Close {n} Tabs")).icon(Icon::XMark),
@@ -2114,7 +2121,10 @@ pub fn sidebar_menu_with(
                     window: Some(window.id.clone()),
                 }))
                 .entry(),
-        ],
+        ]
+        .into_iter()
+        .chain(crate::popovers::snooze_menu::snoozed_entry(state))
+        .collect(),
         new_tab_container_entries(state, &window.id, &window.profile_id),
         vec![
             MenuItem::new("newGroup", "New Group")
