@@ -14,6 +14,7 @@ use gpui::{
 };
 
 use crate::msg::Msg;
+use crate::popovers::arc_toast;
 use crate::popovers::toast_keys::{self, keycap_chars};
 use crate::popovers::toast_motion::{self, IconMotion, Pose};
 use crate::primitives::a11y::{Accessible, Role};
@@ -259,6 +260,9 @@ pub fn new_tab_toast(tab: &TabId, now: i64) -> Toast {
 pub fn copied(message: impl Into<String>, now: i64) -> Toast {
     let mut shown = toast(message, ToastKind::Info, None, now);
     shown.icon = Some(COPIED_ICON.to_owned());
+    if arc_toast::on() {
+        shown.expires_at = Some(now + arc_toast::LIFETIME_MS);
+    }
     shown
 }
 
@@ -690,15 +694,23 @@ pub fn toast_opacity_now(
     toast_pose_now(toast, hold, now, false, leave_start).opacity
 }
 
+fn arrive_span(toast: &Toast) -> f32 {
+    if arc_toast::styled(toast) {
+        arc_toast::ARRIVE_MS
+    } else {
+        toast_motion::ARRIVE_MS
+    }
+}
+
 pub fn toast_moving_late(toast: &Toast, late: i64, now: i64, leave_start: Option<i64>) -> bool {
     let age = (now - toast.created_at - late) as f32;
-    age < toast_motion::ARRIVE_MS
+    age < arrive_span(toast)
         || icon_motion(toast).is_some_and(|motion| motion.running(age))
         || leave_start.is_some_and(|start| now < start + toast_motion::LEAVE_MS)
 }
 
 pub fn motion_span_ms(toast: &Toast) -> i64 {
-    let arrive = toast_motion::ARRIVE_MS as i64;
+    let arrive = arrive_span(toast) as i64;
     icon_motion(toast).map_or(arrive, |motion| (motion.settled_ms() as i64).max(arrive))
 }
 
@@ -945,6 +957,12 @@ fn toast_card(
         opacity: base_pose.opacity.min(recovery.opacity).clamp(0.0, 1.0),
         dy: base_pose.dy + recovery.dy,
     };
+    let arc_pill = arc_toast::styled(toast) && !c.look.dark;
+    let (pose, scale) = if arc_pill {
+        arc_pose(toast, late, now, still, leave_start, base_pose, recovery)
+    } else {
+        (pose, 1.0)
+    };
     let hoverable = holds_on_hover(toast) && leave_start.is_none();
     let lines = title_lines(toast);
     let (title, detail) = match toast.message.split_once('\n') {
@@ -969,7 +987,9 @@ fn toast_card(
             ))
             .into_any_element()
     });
-    let card = if fits_capsule(toast, Some(room)) {
+    let card = if arc_pill {
+        arc_toast::pill(c, toast)
+    } else if fits_capsule(toast, Some(room)) {
         toast_capsule(
             &p,
             SharedString::from(title),
@@ -1023,7 +1043,43 @@ fn toast_card(
         })
         .opacity(pose.opacity)
         .top(px(pose.dy))
+        .when((scale - 1.0).abs() > f32::EPSILON, |card| card.scale(scale))
         .into_any_element()
+}
+
+fn arc_pose(
+    toast: &Toast,
+    late: i64,
+    now: i64,
+    still: bool,
+    leave_start: Option<i64>,
+    base: Pose,
+    recovery: Pose,
+) -> (Pose, f32) {
+    if still {
+        return (
+            Pose {
+                opacity: base.opacity,
+                dy: 0.0,
+            },
+            1.0,
+        );
+    }
+    let age = (now - toast.created_at - late).max(0) as f32;
+    let (leave_opacity, leave_scale) =
+        leave_start.map_or((1.0, 1.0), |start| arc_toast::leave((now - start) as f32));
+    let scale = arc_toast::arrive_scale(age) * leave_scale;
+    let opacity = arc_toast::arrive_opacity(age)
+        .min(leave_opacity)
+        .min(recovery.opacity)
+        .clamp(0.0, 1.0);
+    (
+        Pose {
+            opacity,
+            dy: arc_toast::anchored_dy(scale),
+        },
+        scale,
+    )
 }
 
 thread_local! {
@@ -1361,7 +1417,16 @@ pub fn toasts(c: &Chrome, page: Rect, stack: &ToastStack) -> Option<gpui::Statef
     let still = motion_clock::still();
     let now = motion_clock::now();
     let now_ms = stack.frame_ms();
-    let top = stack_top(c.layout, page, &shown);
+    let arc = arc_toast::on();
+    let top = if arc {
+        arc_toast::stack_top(
+            c.layout,
+            page,
+            crate::primitives::sheets::toast_width(Some(page.w), false),
+        )
+    } else {
+        stack_top(c.layout, page, &shown)
+    };
     Some(
         div()
             .id("toasts")
@@ -1372,7 +1437,8 @@ pub fn toasts(c: &Chrome, page: Rect, stack: &ToastStack) -> Option<gpui::Statef
             .top(px(top))
             .flex()
             .flex_col()
-            .items_center()
+            .when(arc, |this| this.items_end().pr(px(arc_toast::RIGHT)))
+            .when(!arc, |this| this.items_center())
             .gap(px(toast_layout::STACK_GAP))
             .children(shown.into_iter().enumerate().map(|(index, toast)| {
                 let late = stack.lateness(toast);

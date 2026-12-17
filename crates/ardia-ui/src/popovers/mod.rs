@@ -1,3 +1,4 @@
+pub mod arc_toast;
 pub mod cast;
 pub mod closing;
 pub mod context_menu;

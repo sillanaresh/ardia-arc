@@ -31,7 +31,7 @@ pub fn copied_url_toast(
             now,
         )
     } else {
-        toast(message, ToastKind::Info, None, now)
+        ardia_ui::popovers::toast::copied(message, now)
     };
     shown.icon = Some(ardia_ui::popovers::toast::COPIED_ICON.into());
     shown
