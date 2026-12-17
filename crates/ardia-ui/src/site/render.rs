@@ -18,6 +18,11 @@ use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
 
 pub const HIDDEN_ELEMENTS_POPOVER: &str = "hiddenElements";
+pub const QR_CODE_POPOVER: &str = "qrCode";
+
+pub fn page_panel(name: &str) -> bool {
+    name == HIDDEN_ELEMENTS_POPOVER || name == QR_CODE_POPOVER
+}
 
 pub fn page_anchor(c: &Chrome, sidebar_toggle: bool) -> PageAnchor {
     let has_toolbar = c.layout.toolbar > 0.0 && !c.layout.sidebar_shows_address();
@@ -166,6 +171,9 @@ pub fn popover_layer(
         Popover::Custom(name) if name == HIDDEN_ELEMENTS_POPOVER => {
             Some(origin(HIDDEN_ELEMENTS_WIDTH))
         }
+        Popover::Custom(name) if name == QR_CODE_POPOVER => {
+            Some(origin(crate::site::qr_panel::WIDTH))
+        }
         _ => None,
     };
     let open = c.window.chrome.popover.as_ref() == Some(popover);
@@ -198,6 +206,9 @@ pub fn popover_layer(
             let data = c.host.site_panel(&tab.id);
             hidden_elements_panel(c, tab, &data, at(HIDDEN_ELEMENTS_WIDTH))
         }
+        Popover::Custom(name) if name == QR_CODE_POPOVER => {
+            crate::site::qr_panel::qr_code_panel(c, tab, at(crate::site::qr_panel::WIDTH))
+        }
         _ => return None,
     };
     let element = match corner {
@@ -210,7 +221,7 @@ pub fn popover_layer(
 pub fn fades_when_closed(popover: &Popover) -> bool {
     match popover {
         Popover::SiteControls | Popover::Zoom => true,
-        Popover::Custom(name) => name == HIDDEN_ELEMENTS_POPOVER,
+        Popover::Custom(name) => page_panel(name),
         _ => false,
     }
 }
@@ -251,7 +262,7 @@ pub fn closes_on_outside_press(popover: &Popover, zoom_bubble: bool) -> bool {
     match popover {
         Popover::SiteControls | Popover::BlockedPopups => true,
         Popover::Zoom => !zoom_bubble,
-        Popover::Custom(name) => name == HIDDEN_ELEMENTS_POPOVER,
+        Popover::Custom(name) => page_panel(name),
         _ => false,
     }
 }

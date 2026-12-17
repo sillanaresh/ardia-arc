@@ -36,14 +36,18 @@ pub fn home(command: Command) -> CommandHome {
         | CloseTab
         | CloseAllTabs
         | CloseDuplicateTabs
+        | CloseStaleTabs
         | Print
         | CopyUrl
         | CopyUrlAsMarkdown
+        | CopyOpenTabLinks
+        | CopyOpenTabLinksAsMarkdown
         | FindInPage
         | FindNext
         | FindPrevious
         | HideElement
         | ShowHiddenElements
+        | ShowQrCode
         | Capture
         | SetAppearance
         | Reload
@@ -87,6 +91,7 @@ pub fn home(command: Command) -> CommandHome {
         | TogglePin
         | TogglePinnedRow
         | DuplicateTab
+        | OpenInIncognito
         | MoveTabToProfile
         | MoveTabToWindow
         | BookmarkPage

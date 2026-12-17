@@ -1354,6 +1354,16 @@ fn actions(c: &Chrome, tab: &Tab) -> Vec<AnyElement> {
     out
 }
 
+pub const VIEWED_AFTER_MS: ardia_state::model::Millis = 60 * 60 * 1000;
+
+pub fn viewed_line(tab: &Tab, active: bool, now: ardia_state::model::Millis) -> Option<String> {
+    let then = tab.last_active_at;
+    if active || then <= 0 || now - then < VIEWED_AFTER_MS {
+        return None;
+    }
+    Some(format!("Last viewed {}", crate::host_data::ago(now, then)))
+}
+
 pub fn tab_card(c: &Chrome, tab: &Tab) -> AnyElement {
     crate::window::chrome::TabHoverCard::new(
         tab,
@@ -1362,6 +1372,11 @@ pub fn tab_card(c: &Chrome, tab: &Tab) -> AnyElement {
         c.state.settings.show_full_url_in_tab_hover_menu,
         c.p,
     )
+    .viewed(viewed_line(
+        tab,
+        c.is_active(&tab.id),
+        crate::sidebar::motion_clock::now_ms(),
+    ))
     .body()
     .child(action_row(actions(c, tab)))
     .into_any_element()
@@ -1385,6 +1400,34 @@ mod tests {
             window_width: 1200.,
             sidebar_edge,
         }
+    }
+
+    #[test]
+    fn only_tabs_left_alone_for_an_hour_say_when_they_were_last_viewed() {
+        let hour = VIEWED_AFTER_MS;
+        let now = 400 * hour;
+        let mut tab = Tab::new(
+            TabId::new("t"),
+            ardia_state::WindowId::new("w"),
+            ardia_state::ProfileId::default_profile(),
+            "https://github.com/",
+            0,
+        );
+        tab.last_active_at = now - hour + 1;
+        assert_eq!(viewed_line(&tab, false, now), None);
+        tab.last_active_at = now - 3 * hour;
+        assert_eq!(
+            viewed_line(&tab, false, now).as_deref(),
+            Some("Last viewed 3 hours ago")
+        );
+        assert_eq!(viewed_line(&tab, true, now), None);
+        tab.last_active_at = now - 30 * hour;
+        assert_eq!(
+            viewed_line(&tab, false, now).as_deref(),
+            Some("Last viewed yesterday")
+        );
+        tab.last_active_at = 0;
+        assert_eq!(viewed_line(&tab, false, now), None);
     }
 
     #[test]

@@ -531,6 +531,7 @@ struct Facts {
     below: Vec<TabId>,
     others: Vec<TabId>,
     same_site: Option<(String, Vec<TabId>)>,
+    stale: Vec<TabId>,
     group: Option<GroupId>,
     split: Option<ardia_state::SplitId>,
     incognito: bool,
@@ -556,8 +557,14 @@ fn facts(state: &BrowserState, window: &BrowserWindow, tab: &Tab) -> Facts {
     } else {
         same_site_tabs(state, tab, &list)
     };
+    let stale = if housed {
+        Vec::new()
+    } else {
+        stale_tabs(state, window, crate::sidebar::motion_clock::now_ms())
+    };
     Facts {
         same_site,
+        stale,
         housed,
         member_pin: housed && tab.pin.is_none(),
         tile: tab.pin.as_ref().is_some_and(TabPin::is_tile),
@@ -575,6 +582,25 @@ fn facts(state: &BrowserState, window: &BrowserWindow, tab: &Tab) -> Facts {
         across: state.tab_layout(window.id.as_str()) == TabLayout::Top,
         active: window.active_tab() == Some(&tab.id),
     }
+}
+
+pub const STALE_AFTER_MS: ardia_state::model::Millis = 7 * 24 * 60 * 60 * 1000;
+pub const STALE_TITLE: &str = "Close Tabs Not Viewed in a Week";
+
+pub fn stale_tabs(
+    state: &BrowserState,
+    window: &BrowserWindow,
+    now: ardia_state::model::Millis,
+) -> Vec<TabId> {
+    let active = window.active_tab();
+    state
+        .view_tabs(window.id.as_str(), None)
+        .into_iter()
+        .filter(|t| !state.in_pinned_container(t.id.as_str()))
+        .filter(|t| Some(&t.id) != active)
+        .filter(|t| t.last_active_at > 0 && now - t.last_active_at >= STALE_AFTER_MS)
+        .map(|t| t.id.clone())
+        .collect()
 }
 
 pub fn site_of(url: &str) -> Option<String> {
@@ -749,6 +775,44 @@ fn bookmark_folder_items(
         Some(Icon::Bookmark),
         folders,
     )]
+}
+
+pub fn incognito_copy_action(url: &str) -> Action {
+    Action::OpenWindow {
+        kind: WindowKind::Incognito,
+        profile: None,
+        url: Some(url.to_owned()),
+        frame: None,
+    }
+}
+
+fn incognito_copy(tab: &Tab, f: &Facts) -> Option<MenuItem> {
+    if f.incognito || !crate::site::qr_panel::shareable(&tab.url) {
+        return None;
+    }
+    Some(
+        MenuItem::new("duplicateIncognito", "Duplicate in Incognito Window")
+            .symbol("plus.square.on.square")
+            .msg(store(incognito_copy_action(&tab.url))),
+    )
+}
+
+fn qr_code_item(tab: &Tab, f: &Facts) -> Option<MenuEntry> {
+    if !crate::site::qr_panel::shareable(&tab.url) {
+        return None;
+    }
+    let mut item = MenuItem::new("qrCode", "QR Code…").symbol("qrcode");
+    if !f.active {
+        item = item.msg(store(Action::ActivateTab {
+            tab: tab.id.clone(),
+        }));
+    }
+    Some(
+        item.msg(Msg::command(
+            ardia_state::commands::Command::ShowQrCode.id(),
+        ))
+        .entry(),
+    )
 }
 
 pub fn mute_others(state: &BrowserState, tab: &Tab) -> Vec<Action> {
@@ -1094,6 +1158,20 @@ fn close_items(state: &BrowserState, tab: &Tab, f: &Facts) -> Vec<MenuEntry> {
             ]
         })
         .unwrap_or_default();
+    let site = if f.stale.is_empty() {
+        site
+    } else {
+        let mut site = site;
+        site.push(
+            MenuItem::new("closeStale", STALE_TITLE)
+                .msg(store(Action::CloseTabs {
+                    tabs: f.stale.clone(),
+                    last_closes_window: false,
+                }))
+                .entry(),
+        );
+        site
+    };
     vec![
         MenuItem::new("close", "Close Tab")
             .icon(Icon::XMark)
@@ -1168,15 +1246,20 @@ pub fn tab_menu_full(
             hint_when(f.active, state, "copyUrlAsMarkdown"),
         ],
     )];
+    let duplicate = MenuItem::new("duplicate", "Duplicate")
+        .icon(Icon::Copy)
+        .msg(store(Action::DuplicateTab {
+            tab: tab.id.clone(),
+            background: false,
+        }));
     quick.push(
-        MenuItem::new("duplicate", "Duplicate")
-            .icon(Icon::Copy)
-            .msg(store(Action::DuplicateTab {
-                tab: tab.id.clone(),
-                background: false,
-            }))
-            .entry(),
+        match incognito_copy(tab, &f) {
+            Some(copy) => duplicate.alternate(copy),
+            None => duplicate,
+        }
+        .entry(),
     );
+    quick.extend(qr_code_item(tab, &f));
     quick.extend(split_items(state, tab, &f));
     quick.extend(mute_items(state, tab));
     quick.extend(pip_entries(tab, extras.pip_open));
@@ -2083,6 +2166,20 @@ pub fn sidebar_menu_with(
             &crate::sidebar::sort_tabs::SortTarget::window(&window.id),
             true,
         )])
+        .chain(
+            [MenuItem::new("copyOpenTabLinks", "Copy Links of Open Tabs")
+                .icon(Icon::Link)
+                .msg(Msg::command("copyOpenTabLinks"))
+                .alternate(
+                    MenuItem::new(
+                        "copyOpenTabLinksAsMarkdown",
+                        "Copy Links of Open Tabs as Markdown",
+                    )
+                    .icon(Icon::Link)
+                    .msg(Msg::command("copyOpenTabLinksAsMarkdown")),
+                )
+                .entry()],
+        )
         .collect(),
         vec![MenuEntry::submenu(
             "browserLayout",
@@ -2090,22 +2187,31 @@ pub fn sidebar_menu_with(
             Some(Icon::SidebarLeft),
             browser_layout_items(state, window),
         )],
-        vec![
-            {
-                let duplicates = crate::sidebar::overflow_menu::duplicate_tabs(state, window);
-                let mut item = MenuItem::new("closeDuplicates", "Close Duplicate Tabs")
-                    .shortcut(hint(state, "closeDuplicateTabs"))
-                    .enabled(!duplicates.is_empty());
-                if !duplicates.is_empty() {
-                    item = item.msg(Msg::command("closeDuplicateTabs"));
-                }
-                item.entry()
-            },
-            MenuItem::new("closeAll", "Close All Tabs")
-                .icon(Icon::XMark)
-                .shortcut(hint(state, "closeAllTabs"))
-                .msg(Msg::command("closeAllTabs"))
-                .entry(),
-        ],
+        vec![{
+            let duplicates = crate::sidebar::overflow_menu::duplicate_tabs(state, window);
+            let mut item = MenuItem::new("closeDuplicates", "Close Duplicate Tabs")
+                .shortcut(hint(state, "closeDuplicateTabs"))
+                .enabled(!duplicates.is_empty());
+            if !duplicates.is_empty() {
+                item = item.msg(Msg::command("closeDuplicateTabs"));
+            }
+            item.entry()
+        }]
+        .into_iter()
+        .chain(
+            (!stale_tabs(state, window, crate::sidebar::motion_clock::now_ms()).is_empty()).then(
+                || {
+                    MenuItem::new("closeStale", STALE_TITLE)
+                        .msg(Msg::command("closeStaleTabs"))
+                        .entry()
+                },
+            ),
+        )
+        .chain([MenuItem::new("closeAll", "Close All Tabs")
+            .icon(Icon::XMark)
+            .shortcut(hint(state, "closeAllTabs"))
+            .msg(Msg::command("closeAllTabs"))
+            .entry()])
+        .collect(),
     ])
 }

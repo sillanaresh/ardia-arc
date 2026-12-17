@@ -257,6 +257,7 @@ pub struct TabHoverCard {
     away: Option<crate::sidebar::away_title::AwayTitle>,
     address: String,
     pinned_line: Option<String>,
+    viewed: Option<String>,
     full_url: bool,
     sleeping: bool,
     favicon: Favicon,
@@ -285,6 +286,7 @@ impl TabHoverCard {
                 .then_some(tab.pinned_url.as_deref())
                 .flatten()
                 .map(pinned_line),
+            viewed: None,
             full_url,
             sleeping: tab.page.is_asleep(),
             favicon,
@@ -311,6 +313,7 @@ impl TabHoverCard {
             }),
             address: crate::sidebar::hover_card::card_address(page.url, full_url),
             pinned_line: home.map(pinned_line),
+            viewed: None,
             title: page.title,
             full_url,
             sleeping: page.sleeping,
@@ -322,6 +325,11 @@ impl TabHoverCard {
 }
 
 impl TabHoverCard {
+    pub fn viewed(mut self, line: Option<String>) -> Self {
+        self.viewed = line;
+        self
+    }
+
     pub fn body(&self) -> gpui::Div {
         self.body_with(render_favicon(&self.favicon, self.icon_side, &self.p))
     }
@@ -375,6 +383,17 @@ impl TabHoverCard {
                         .when(full_url, |d| d.line_clamp(2))
                         .when(!full_url, |d| d.truncate())
                         .child(self.address.clone()),
+                )
+            })
+            .when_some(self.viewed.clone(), |this, line| {
+                this.child(
+                    div()
+                        .debug_selector(|| "tab-hover-viewed".into())
+                        .mt(px(crate::sidebar::row_look::SPACE_XXS))
+                        .text_size(px(crate::primitives::tokens::type_size::caption()))
+                        .text_color(p.text_tertiary)
+                        .truncate()
+                        .child(line),
                 )
             })
             .when_some(self.pinned_line.clone(), |this, line| {

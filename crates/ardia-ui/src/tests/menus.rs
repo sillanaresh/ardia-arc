@@ -32,6 +32,7 @@ fn the_tab_menu_matches_the_old_sections(cx: &mut TestAppContext) {
         [
             "Copy Link",
             "Duplicate",
+            "QR Code…",
             "Open in Split View",
             "Mute Tab",
             "Mute Site",
@@ -309,6 +310,7 @@ fn the_sidebar_and_profile_menus_match_the_old_ones(cx: &mut TestAppContext) {
             "New Group",
             "New Live Folder",
             "Sort Tabs",
+            "Copy Links of Open Tabs",
             "-",
             "Browser Layout",
             "-",
@@ -856,4 +858,132 @@ fn mute_other_tabs_silences_every_other_tab_playing_sound(cx: &mut TestAppContex
     assert!(muted(&music) && muted(&video));
     assert!(!muted(&here) && !muted(&quiet));
     assert!(!offered(&browser), "once they are muted the item goes away");
+}
+
+#[gpui::test]
+fn the_qr_code_item_opens_the_page_code_for_its_own_tab(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    let first = browser.active();
+    let second = browser.new_tab(cx, "https://ardia.dev/");
+    browser.act(cx, Action::ActivateTab { tab: first });
+    let state = browser.state();
+    let entries = tab_or_selection(&state, &window_of(&browser, &state), &second);
+    let Some(MenuEntry::Item(item)) = find(&entries, &["QR Code…"]) else {
+        panic!("no QR Code item");
+    };
+    for msg in item.msgs.clone() {
+        super::support::send_msg(&browser, cx, msg);
+    }
+    let state = browser.state();
+    let window = window_of(&browser, &state);
+    assert_eq!(window.active_tab(), Some(&second));
+    assert_eq!(
+        window.chrome.popover,
+        Some(ardia_state::windows::Popover::Custom(
+            crate::site::render::QR_CODE_POPOVER.to_owned()
+        ))
+    );
+    let blank = browser.new_tab(cx, "ardia://settings");
+    let state = browser.state();
+    let entries = tab_or_selection(&state, &window_of(&browser, &state), &blank);
+    assert!(find(&entries, &["QR Code…"]).is_none());
+}
+
+#[gpui::test]
+fn holding_option_turns_duplicate_into_an_incognito_copy(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    let tab = browser.new_tab(cx, "https://ardia.dev/docs");
+    let state = browser.state();
+    let entries = tab_or_selection(&state, &window_of(&browser, &state), &tab);
+    let Some(MenuEntry::Item(item)) = find(&entries, &["Duplicate"]) else {
+        panic!("no Duplicate item");
+    };
+    let alternate = item.alternate.as_deref().expect("an option-key alternate");
+    assert_eq!(alternate.title.as_ref(), "Duplicate in Incognito Window");
+    let Some(Msg::Store(open)) = alternate.msgs.first().cloned() else {
+        panic!("the copy opens through the store: {:?}", alternate.msgs);
+    };
+    let windows = browser.state().windows.len();
+    browser.act(cx, open);
+    let state = browser.state();
+    assert_eq!(state.windows.len(), windows + 1);
+    let copy = state
+        .windows
+        .values()
+        .find(|window| window.kind == ardia_state::windows::WindowKind::Incognito)
+        .expect("an incognito window opened");
+    let shown = copy
+        .active_tab()
+        .and_then(|id| state.tab(id.as_str()))
+        .map(|tab| tab.url.clone());
+    assert_eq!(shown.as_deref(), Some("https://ardia.dev/docs"));
+}
+
+#[gpui::test]
+fn copy_links_of_open_tabs_copies_every_unpinned_tab_once(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    remove_default_containers(&browser, cx);
+    let first = browser.active();
+    browser.new_tab(cx, "https://ardia.dev/one");
+    let pinned = browser.new_tab(cx, "https://ardia.dev/pinned");
+    browser.act(
+        cx,
+        Action::SetPin {
+            tab: pinned,
+            pin: Some(TabPin::Row),
+        },
+    );
+    super::support::send_msg(&browser, cx, Msg::command("copyOpenTabLinks"));
+    let copied = cx
+        .read_from_clipboard()
+        .and_then(|item| item.text())
+        .expect("links were copied");
+    let state = browser.state();
+    let url = |tab: &TabId| state.tab(tab.as_str()).map(|t| t.url.clone()).unwrap();
+    let lines: Vec<&str> = copied.lines().collect();
+    assert!(lines.contains(&url(&first).as_str()), "{copied}");
+    assert!(lines.contains(&"https://ardia.dev/one"), "{copied}");
+    assert!(!copied.contains("pinned"), "{copied}");
+    assert_eq!(lines.len(), 2, "{copied}");
+    super::support::send_msg(&browser, cx, Msg::command("copyOpenTabLinksAsMarkdown"));
+    let markdown = cx
+        .read_from_clipboard()
+        .and_then(|item| item.text())
+        .expect("markdown was copied");
+    assert!(
+        markdown.lines().all(|line| line.starts_with("- [")),
+        "{markdown}"
+    );
+}
+
+#[gpui::test]
+fn tabs_left_alone_for_a_week_are_offered_for_closing(cx: &mut TestAppContext) {
+    use crate::popovers::menu_items::{STALE_AFTER_MS, stale_tabs};
+    let browser = Browser::open(cx);
+    remove_default_containers(&browser, cx);
+    let first = browser.active();
+    let old = browser.new_tab(cx, "https://ardia.dev/old");
+    let pinned = browser.new_tab(cx, "https://ardia.dev/pinned");
+    browser.act(
+        cx,
+        Action::SetPin {
+            tab: pinned.clone(),
+            pin: Some(TabPin::Row),
+        },
+    );
+    browser.act(cx, Action::ActivateTab { tab: first.clone() });
+    let state = browser.state();
+    let window = window_of(&browser, &state);
+    let seen = state
+        .tab(old.as_str())
+        .map(|tab| tab.last_active_at)
+        .expect("the tab has been seen");
+    assert!(!stale_tabs(&state, &window, seen + STALE_AFTER_MS - 1).contains(&old));
+    assert!(stale_tabs(&state, &window, seen + STALE_AFTER_MS).contains(&old));
+    let much_later = stale_tabs(&state, &window, seen + 10 * STALE_AFTER_MS);
+    assert!(
+        !much_later.contains(&first),
+        "the tab in front is never stale"
+    );
+    assert!(!much_later.contains(&pinned), "pinned tabs stay");
 }

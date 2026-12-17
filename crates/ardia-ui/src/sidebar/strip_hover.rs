@@ -514,6 +514,11 @@ pub fn overlay(c: &Chrome, strip_bottom: f32) -> Option<AnyElement> {
         c.state.settings.show_full_url_in_tab_hover_menu,
         c.p,
     )
+    .viewed(crate::sidebar::hover_card::viewed_line(
+        tab,
+        c.is_active(&tab.id),
+        crate::sidebar::motion_clock::now_ms(),
+    ))
     .body();
     let panel_frame = crate::sidebar::peek_backdrop::measured_panel(
         with(key, |s| s.card),

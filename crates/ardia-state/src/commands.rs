@@ -14,14 +14,18 @@ string_enum!(Command {
     CloseTab = "closeTab",
     CloseAllTabs = "closeAllTabs",
     CloseDuplicateTabs = "closeDuplicateTabs",
+    CloseStaleTabs = "closeStaleTabs",
     Print = "print",
     CopyUrl = "copyUrl",
     CopyUrlAsMarkdown = "copyUrlAsMarkdown",
+    CopyOpenTabLinks = "copyOpenTabLinks",
+    CopyOpenTabLinksAsMarkdown = "copyOpenTabLinksAsMarkdown",
     FindInPage = "findInPage",
     FindNext = "findNext",
     FindPrevious = "findPrevious",
     HideElement = "hideElement",
     ShowHiddenElements = "showHiddenElements",
+    ShowQrCode = "showQrCode",
     Capture = "capture",
     CaptureVisiblePage = "captureVisiblePage",
     CaptureFullPage = "captureFullPage",
@@ -67,6 +71,7 @@ string_enum!(Command {
     TogglePin = "togglePin",
     TogglePinnedRow = "togglePinnedRow",
     DuplicateTab = "duplicateTab",
+    OpenInIncognito = "openInIncognito",
     MoveTabToProfile = "moveTabToProfile",
     MoveTabToWindow = "moveTabToWindow",
     BookmarkPage = "bookmarkPage",
@@ -429,6 +434,9 @@ pub const COMMANDS: &[CommandSpec] = &[
     spec(Command::CloseDuplicateTabs, "Close Duplicate Tabs")
         .symbol("square.on.square")
         .window_off(),
+    spec(Command::CloseStaleTabs, "Close Tabs Not Viewed in a Week")
+        .symbol("clock")
+        .window_off(),
     spec(Command::Print, "Print…")
         .symbol("printer")
         .keys(&["⌘P"])
@@ -443,6 +451,12 @@ pub const COMMANDS: &[CommandSpec] = &[
         .keys(&["⌥⇧⌘C"])
         .page()
         .internal(),
+    spec(Command::CopyOpenTabLinks, "Copy Links of Open Tabs").symbol("link"),
+    spec(
+        Command::CopyOpenTabLinksAsMarkdown,
+        "Copy Links of Open Tabs as Markdown",
+    )
+    .symbol("link"),
     spec(Command::FindInPage, "Find…")
         .bar("Find in Page")
         .symbol("text.magnifyingglass")
@@ -461,6 +475,10 @@ pub const COMMANDS: &[CommandSpec] = &[
         .bar("Show Hidden Elements on This Site")
         .symbol("eye")
         .keys(&["⇧⌘U"])
+        .page(),
+    spec(Command::ShowQrCode, "QR Code for This Page…")
+        .bar("Show QR Code for This Page")
+        .symbol("qrcode")
         .page(),
     spec(Command::Capture, "Capture…")
         .bar("Capture Part of Page")
@@ -615,6 +633,9 @@ pub const COMMANDS: &[CommandSpec] = &[
         .bar("Duplicate Tab")
         .symbol("plus.square.on.square")
         .window_off(),
+    spec(Command::OpenInIncognito, "Open Page in Incognito Window")
+        .symbol("eyeglasses")
+        .page(),
     spec(Command::MoveTabToProfile, "Move Tab to Profile").window_off(),
     spec(Command::MoveTabToWindow, "Move Tab to Window").window_off(),
     spec(Command::BookmarkPage, "Add to Bookmarks…")

@@ -678,6 +678,17 @@ pub(super) fn shoot_the_arc_peek() {
             shot.film_frame("arc-toast", n / 4, 1512, 120);
         }
     }
+    shot.act(Action::SetPopover {
+        window: shot.window.clone(),
+        popover: Some(ardia_state::windows::Popover::Custom(
+            ardia_ui::site::render::QR_CODE_POPOVER.to_owned(),
+        )),
+    });
+    for _ in 0..40 {
+        ardia_ui::sidebar::motion_clock::advance(FRAME);
+        shot.settle();
+    }
+    shot.film_frame("arc-qr", 0, 900, 700);
     ardia_theme::theme_file::set_base_theme(None);
     ardia_theme::theme_look::set_active_look(None);
 }

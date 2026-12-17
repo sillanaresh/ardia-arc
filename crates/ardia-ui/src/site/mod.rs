@@ -3,6 +3,7 @@ pub mod menus;
 pub mod model;
 pub mod parts;
 pub mod prompts;
+pub mod qr_panel;
 pub mod render;
 pub mod selection;
 

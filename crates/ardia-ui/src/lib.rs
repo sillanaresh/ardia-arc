@@ -28,6 +28,7 @@ pub mod press_telemetry;
 pub mod primitives;
 pub mod profiled;
 pub mod profiles;
+pub mod qr_code;
 pub mod report;
 pub mod scale;
 pub mod settings;

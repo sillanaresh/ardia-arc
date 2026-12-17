@@ -218,6 +218,24 @@ impl BrowserWindowView {
         self.active_tab()
     }
 
+    fn copy_open_tab_links(&mut self, markdown: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let tabs: Vec<&Tab> = self
+            .state
+            .view_tabs(self.window_id.as_str(), None)
+            .into_iter()
+            .filter(|t| !self.state.in_pinned_container(t.id.as_str()) && !t.url.is_empty())
+            .map(Arc::as_ref)
+            .collect();
+        let count = tabs.len().to_string();
+        let Some(text) = link_text(&tabs, markdown) else {
+            return;
+        };
+        cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+        let message = crate::i18n::tf("Copied {count} Links", &[("count", &count)]);
+        let toast = crate::popovers::toast::copied(message, motion_clock::now_ms());
+        self.push_toast(toast, window, cx);
+    }
+
     fn copy_url(
         &mut self,
         markdown: bool,
@@ -939,6 +957,29 @@ impl BrowserWindowView {
             },
             Command::CloseAllTabs => self.clear_unpinned(window, cx),
             Command::CloseDuplicateTabs => self.close_duplicate_tabs(window, cx),
+            Command::CloseStaleTabs => {
+                let stale = self
+                    .state
+                    .window(window_id.as_str())
+                    .map(|w| {
+                        crate::popovers::menu_items::stale_tabs(
+                            &self.state,
+                            w,
+                            motion_clock::now_ms(),
+                        )
+                    })
+                    .unwrap_or_default();
+                if !stale.is_empty() {
+                    self.dispatch(
+                        Action::CloseTabs {
+                            tabs: stale,
+                            last_closes_window: false,
+                        },
+                        window,
+                        cx,
+                    );
+                }
+            }
             Command::SortTabs => {
                 if let Some(key) = arg.and_then(crate::sidebar::sort_tabs::SortKey::from_arg) {
                     let target = crate::sidebar::sort_tabs::SortTarget::window(&window_id);
@@ -959,6 +1000,8 @@ impl BrowserWindowView {
             }
             Command::CopyUrl => self.copy_url(false, active, window, cx),
             Command::CopyUrlAsMarkdown => self.copy_url(true, active, window, cx),
+            Command::CopyOpenTabLinks => self.copy_open_tab_links(false, window, cx),
+            Command::CopyOpenTabLinksAsMarkdown => self.copy_open_tab_links(true, window, cx),
             Command::FindInPage | Command::FindAndReplace if arg.is_some() => {
                 let find = if matches!(command, Command::FindInPage) {
                     FindMsg::Open
@@ -1173,6 +1216,18 @@ impl BrowserWindowView {
                     );
                 }
             }
+            Command::OpenInIncognito => {
+                if let Some(active) = &active
+                    && !active.profile_id.is_incognito()
+                    && crate::site::qr_panel::shareable(&active.url)
+                {
+                    self.dispatch(
+                        crate::popovers::menu_items::incognito_copy_action(&active.url),
+                        window,
+                        cx,
+                    );
+                }
+            }
             Command::DuplicateTab => {
                 if let Some(tab) = tab {
                     self.dispatch(
@@ -1221,6 +1276,14 @@ impl BrowserWindowView {
                 self,
                 Msg::TogglePopover(ardia_state::windows::Popover::Custom(
                     crate::site::render::HIDDEN_ELEMENTS_POPOVER.to_owned(),
+                )),
+                window,
+                cx,
+            ),
+            Command::ShowQrCode => send(
+                self,
+                Msg::TogglePopover(ardia_state::windows::Popover::Custom(
+                    crate::site::render::QR_CODE_POPOVER.to_owned(),
                 )),
                 window,
                 cx,
