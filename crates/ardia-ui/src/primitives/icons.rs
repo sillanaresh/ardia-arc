@@ -90,7 +90,7 @@ icons! {
     ArrowDown => "arrow.down", "<path d=\"M8 3v9.75M3.75 8.5 8 12.75l4.25-4.25\"/>";
     MoonZzz => "moon.zzz", "<path d=\"M10.25 9.9A5 5 0 0 1 5.6 3.25a5 5 0 1 0 4.65 6.65Z\"/><path d=\"M10 2.25h3l-3 3.5h3\"/>";
     Return => "return", "<path d=\"M13 3.5v3.75A1.75 1.75 0 0 1 11.25 9H3.5M6.25 6 3.25 9l3 3\"/>";
-    SlidersSquare => "slider.horizontal.2.square", "<rect x=\"2\" y=\"2\" width=\"12\" height=\"12\" rx=\"3\"/><path d=\"M4.75 6h6.5M4.75 10h6.5\"/><circle cx=\"9.75\" cy=\"6\" r=\"1.25\"/><circle cx=\"6.25\" cy=\"10\" r=\"1.25\"/>";
+    SlidersSquare => "ardia.site.controls", "<g stroke-width=\"1.13\"><rect x=\"1.56\" y=\"1.56\" width=\"13.34\" height=\"13.34\" rx=\"3.4\"/><path d=\"M5.13 6.32H8.04M10.7 6.32H11.33M5.13 10.15H5.76M8.42 10.15H11.33\"/><circle cx=\"9.37\" cy=\"6.32\" r=\"1.19\" stroke-width=\"0.85\"/><circle cx=\"7.09\" cy=\"10.15\" r=\"1.19\" stroke-width=\"0.85\"/></g>";
     Link => "link", "<path d=\"M7 9a3 3 0 0 0 4.24 0l2-2a3 3 0 0 0-4.24-4.24l-.75.75M9 7a3 3 0 0 0-4.24 0l-2 2a3 3 0 0 0 4.24 4.24l.75-.75\"/>";
     Share => "square.and.arrow.up", "<path d=\"M8 1.75v8M5 4.5l3-3 3 3M5.25 6.5h-1A1.25 1.25 0 0 0 3 7.75v5A1.25 1.25 0 0 0 4.25 14h7.5A1.25 1.25 0 0 0 13 12.75v-5a1.25 1.25 0 0 0-1.25-1.25h-1\"/>";
     LineThree => "line.3.horizontal", "<path d=\"M2.75 4.25h10.5M2.75 8h10.5M2.75 11.75h10.5\"/>";

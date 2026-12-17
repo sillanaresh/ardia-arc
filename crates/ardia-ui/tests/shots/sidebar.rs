@@ -448,7 +448,7 @@ const ARC_THEME: &str = r##"{
     "iconDisabled": "rgba(0,0,0,0.27)"
   },
   "metrics": { "rowHeight": 36, "rowGap": 5, "sidebarWidth": 228 },
-  "layout": { "show": ["spaceName", "arcFolders", "arcCommandBar", "arcFieldButtons", "arcRows"] }
+  "layout": { "show": ["spaceName", "arcFolders", "arcCommandBar", "arcFieldButtons", "arcRows", "arcToolbar"] }
 }"##;
 
 fn arc_tab(host: &MockUiHost, window: &WindowId, url: &str, title: &str) -> TabId {

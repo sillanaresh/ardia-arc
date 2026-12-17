@@ -48,6 +48,17 @@ pub const TOOLS_EDGE: f32 = sidebar::INSET - 1.0;
 pub const TOOLS_TOGGLE_X: f32 = 70.75 + 32.0;
 pub const NAV_LEFT_WITHOUT_TOGGLE: f32 = 70.75 + 27.0 - TOOLS_PITCH;
 pub const FULL_SCREEN_TOGGLE_X: f32 = 29.0;
+pub const ARC_TOOLBAR_PART: &str = "arcToolbar";
+pub const ARC_FULL_SCREEN_LIFT: f32 = 0.5;
+pub const ARC_FULL_SCREEN_TOGGLE_SHIFT: f32 = 0.5;
+
+pub fn arc_full_screen_nudge(window_full_screen: bool) -> (f32, f32) {
+    if window_full_screen && ardia_theme::theme_look::shows(ARC_TOOLBAR_PART) {
+        (ARC_FULL_SCREEN_TOGGLE_SHIFT, -ARC_FULL_SCREEN_LIFT)
+    } else {
+        (0.0, 0.0)
+    }
+}
 
 pub fn toggle_x(window_full_screen: bool) -> f32 {
     if window_full_screen {
@@ -137,7 +148,7 @@ fn caption_row(c: &Chrome) -> f32 {
 }
 
 fn arc_row_y(c: &Chrome) -> f32 {
-    lights::ARC_CENTER[1] + caption_row(c)
+    lights::ARC_CENTER[1] + caption_row(c) + arc_full_screen_nudge(arc_lights_hidden(c)).1
 }
 
 fn header_menu(c: &Chrome) -> bool {
@@ -684,7 +695,7 @@ fn arc_nav_layout(c: &Chrome, show_incognito: bool) -> ArcNav {
     let width = nav_width(c);
     let toggle = shows_arc_toggle(c);
     let full_screen = arc_lights_hidden(c);
-    let at = toggle_x(full_screen);
+    let at = toggle_x(full_screen) + arc_full_screen_nudge(full_screen).0;
     let (buttons, step) = if show_incognito {
         let left = arc_incognito_left(toggle, at);
         nav_buttons_fitting_from(width, left + INDICATOR_ICON_WIDTH + 6.0)
