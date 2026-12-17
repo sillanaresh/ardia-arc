@@ -351,6 +351,7 @@ impl CommandSpec {
 pub const SORT_TABS: &[Variant] = &[
     variant("site", "Sort Tabs by Site"),
     variant("title", "Sort Tabs by Title"),
+    variant("recent", "Sort Tabs by Last Viewed"),
 ];
 
 const APPEARANCE: &[Variant] = &[

@@ -22,15 +22,17 @@ const KEPT_RECORDS: usize = 8;
 pub enum SortKey {
     Site,
     Title,
+    Recent,
 }
 
 impl SortKey {
-    pub const ALL: [SortKey; 2] = [SortKey::Site, SortKey::Title];
+    pub const ALL: [SortKey; 3] = [SortKey::Site, SortKey::Title, SortKey::Recent];
 
     pub fn arg(self) -> &'static str {
         match self {
             SortKey::Site => "site",
             SortKey::Title => "title",
+            SortKey::Recent => "recent",
         }
     }
 
@@ -42,6 +44,7 @@ impl SortKey {
         match self {
             SortKey::Site => "By Site",
             SortKey::Title => "By Title",
+            SortKey::Recent => "By Last Viewed",
         }
     }
 
@@ -49,6 +52,7 @@ impl SortKey {
         match self {
             SortKey::Site => Icon::Globe,
             SortKey::Title => Icon::TextFormat,
+            SortKey::Recent => Icon::Clock,
         }
     }
 }
@@ -156,6 +160,7 @@ struct Keyed {
     at: usize,
     site: String,
     title: String,
+    viewed: ardia_state::model::Millis,
 }
 
 fn sorted_slots(
@@ -169,29 +174,34 @@ fn sorted_slots(
         .enumerate()
         .filter(|(_, entry)| sorts(entry))
         .map(|(at, entry)| {
-            let first = in_window_order(state, window, entry.tab_ids())
-                .into_iter()
-                .next();
-            let tab = first.and_then(|id| state.tab(id.as_str()));
+            let ids = in_window_order(state, window, entry.tab_ids());
+            let viewed = ids
+                .iter()
+                .filter_map(|id| state.tab(id.as_str()))
+                .map(|t| t.last_active_at)
+                .max()
+                .unwrap_or_default();
+            let tab = ids.first().and_then(|id| state.tab(id.as_str()));
             Keyed {
                 at,
                 site: tab.map(|t| site_key(t.pin_home())).unwrap_or_default(),
                 title: tab.map(|t| t.display_title()).unwrap_or_default(),
+                viewed,
             }
         })
         .collect();
     keyed.sort_by(|a, z| {
-        let by_site = match key {
+        let first = match key {
             SortKey::Site => a
                 .site
                 .is_empty()
                 .cmp(&z.site.is_empty())
-                .then_with(|| collate(&a.site, &z.site)),
-            SortKey::Title => Ordering::Equal,
+                .then_with(|| collate(&a.site, &z.site))
+                .then_with(|| collate(&a.title, &z.title)),
+            SortKey::Title => collate(&a.title, &z.title),
+            SortKey::Recent => z.viewed.cmp(&a.viewed),
         };
-        by_site
-            .then_with(|| collate(&a.title, &z.title))
-            .then_with(|| a.at.cmp(&z.at))
+        first.then_with(|| a.at.cmp(&z.at))
     });
     let mut next = keyed.into_iter();
     entries
@@ -420,8 +430,21 @@ mod tests {
     use ardia_state::ids::IdGen;
     use ardia_state::store::BrowserStore;
 
+    const SAME_MOMENT: ardia_state::model::Millis = 1_800_000_000_000;
+
     fn store_with(urls: &[(&str, &str)]) -> (BrowserStore, WindowId, Vec<TabId>) {
-        let store = BrowserStore::in_memory(BrowserState::default(), IdGen::with_launch("s"));
+        store_with_clock(urls, || SAME_MOMENT)
+    }
+
+    fn store_with_clock(
+        urls: &[(&str, &str)],
+        clock: impl Fn() -> ardia_state::model::Millis + Send + Sync + 'static,
+    ) -> (BrowserStore, WindowId, Vec<TabId>) {
+        let store = BrowserStore::in_memory_with_clock(
+            BrowserState::default(),
+            IdGen::with_launch("s"),
+            clock,
+        );
         store
             .dispatch(Action::OpenWindow {
                 kind: WindowKind::Main,
@@ -734,9 +757,43 @@ mod tests {
             titles,
             vec![
                 ("By Site".to_owned(), false),
-                ("By Title".to_owned(), false)
+                ("By Title".to_owned(), false),
+                ("By Last Viewed".to_owned(), false)
             ]
         );
         assert!(!menu.enabled);
+    }
+
+    #[test]
+    fn by_last_viewed_puts_the_tabs_seen_most_recently_first() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicI64, Ordering};
+        let clock = Arc::new(AtomicI64::new(SAME_MOMENT));
+        let reading = Arc::clone(&clock);
+        let (store, window, ids) = store_with_clock(
+            &[
+                ("https://a.test/", "a"),
+                ("https://b.test/", "b"),
+                ("https://c.test/", "c"),
+            ],
+            move || reading.load(Ordering::SeqCst),
+        );
+        for (later, tab) in [(1, &ids[0]), (2, &ids[2]), (3, &ids[1])] {
+            clock.store(SAME_MOMENT + later * 60_000, Ordering::SeqCst);
+            store
+                .dispatch(Action::ActivateTab { tab: tab.clone() })
+                .expect("the tab comes to the front");
+        }
+        let state = store.snapshot();
+        let target = SortTarget::window(&window);
+        assert!(can_sort(&state, &target, SortKey::Recent));
+        apply(&store, sort_messages(&state, &target, SortKey::Recent));
+        let state = store.snapshot();
+        assert_eq!(
+            unpinned(&state, &window),
+            vec![ids[1].clone(), ids[2].clone(), ids[0].clone()]
+        );
+        assert!(!can_sort(&state, &target, SortKey::Recent));
+        assert_eq!(SortKey::from_arg("recent"), Some(SortKey::Recent));
     }
 }

@@ -81,6 +81,15 @@ pub const BAR_KEYWORDS: &[(&str, &[&str])] = &[
             "order tabs",
         ],
     ),
+    (
+        "sortTabs:recent",
+        &[
+            "sort by last viewed",
+            "sort by recent",
+            "recently used tabs first",
+            "order tabs",
+        ],
+    ),
     ("newGroupWithTabs", &["tab group"]),
     ("reload", &["refresh"]),
     ("forceReload", &["hard reload", "hard refresh"]),

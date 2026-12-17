@@ -740,6 +740,10 @@ pub fn dia_menu_bar(context: &MenuContext) -> MenuBar {
             .arg("title")
             .hidden()
             .item(),
+        command("Sort Tabs by Last Viewed", "sortTabs")
+            .arg("recent")
+            .hidden()
+            .item(),
         command("Tab Switcher (forward)", "tabSwitcher")
             .arg("forward")
             .key(TAB, CTRL)
