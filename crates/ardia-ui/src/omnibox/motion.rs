@@ -86,7 +86,7 @@ pub fn surface_of(variant: Variant) -> Surface {
 }
 
 pub fn spec_of(variant: Variant) -> Spec {
-    if variant == Variant::Floating {
+    if variant == Variant::Floating || view::arc::dropdown(variant) {
         return CURRENT;
     }
     let spec = spec_for(surface_of(variant));

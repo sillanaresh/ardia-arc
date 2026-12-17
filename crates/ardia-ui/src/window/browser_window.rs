@@ -2358,6 +2358,8 @@ impl BrowserWindowView {
                 cx,
             );
         }
+        self.panel
+            .show_page_start(&state, &self.window_id, ardia_state::store::now_ms(), cx);
     }
 
     pub(crate) fn close_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {

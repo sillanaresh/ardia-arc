@@ -1,6 +1,7 @@
 use super::*;
 use crate::icon_picker::symbols::SymbolWeight;
 use crate::omnibox::frame::{WINDOW_MARGIN, centred_bar_left};
+use crate::primitives::text_input::InputStyle;
 
 pub const PART: &str = "arcCommandBar";
 pub const WIDTH: f32 = 766.0;
@@ -41,12 +42,29 @@ pub const ARROW_RADIUS: f32 = 4.0;
 pub const ARROW_GLYPH: f32 = 14.0;
 pub const ARROW_FILL: f32 = 0.056;
 pub const ARROW_INK: f32 = 0.555;
+pub const HOVER_INK: f32 = 0.06;
 pub const HIGHLIGHT_SATURATION: f32 = 0.478;
 pub const SURFACE_LIGHTNESS: f32 = 250.0 / 255.0;
 pub const BORDER_INK: f32 = 0.38;
 pub const SHADOW_INK: f32 = 0.55;
 pub const SHADOW_Y: f32 = 24.0;
 pub const SHADOW_BLUR: f32 = 48.0;
+pub const DROP_WIDTH: f32 = 720.0;
+pub const DROP_LEFT_OF_FIELD: f32 = 0.5;
+pub const DROP_ABOVE_FIELD: f32 = 2.0;
+pub const DROP_FIELD_ROW: f32 = 49.5;
+pub const DROP_FIELD_FONT: f32 = 13.0;
+pub const DROP_ICON_LEFT: f32 = 22.5;
+pub const DROP_FIELD_GAP: f32 = 11.0;
+pub const DROP_FIELD_RIGHT: f32 = 21.5;
+pub const DROP_TEXT_INK: f32 = 0.8;
+pub const DROP_SELECTION_ALPHA: f32 = 0.78;
+pub const INFO_BOX: f32 = 24.0;
+pub const INFO_GLYPH: f32 = 15.0;
+pub const INFO_INK: f32 = 0.55;
+pub const INFO_SHADOW_INK: f32 = 0.12;
+pub const INFO_SHADOW_Y: f32 = 1.0;
+pub const INFO_SHADOW_BLUR: f32 = 6.0;
 
 pub fn on() -> bool {
     ardia_theme::theme_look::shows(PART)
@@ -60,20 +78,101 @@ pub fn centred(variant: Variant) -> bool {
     variant == Variant::Floating && on()
 }
 
+pub fn dropdown(variant: Variant) -> bool {
+    variant == Variant::Dropdown && on()
+}
+
+pub fn dropdown_frame(anchor: UrlAnchor, trailing: bool, window_width: f32) -> Frame {
+    let sized = window_width > 0.0;
+    let shown = anchor.left >= 0.0 && (!trailing || !sized || anchor.left < window_width);
+    let width = if sized {
+        DROP_WIDTH.min(window_width - 2.0 * WINDOW_MARGIN).max(0.0)
+    } else {
+        DROP_WIDTH
+    };
+    let left = match (shown, trailing) {
+        (true, false) => anchor.left - DROP_LEFT_OF_FIELD,
+        (true, true) => anchor.left + anchor.width + DROP_LEFT_OF_FIELD - width,
+        (false, false) => WINDOW_MARGIN,
+        (false, true) => window_width - WINDOW_MARGIN - width,
+    };
+    let left = if sized {
+        left.min(window_width - WINDOW_MARGIN - width).max(0.0)
+    } else {
+        left
+    };
+    Frame {
+        left,
+        top: anchor.top - DROP_ABOVE_FIELD,
+        width,
+    }
+}
+
+pub fn dropdown_field_style(look: &Look, mut style: InputStyle) -> InputStyle {
+    style.font_size = DROP_FIELD_FONT;
+    style.weight = FontWeight::MEDIUM;
+    if !look.dark {
+        style.text = gpui::black().opacity(DROP_TEXT_INK);
+        style.placeholder = gpui::black().opacity(PLACEHOLDER_INK);
+        style.caret = gpui::rgb(CARET).into();
+        style.selection = highlight_of(look).opacity(DROP_SELECTION_ALPHA);
+    }
+    style
+}
+
+pub fn info_button(c: &Chrome) -> AnyElement {
+    let emit = c.emit.clone();
+    let light = !c.p.dark;
+    let ink = if light {
+        gpui::black().opacity(INFO_INK)
+    } else {
+        c.p.text_secondary
+    };
+    div()
+        .flex_none()
+        .size(px(INFO_BOX))
+        .rounded(px(INFO_BOX / 2.0))
+        .when(light, |this| {
+            this.bg(gpui::white()).shadow(vec![shadow(
+                gpui::black().opacity(INFO_SHADOW_INK),
+                INFO_SHADOW_Y,
+                INFO_SHADOW_BLUR,
+            )])
+        })
+        .child(
+            IconButton::new("command-site-controls", Icon::Info, c.p)
+                .square(INFO_BOX, INFO_BOX / 2.0)
+                .glyph(INFO_GLYPH)
+                .weight(SymbolWeight::Medium)
+                .color(ink)
+                .tooltip("Site Controls", c.p)
+                .on_click(move |_, window, cx| {
+                    emit.send(Msg::Panel(PanelMsg::SiteControls), window, cx)
+                }),
+        )
+        .into_any_element()
+}
+
 pub fn frame(c: &Chrome) -> Frame {
     let card = c.layout.card;
     let width = WIDTH.min(card.w - 2.0 * WINDOW_MARGIN).max(0.0);
     let left = centred_bar_left(card, width, c.layout.width);
-    let tallest = panel_height(c, Variant::Floating, list_height(c, START_ROWS));
+    let tallest = panel_height(
+        c,
+        Variant::Floating,
+        list_height(c, Variant::Floating, START_ROWS),
+    );
     let top = ((c.layout.height - tallest) / 2.0 - ABOVE_CENTRE)
         .round()
         .max(card.y + WINDOW_MARGIN);
     Frame { left, top, width }
 }
 
-pub fn list_height(c: &Chrome, rows: usize) -> f32 {
+pub fn list_height(c: &Chrome, variant: Variant, rows: usize) -> f32 {
     if rows == 0 {
         0.0
+    } else if variant == Variant::Dropdown {
+        rows as f32 * snap(c, ROW_PITCH) + snap(c, LIST_BELOW)
     } else {
         rows as f32 * snap(c, ROW_PITCH)
             + snap(c, DIVIDER)
@@ -139,16 +238,21 @@ pub fn divider(c: &Chrome) -> AnyElement {
         .into_any_element()
 }
 
-fn highlight(c: &Chrome) -> Hsla {
-    if c.p.dark {
-        return selected_fill(c);
+fn highlight_of(look: &Look) -> Hsla {
+    let selected = || hsla(look.theme.command_bar_selected());
+    if look.dark {
+        return selected();
     }
     crate::sidebar::group_list::folder_icon::arc_space_tint(
-        &c.look.theme.window_tint,
+        &look.theme.window_tint,
         HIGHLIGHT_SATURATION,
     )
     .map(hsla)
-    .unwrap_or_else(|| selected_fill(c))
+    .unwrap_or_else(selected)
+}
+
+fn highlight(c: &Chrome) -> Hsla {
+    highlight_of(c.look)
 }
 
 struct Inks {
@@ -210,9 +314,9 @@ fn arrow_box(ink: &Inks) -> AnyElement {
         .into_any_element()
 }
 
-fn title(s: &Suggestion, switches: bool, ink: &Inks) -> AnyElement {
+fn title(s: &Suggestion, plain: bool, ink: &Inks) -> AnyElement {
     let (title, accessory) = suggestion_labels(s);
-    let accessory = accessory.filter(|_| !switches);
+    let accessory = accessory.filter(|_| !plain);
     div()
         .ml(px(TITLE_GAP))
         .flex_shrink(1.)
@@ -266,6 +370,7 @@ pub fn row(
     selected: bool,
     trailing: Option<String>,
     live: bool,
+    plain: bool,
 ) -> AnyElement {
     let switches = matches!(
         s,
@@ -292,9 +397,13 @@ pub fn row(
         ((title, None), None) => title,
     };
     let group = SharedString::from(format!("suggestion-row-{index}"));
-    let hover_fill = c.p.command_hover;
+    let hover_fill = if c.p.dark {
+        c.p.command_hover
+    } else {
+        gpui::black().opacity(HOVER_INK)
+    };
     let pick = c.emit.clone();
-    let removable = live && removable_url(Some(s)).is_some();
+    let removable = live && !plain && removable_url(Some(s)).is_some();
     let icon_ink = if selected {
         highlight(c)
     } else {
@@ -323,7 +432,7 @@ pub fn row(
             })
         })
         .child(tile(c, s, selected, icon_ink))
-        .child(title(s, switches, &ink))
+        .child(title(s, switches || plain, &ink))
         .child(div().flex_1())
         .when_some(label, |this, label| this.child(hint(label, index, &ink)))
         .when(switches, |this| this.child(arrow_box(&ink)))
@@ -353,5 +462,54 @@ mod tests {
             32.0,
             "row icons sit in Arc's column"
         );
+    }
+
+    #[test]
+    fn the_sidebar_dropdown_is_arcs_720_by_310_point_card_over_the_field() {
+        let rows = DROP_FIELD_ROW + 5.0 * ROW_PITCH + LIST_BELOW;
+        assert_eq!(2.0 * HAIRLINE + rows, 310.0);
+        assert_eq!(
+            HAIRLINE + DROP_ICON_LEFT + ICON_SLOT / 2.0,
+            HAIRLINE + LIST_X + ROW_PAD_LEFT + TILE / 2.0,
+            "the page icon sits over the row icons"
+        );
+        assert_eq!(
+            HAIRLINE + DROP_ICON_LEFT + ICON_SLOT + DROP_FIELD_GAP,
+            HAIRLINE + LIST_X + ROW_PAD_LEFT + TILE + TITLE_GAP,
+            "the URL starts where the row titles start"
+        );
+        let field = UrlAnchor {
+            left: 13.5,
+            top: 51.0,
+            width: 211.0,
+        };
+        let frame = dropdown_frame(field, false, 1512.0);
+        assert_eq!((frame.left, frame.top, frame.width), (13.0, 49.0, 720.0));
+        let right = dropdown_frame(
+            UrlAnchor {
+                left: 1287.5,
+                ..field
+            },
+            true,
+            1512.0,
+        );
+        assert_eq!(
+            right.left + right.width,
+            1287.5 + 211.0 + DROP_LEFT_OF_FIELD
+        );
+        let narrow = dropdown_frame(field, false, 600.0);
+        assert_eq!(
+            (narrow.left, narrow.width),
+            (WINDOW_MARGIN, 600.0 - 2.0 * WINDOW_MARGIN)
+        );
+        let away = dropdown_frame(
+            UrlAnchor {
+                left: -240.0,
+                ..field
+            },
+            false,
+            1512.0,
+        );
+        assert_eq!(away.left, WINDOW_MARGIN);
     }
 }

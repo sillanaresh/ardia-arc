@@ -821,7 +821,29 @@ impl CommandPanel {
     }
 
     fn queries_index(&self) -> bool {
-        self.scope.is_some() || !self.typed.trim().is_empty()
+        (self.scope.is_some() || !self.typed.trim().is_empty()) && !self.page_start()
+    }
+
+    pub fn page_start(&self) -> bool {
+        self.variant == Variant::Dropdown
+            && view::arc::on()
+            && !self.edited
+            && self.scope.is_none()
+            && self.new_tab.is_none()
+            && !self.initial_text.is_empty()
+            && self.typed == self.initial_text
+    }
+
+    pub fn show_page_start(
+        &mut self,
+        state: &BrowserState,
+        window: &WindowId,
+        now: i64,
+        cx: &mut gpui::App,
+    ) {
+        if self.page_start() {
+            self.rebuild(state, window, true, now, cx);
+        }
     }
 
     fn rebuild(
@@ -849,6 +871,7 @@ impl CommandPanel {
         let result = match &indexed {
             Some(indexed) => self.suggest(state, window, prevent_inline, now, &indexed.index),
             None if self.idle() => open_tab_start(state, window),
+            None if self.page_start() => page_start_rows(state, window, now),
             None => SuggestionResult::default(),
         };
         let completion = if prevent_inline || self.scope.is_some() {
@@ -1934,6 +1957,66 @@ pub fn open_tab_start(state: &BrowserState, window: &WindowId) -> SuggestionResu
     }
 }
 
+pub const PAGE_START_ROWS: usize = 5;
+pub const PAGE_START_SCAN: usize = 64;
+
+pub fn page_start_rows(state: &BrowserState, window: &WindowId, now: i64) -> SuggestionResult {
+    let Some(shown) = state.window(window.as_str()) else {
+        return SuggestionResult::default();
+    };
+    let Some(page) = state
+        .active_tab(window.as_str())
+        .filter(|t| !t.url.is_empty())
+    else {
+        return SuggestionResult::default();
+    };
+    let page_row = Suggestion::Page {
+        url: page.url.clone(),
+        title: page
+            .custom_title
+            .clone()
+            .filter(|c| !c.is_empty())
+            .unwrap_or_else(|| page.title.clone()),
+        favicon: page.favicon.clone(),
+        tab_id: None,
+        bookmarked: false,
+        visited: true,
+    };
+    let mut hosts: Vec<String> = ardia_state::air_traffic::site_host(&page.url)
+        .into_iter()
+        .collect();
+    let sites = state
+        .suggestion_history(&shown.profile_id)
+        .filter(|_| !shown.profile_id.is_incognito())
+        .map(|history| history.top_sites(PAGE_START_SCAN, now))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|entry| entry.url.starts_with("https://") || entry.url.starts_with("http://"))
+        .filter(|entry| {
+            let Some(host) = ardia_state::air_traffic::site_host(&entry.url) else {
+                return false;
+            };
+            if hosts.contains(&host) {
+                return false;
+            }
+            hosts.push(host);
+            true
+        })
+        .take(PAGE_START_ROWS - 1)
+        .map(|entry| Suggestion::Page {
+            url: entry.url.clone(),
+            title: entry.title.clone(),
+            favicon: entry.favicon.clone(),
+            tab_id: None,
+            bookmarked: false,
+            visited: true,
+        });
+    SuggestionResult {
+        items: std::iter::once(page_row).chain(sites).collect(),
+        ..Default::default()
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StartRows {
     pub hide_pinned: bool,
@@ -2140,6 +2223,151 @@ mod tests {
             !start_urls(&s, &a).contains(&"https://one.com".to_owned()),
             "the shown tab is left out"
         );
+    }
+
+    fn visit(
+        s: &mut BrowserState,
+        ids: &ardia_state::IdGen,
+        window: &WindowId,
+        url: &str,
+        at: i64,
+    ) {
+        let profile = s.window(window.as_str()).unwrap().profile_id.clone();
+        s.apply(
+            ardia_state::actions::Action::RecordVisit {
+                profile,
+                url: url.into(),
+                title: url.into(),
+                favicon: None,
+            },
+            at,
+            ids,
+        )
+        .unwrap();
+    }
+
+    fn page_start_urls(s: &BrowserState, window: &WindowId) -> Vec<String> {
+        page_start_rows(s, window, 90_000)
+            .items
+            .iter()
+            .filter_map(|i| match i {
+                Suggestion::Page {
+                    url, tab_id: None, ..
+                } => Some(url.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn page_start_rows_lead_with_the_page_then_one_row_per_most_visited_site() {
+        let (mut s, ids, a, _) = start_world();
+        let page = s.active_tab(a.as_str()).unwrap().url.clone();
+        let mut at = 20_000;
+        for (url, times) in [
+            ("https://x.com/", 4),
+            ("https://x.com/home", 3),
+            ("https://one.com/deep", 5),
+            ("https://www.youtube.com/", 2),
+            ("https://a.example/", 1),
+            ("https://b.example/", 1),
+            ("https://c.example/", 1),
+        ] {
+            for _ in 0..times {
+                at += 1_000;
+                visit(&mut s, &ids, &a, url, at);
+            }
+        }
+        let urls = page_start_urls(&s, &a);
+        assert_eq!(urls.len(), PAGE_START_ROWS);
+        assert_eq!(urls[0], page, "the current page leads");
+        assert_eq!(urls[1], "https://x.com/");
+        assert_eq!(urls[2], "https://www.youtube.com/");
+        let hosts: Vec<_> = urls
+            .iter()
+            .filter_map(|u| ardia_state::air_traffic::site_host(u))
+            .collect();
+        let mut distinct = hosts.clone();
+        distinct.dedup();
+        distinct.sort();
+        distinct.dedup();
+        assert_eq!(distinct.len(), hosts.len(), "one row per site: {urls:?}");
+        s.apply(
+            ardia_state::actions::Action::UpdateSettings {
+                patch: ardia_state::settings::SettingsPatch::new().set("commandBarHistory", false),
+                from_sync: false,
+            },
+            at + 1_000,
+            &ids,
+        )
+        .unwrap();
+        assert_eq!(page_start_urls(&s, &a), vec![page]);
+    }
+
+    #[gpui::test]
+    fn an_arc_dropdown_shows_the_page_rows_until_the_url_is_edited(cx: &mut gpui::TestAppContext) {
+        use ardia_theme::theme_look::{ThemeLook, ThreadLook, set_thread_look};
+        let (mut state, ids, win, _) = start_world();
+        visit(&mut state, &ids, &win, "https://x.com/", 15_000);
+        let page = state.active_tab(win.as_str()).unwrap().url.clone();
+        let open = |panel: &mut CommandPanel,
+                    variant: Variant,
+                    window: &mut Window,
+                    cx: &mut gpui::App| {
+            panel.prepare_variant(
+                &state,
+                variant,
+                PanelRequest {
+                    text: &page,
+                    new_tab: None,
+                    placement: CommandBarPlacementState::Field,
+                    style: InputStyle::default(),
+                },
+                window,
+                cx,
+            );
+            panel.show_page_start(&state, &win, 20_000, cx);
+        };
+        let window = cx.add_empty_window();
+        set_thread_look(ThreadLook::Clear);
+        let mut panel = window.update(|_, cx| CommandPanel::new(cx));
+        window.update(|window, cx| open(&mut panel, Variant::Dropdown, window, cx));
+        assert!(
+            !panel.page_start() && !panel.list_shown(),
+            "only Arc's look lists the page"
+        );
+        set_thread_look(ThreadLook::from_override(Some(ThemeLook {
+            shown: vec![view::arc::PART.to_owned()],
+            ..ThemeLook::default()
+        })));
+        window.update(|window, cx| open(&mut panel, Variant::Floating, window, cx));
+        assert!(!panel.page_start(), "the centred bar keeps its own rows");
+        window.update(|window, cx| open(&mut panel, Variant::Dropdown, window, cx));
+        assert!(panel.page_start());
+        assert_eq!(
+            panel.chosen().and_then(Suggestion::url),
+            Some(page.as_str())
+        );
+        assert!(
+            panel
+                .result
+                .items
+                .iter()
+                .any(|s| s.url() == Some("https://x.com/")),
+            "a visited site follows the page"
+        );
+        window.update(|_, cx| {
+            assert!(
+                panel.copies_page_url(Some(page.as_str()), cx),
+                "the URL stays selected"
+            );
+            panel
+                .input
+                .update(cx, |input, cx| input.set_text("x".to_owned(), false, cx));
+            panel.refresh(&state, &win, false, 20_000, cx);
+        });
+        assert!(!panel.page_start(), "typing hands the rows to suggestions");
+        set_thread_look(ThreadLook::Inherit);
     }
 
     #[test]

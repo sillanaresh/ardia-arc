@@ -142,6 +142,7 @@ fn native_glass(c: &Footer, group: SharedString, radius: f32, states: GlassState
 pub fn field_font(variant: Variant) -> f32 {
     match variant {
         Variant::Floating if arc::on() => arc::FIELD_FONT,
+        Variant::Dropdown if arc::on() => arc::DROP_FIELD_FONT,
         Variant::Hero => font_hero(),
         Variant::Floating | Variant::Dropdown => font_title(),
         Variant::Panel => font_panel(),
@@ -165,6 +166,8 @@ pub fn field_style(look: &Look, variant: Variant) -> InputStyle {
     };
     if arc::centred(variant) {
         arc::field_style(look, style)
+    } else if arc::dropdown(variant) {
+        arc::dropdown_field_style(look, style)
     } else {
         style
     }
@@ -173,6 +176,7 @@ pub fn field_style(look: &Look, variant: Variant) -> InputStyle {
 pub fn field_row_height(variant: Variant, compact: bool) -> f32 {
     match variant {
         Variant::Floating if arc::on() => arc::FIELD_ROW,
+        Variant::Dropdown if arc::on() => arc::DROP_FIELD_ROW,
         Variant::Hero => HERO_ROW,
         Variant::Dropdown => DROPDOWN_ROW,
         Variant::Floating => PANEL_ROW,
@@ -260,7 +264,9 @@ pub fn panel_frame(c: &Chrome, variant: Variant, has_results: bool) -> Frame {
         Variant::Floating if arc::on() => arc::frame(c),
         Variant::Floating => centred_frame(c.layout.card, width),
         Variant::Dropdown => match dropdown_anchor(c) {
+            Some(anchor) if arc::on() => arc::dropdown_frame(anchor, c.layout.trailing, width),
             Some(anchor) => dropdown_frame(anchor, c.layout.trailing, width),
+            None if arc::on() => arc::frame(c),
             None => centred_frame(c.layout.card, width),
         },
         Variant::Panel => {
@@ -677,7 +683,7 @@ pub fn list_below(variant: Variant) -> f32 {
 
 pub fn list_height(c: &Chrome, variant: Variant, rows: usize) -> f32 {
     if arc::shown(variant) {
-        arc::list_height(c, rows)
+        arc::list_height(c, variant, rows)
     } else if rows == 0 {
         0.0
     } else {
@@ -716,17 +722,19 @@ fn suggestion_list(c: &Chrome, panel: &CommandPanel, variant: Variant) -> Option
         panel.scroll.scroll_to_item(selected);
     }
     let arc = arc::shown(variant);
+    let divided = arc && !dropdown;
+    let plain = panel.page_start();
     let pitch = if arc { arc::ROW_PITCH } else { ROW_PITCH };
     let slot = |row: AnyElement| div().flex_none().h(px(pitch)).child(row);
     let row =
         |index: usize, s: &Suggestion, selected: bool, trailing: Option<String>, live: bool| {
             if arc {
-                arc::row(c, index, s, selected, trailing, live)
+                arc::row(c, index, s, selected, trailing, live, plain)
             } else {
                 suggestion_row(c, index, s, selected, trailing, live)
             }
         };
-    let height = if arc {
+    let height = if divided {
         (height - snap(c, arc::DIVIDER)).max(0.0)
     } else {
         height
@@ -749,7 +757,7 @@ fn suggestion_list(c: &Chrome, panel: &CommandPanel, variant: Variant) -> Option
         } else {
             LIST_X
         }))
-        .when(arc, |this| this.pt(px(arc::LIST_TOP)))
+        .when(divided, |this| this.pt(px(arc::LIST_TOP)))
         .pb(px(list_below(variant)))
         .children(panel.result.items.iter().enumerate().map(|(index, s)| {
             let row = row(
@@ -769,7 +777,7 @@ fn suggestion_list(c: &Chrome, panel: &CommandPanel, variant: Variant) -> Option
                 slot(row(shown + at, s, false, None, false)).opacity(look.out_alpha)
             }))
         });
-    if arc {
+    if divided {
         return Some(
             div()
                 .flex()
@@ -1039,6 +1047,11 @@ fn body(c: &Chrome, variant: Variant, panel: Option<&CommandPanel>, width: f32) 
     let scope = panel.and_then(|p| p.scope.as_ref());
     let (left, right, gap) = match variant {
         Variant::Floating if arc::on() => (arc::ICON_LEFT, FIELD_RIGHT, arc::FIELD_GAP),
+        Variant::Dropdown if arc::on() => (
+            arc::DROP_ICON_LEFT,
+            arc::DROP_FIELD_RIGHT,
+            arc::DROP_FIELD_GAP,
+        ),
         Variant::Dropdown => (DROPDOWN_LEFT, DROPDOWN_RIGHT, DROPDOWN_GAP),
         Variant::Hero => (HERO_ICON_LEFT, FIELD_RIGHT, HERO_GAP),
         _ => (PANEL_ICON_LEFT, FIELD_RIGHT, PANEL_GAP),
@@ -1058,7 +1071,13 @@ fn body(c: &Chrome, variant: Variant, panel: Option<&CommandPanel>, width: f32) 
             dropdown
                 && c.window.kind != WindowKind::LittleArdia
                 && c.active.is_some_and(|t| !t.url.is_empty()),
-            |this| this.child(site_controls_button(c)),
+            |this| {
+                this.child(if arc::on() {
+                    arc::info_button(c)
+                } else {
+                    site_controls_button(c)
+                })
+            },
         );
     let hovered = c.emit.clone();
     let rows = div()

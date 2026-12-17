@@ -628,11 +628,27 @@ pub(super) fn shoot_the_arc_peek() {
         window: shot.window.clone(),
     });
     shot.settle();
+    let profile = shot.host.store().snapshot().profile_order[0].clone();
+    for (url, title, visits) in [
+        ("https://x.com/", "Twitter", 4),
+        ("https://workspace.google.com/", "WorkSpace", 3),
+        ("https://www.youtube.com/", "YouTube", 2),
+        ("https://github.com/", "GitHub", 1),
+    ] {
+        for _ in 0..visits {
+            shot.act(Action::RecordVisit {
+                profile: profile.clone(),
+                url: url.into(),
+                title: title.into(),
+                favicon: None,
+            });
+        }
+    }
     shot.act(Action::SetCommandBar {
         window: shot.window.clone(),
         state: ardia_state::windows::CommandBarState {
             open: true,
-            initial_text: "google.com".into(),
+            initial_text: "https://www.google.com/".into(),
             ..closed
         },
     });
