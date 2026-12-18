@@ -103,6 +103,25 @@ pub const BAR_KEYWORDS: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "highlightSelection",
+        &[
+            "highlight",
+            "highlight text",
+            "highlight selection",
+            "mark text",
+            "remove highlight",
+        ],
+    ),
+    (
+        "copyHighlights",
+        &[
+            "copy highlights",
+            "export highlights",
+            "my highlights",
+            "highlights as markdown",
+        ],
+    ),
+    (
         "goToPlayingTab",
         &[
             "playing tab",

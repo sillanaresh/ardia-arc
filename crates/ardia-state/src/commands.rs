@@ -19,6 +19,8 @@ string_enum!(Command {
     CopyUrl = "copyUrl",
     CopyUrlAsMarkdown = "copyUrlAsMarkdown",
     CopyPageAsMarkdown = "copyPageAsMarkdown",
+    HighlightSelection = "highlightSelection",
+    CopyHighlights = "copyHighlights",
     CopyOpenTabLinks = "copyOpenTabLinks",
     CopyOpenTabLinksAsMarkdown = "copyOpenTabLinksAsMarkdown",
     FindInPage = "findInPage",
@@ -457,6 +459,13 @@ pub const COMMANDS: &[CommandSpec] = &[
     spec(Command::CopyPageAsMarkdown, "Copy Page as Markdown")
         .symbol("doc.plaintext")
         .page(),
+    spec(Command::HighlightSelection, "Highlight Selection")
+        .symbol("highlighter")
+        .keys(&["⌃⌘H"])
+        .page(),
+    spec(Command::CopyHighlights, "Copy Highlights")
+        .symbol("highlighter")
+        .page(),
     spec(Command::CopyOpenTabLinks, "Copy Links of Open Tabs").symbol("link"),
     spec(
         Command::CopyOpenTabLinksAsMarkdown,
@@ -879,7 +888,7 @@ impl Command {
         ) || matches!(
             self,
             ToggleMute | CopyUrl | CopyUrlAsMarkdown | CopyPageAsMarkdown | Cast | Share
-        ) || matches!(self, Print)
+        ) || matches!(self, HighlightSelection | CopyHighlights | Print)
             || matches!(
                 self,
                 SavePage | InstallPageAsApp | OpenInApp | PrintWithSystemDialog

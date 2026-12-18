@@ -685,6 +685,21 @@ pub trait UiHost: Send + Sync + 'static {
         reply
     }
 
+    fn highlight_selection(
+        &self,
+        tab_id: TabId,
+    ) -> futures::channel::oneshot::Receiver<HighlightOutcome> {
+        let _ = tab_id;
+        let (answer, reply) = futures::channel::oneshot::channel();
+        let _ = answer.send(HighlightOutcome::Failed);
+        reply
+    }
+
+    fn page_highlights(&self, tab_id: TabId) -> Option<String> {
+        let _ = tab_id;
+        None
+    }
+
     fn ntp_extras(&self) -> ardia_state::ntp_extras::NtpExtras {
         ardia_state::ntp_extras::NtpExtras::default()
     }
@@ -1698,6 +1713,16 @@ pub struct OfficialPlugin {
 pub enum DevToolsPanel {
     Console,
     Inspect,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HighlightOutcome {
+    Added,
+    Removed,
+    NoSelection,
+    TooLong,
+    Private,
+    Failed,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

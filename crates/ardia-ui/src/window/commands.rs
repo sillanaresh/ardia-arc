@@ -10,7 +10,7 @@ use gpui::{Context, Window};
 use std::sync::Arc;
 
 use crate::content::nav_buttons::back_msgs;
-use crate::host::{DevToolsPanel, HostCommand, PageCommand, UtilityWindowKind};
+use crate::host::{DevToolsPanel, HighlightOutcome, HostCommand, PageCommand, UtilityWindowKind};
 use crate::msg::{FindMsg, Msg, RenameTarget};
 use crate::pages::{OpenPlan, PageKind, plan_open};
 use crate::popovers::menu_items::link_text;
@@ -269,6 +269,59 @@ impl BrowserWindowView {
             });
         })
         .detach();
+    }
+
+    fn highlight_selection(
+        &mut self,
+        page: Option<Arc<Tab>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(tab) = page.filter(|t| !t.url.is_empty()) else {
+            return;
+        };
+        let reply = self.host.highlight_selection(tab.id.clone());
+        cx.spawn_in(window, async move |view, cx| {
+            let outcome = reply.await.unwrap_or(HighlightOutcome::Failed);
+            let Some(message) = highlight_message(outcome) else {
+                return;
+            };
+            let _ = view.update_in(cx, |view, window, cx| {
+                let toast = crate::popovers::toast::toast(
+                    crate::i18n::t(message).to_owned(),
+                    ardia_state::windows::ToastKind::Info,
+                    None,
+                    motion_clock::now_ms(),
+                );
+                view.push_toast(toast, window, cx);
+            });
+        })
+        .detach();
+    }
+
+    fn copy_highlights(
+        &mut self,
+        page: Option<Arc<Tab>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(tab) = page.filter(|t| !t.url.is_empty()) else {
+            return;
+        };
+        let now = motion_clock::now_ms();
+        let toast = match self.host.page_highlights(tab.id.clone()) {
+            Some(text) => {
+                cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+                crate::popovers::toast::copied(crate::i18n::t(COPIED_HIGHLIGHTS).to_owned(), now)
+            }
+            None => crate::popovers::toast::toast(
+                crate::i18n::t(NO_HIGHLIGHTS).to_owned(),
+                ardia_state::windows::ToastKind::Info,
+                None,
+                now,
+            ),
+        };
+        self.push_toast(toast, window, cx);
     }
 
     fn copy_url(
@@ -1054,6 +1107,8 @@ impl BrowserWindowView {
             Command::CopyUrl => self.copy_url(false, active, window, cx),
             Command::CopyUrlAsMarkdown => self.copy_url(true, active, window, cx),
             Command::CopyPageAsMarkdown => self.copy_page_markdown(active, window, cx),
+            Command::HighlightSelection => self.highlight_selection(active, window, cx),
+            Command::CopyHighlights => self.copy_highlights(active, window, cx),
             Command::CopyOpenTabLinks => self.copy_open_tab_links(false, window, cx),
             Command::CopyOpenTabLinksAsMarkdown => self.copy_open_tab_links(true, window, cx),
             Command::FindInPage | Command::FindAndReplace if arg.is_some() => {
@@ -1876,6 +1931,19 @@ pub const TORN_OFF_GRAB: (f64, f64) = (90.0, 70.0);
 pub const NO_PLAYING_TAB: &str = "No Other Tab Is Playing Sound";
 pub const COPIED_PAGE_MARKDOWN: &str = "Copied Page as Markdown";
 pub const NO_PAGE_MARKDOWN: &str = "Couldn't Copy This Page";
+pub const COPIED_HIGHLIGHTS: &str = "Copied Highlights";
+pub const NO_HIGHLIGHTS: &str = "No Highlights on This Page";
+
+pub fn highlight_message(outcome: HighlightOutcome) -> Option<&'static str> {
+    match outcome {
+        HighlightOutcome::Added => None,
+        HighlightOutcome::Removed => Some("Removed Highlight"),
+        HighlightOutcome::NoSelection => Some("Select Text to Highlight"),
+        HighlightOutcome::TooLong => Some("Select Less Text to Highlight"),
+        HighlightOutcome::Private => Some("Highlights Aren't Saved in Private Windows"),
+        HighlightOutcome::Failed => Some("Couldn't Highlight on This Page"),
+    }
+}
 
 pub fn torn_off_frame(
     from: ardia_state::model::Frame,

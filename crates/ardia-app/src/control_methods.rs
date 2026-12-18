@@ -61,6 +61,8 @@ const AUTOMATION: &[(&str, Decision)] = &[
     ("closeStaleTabs", Decision::Run),
     ("goToPlayingTab", Decision::Run),
     ("copyPageAsMarkdown", Decision::Run),
+    ("highlightSelection", Decision::Run),
+    ("copyHighlights", Decision::Run),
     ("print", Decision::NeedsPerson),
     ("copyUrl", Decision::Run),
     ("copyUrlAsMarkdown", Decision::Run),

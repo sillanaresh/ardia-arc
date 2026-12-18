@@ -42,6 +42,8 @@ pub fn home(command: Command) -> CommandHome {
         | CopyUrl
         | CopyUrlAsMarkdown
         | CopyPageAsMarkdown
+        | HighlightSelection
+        | CopyHighlights
         | CopyOpenTabLinks
         | CopyOpenTabLinksAsMarkdown
         | FindInPage

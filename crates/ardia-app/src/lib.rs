@@ -71,6 +71,7 @@ pub mod held_keys;
 pub mod hidden_frames;
 pub mod hidden_pages;
 pub mod hidden_windows;
+pub mod highlights;
 pub mod history_sync;
 pub mod hosted_desktop;
 #[cfg(target_os = "macos")]

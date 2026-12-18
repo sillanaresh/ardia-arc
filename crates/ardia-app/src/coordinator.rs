@@ -419,6 +419,7 @@ impl Bridge {
 
 #[derive(Default)]
 pub struct Bridge {
+    pub highlights: Arc<crate::highlights::Shelf>,
     pub linux_page_holds: crate::linux_page_keys::PageHolds,
     pub path_pickers: crate::path_picker::PathPickers,
     pub windows: BiMap<WindowId, EngineWindowId>,
@@ -5511,6 +5512,17 @@ impl UiHost for AppCoordinator {
         self.page_markdown_of(&tab_id)
     }
 
+    fn highlight_selection(
+        &self,
+        tab_id: TabId,
+    ) -> futures::channel::oneshot::Receiver<ardia_ui::HighlightOutcome> {
+        self.highlight_selection_of(&tab_id)
+    }
+
+    fn page_highlights(&self, tab_id: TabId) -> Option<String> {
+        self.page_highlights_of(&tab_id)
+    }
+
     fn ntp_extras(&self) -> ardia_state::ntp_extras::NtpExtras {
         self.config
             .data_dir
@@ -5779,7 +5791,9 @@ impl UiHost for AppCoordinator {
     }
 
     fn hook_omnibox_providers(&self) -> Vec<ardia_state::omnibox::providers::PluginProvider> {
-        self.hook_providers()
+        let mut providers = self.hook_providers();
+        providers.extend(self.highlight_provider());
+        providers
     }
 
     fn query_hook_omnibox_provider(
@@ -5788,6 +5802,9 @@ impl UiHost for AppCoordinator {
         text: &str,
     ) -> futures::channel::oneshot::Receiver<Vec<ardia_state::omnibox::providers::ProviderRow>>
     {
+        if id == crate::highlights::PROVIDER_ID {
+            return self.highlight_rows(text);
+        }
         self.query_hook_provider(id, text)
     }
 

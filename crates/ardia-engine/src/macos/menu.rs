@@ -490,6 +490,9 @@ pub fn dia_menu_bar(context: &MenuContext) -> MenuBar {
                         .item(),
                 ],
             ),
+            command("Highlight Selection", "highlightSelection")
+                .key("h", CTRL | CMD)
+                .item(),
             command("Capture…", "capture").key("2", SHIFT | CMD).item(),
             command("Capture Visible Page", "captureVisiblePage")
                 .key("1", SHIFT | CMD)
