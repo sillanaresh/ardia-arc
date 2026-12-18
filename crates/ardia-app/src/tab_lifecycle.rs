@@ -393,7 +393,13 @@ fn battery_saver_reply_counter<E>(on: bool, reply: &Result<Value, E>) -> Option<
     }
 }
 
-pub fn memory_saver_request(settings: &Settings) -> Value {
+pub fn memory_saver_request(settings: &Settings, watched: &[String]) -> Value {
+    let mut sites = settings.keep_active_sites.clone();
+    for host in watched {
+        if !sites.contains(host) {
+            sites.push(host.clone());
+        }
+    }
     json!({
         "state": if settings.memory_saver { "on" } else { "off" },
         "aggressiveness": match settings.memory_saver_mode {
@@ -401,7 +407,7 @@ pub fn memory_saver_request(settings: &Settings) -> Value {
             MemorySaverMode::Balanced => "balanced",
             MemorySaverMode::Maximum => "maximum",
         },
-        "sites": settings.keep_active_sites,
+        "sites": sites,
     })
 }
 
@@ -1291,7 +1297,10 @@ impl AppCoordinator {
             return;
         };
         let state = self.store().snapshot();
-        let request = memory_saver_request(&state.settings);
+        let request = memory_saver_request(
+            &state.settings,
+            &ardia_state::page_watch::watched_hosts(&state),
+        );
         {
             let mut bridge = self.bridge.lock();
             if bridge.lifecycle.memory_saver_sent.as_ref() == Some(&request) {

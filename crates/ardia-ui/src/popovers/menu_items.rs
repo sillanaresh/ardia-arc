@@ -1283,6 +1283,7 @@ pub fn tab_menu_full(
     last.extend(crate::popovers::auto_reload_menu::auto_reload_entry(
         state, tab,
     ));
+    last.extend(crate::popovers::watch_menu::watch_entry(state, tab));
     if top_app_unloads(state, tab) {
         let close_tab_unloads = f.active;
         last.push(

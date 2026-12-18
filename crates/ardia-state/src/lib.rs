@@ -37,6 +37,7 @@ pub mod new_tab_extensions;
 pub mod new_tab_home;
 pub mod ntp_extras;
 pub use ardia_omnibox as omnibox;
+pub mod page_watch;
 pub mod persistence;
 pub mod pin_handoff;
 pub mod pin_share;

@@ -18,3 +18,4 @@ pub mod tab_menu_extras;
 pub mod toast;
 pub mod toast_keys;
 pub mod toast_motion;
+pub mod watch_menu;

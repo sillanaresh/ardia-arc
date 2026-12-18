@@ -44,6 +44,7 @@ fn the_tab_menu_matches_the_old_sections(cx: &mut TestAppContext) {
             "Customize",
             "Snooze",
             "Auto Reload",
+            "Watch for Changes",
             "Sleep Other Tabs",
             "-",
             "Close Tab",

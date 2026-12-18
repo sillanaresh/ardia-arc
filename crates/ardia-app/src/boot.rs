@@ -681,6 +681,7 @@ pub fn hosted_coordinator(
             kept.push(Box::new(crate::auto_clean_up::start(&store)));
             kept.push(Box::new(crate::snooze_waker::start(&store)));
             kept.push(Box::new(crate::auto_reloader::start(&coordinator)));
+            kept.push(Box::new(crate::page_watcher::start(&coordinator)));
             owner_writes.run(&coordinator);
             coordinator.start_plugins(&config.data_dir, config.scratch);
             coordinator.start_user_scripts(&config.data_dir);
@@ -746,6 +747,7 @@ fn run_standalone(
     let _clean_up = crate::auto_clean_up::start(coordinator.store());
     let _snooze_waker = crate::snooze_waker::start(coordinator.store());
     let _auto_reloader = crate::auto_reloader::start(&coordinator);
+    let _page_watcher = crate::page_watcher::start(&coordinator);
     ardia_telemetry::counts::add("launch_command_line_links", config.open_urls.len() as u64);
     coordinator.queue_urls(config.open_urls.clone());
     coordinator.start_plugins(&config.data_dir, config.scratch);

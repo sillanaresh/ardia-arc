@@ -1372,6 +1372,7 @@ pub fn caption_line(
 ) -> Option<String> {
     let parts: Vec<String> = ardia_state::auto_reload::line(state, &tab.id)
         .into_iter()
+        .chain(ardia_state::page_watch::line(state, &tab.id))
         .chain(viewed_line(tab, active, now))
         .collect();
     (!parts.is_empty()).then(|| parts.join(" · "))

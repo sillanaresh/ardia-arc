@@ -74,6 +74,7 @@
   "blockAutoplayEverywhere": false,
   "frontTabSoundOnly": false,
   "autoReloadTabs": {},
+  "watchedTabs": {},
   "snoozedTabs": [],
   "blockNotificationRequests": false,
   "videoUpscaling": true,

@@ -405,7 +405,7 @@ impl AppCoordinator {
         }));
     }
 
-    fn person_sees_tab(&self, tab: &TabId) -> bool {
+    pub(crate) fn person_sees_tab(&self, tab: &TabId) -> bool {
         let Some(window) = self
             .store()
             .snapshot()
