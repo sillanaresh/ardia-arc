@@ -197,7 +197,7 @@ pub fn arc_notes(
     let mut notes = Vec::new();
     if let Some(r) = routed.filter(|r| r.skipped > 0) {
         notes.push(format!(
-            "{} from Arc stayed behind: {} have an exact match in Ardia.",
+            "{} from Arc stayed behind: {} have an exact match in Lucius.",
             plural(r.skipped, "Air Traffic Control rule"),
             if r.skipped == 1 {
                 "its space or condition doesn't"
@@ -228,13 +228,13 @@ pub fn arc_notes(
         }
         if a.dropped > 0 {
             notes.push(format!(
-                "{} {} read: Ardia reads Arc's newest 1,500.",
+                "{} {} read: Lucius reads Arc's newest 1,500.",
                 plural(a.dropped, "older archived tab"),
                 if a.dropped == 1 { "wasn't" } else { "weren't" }
             ));
         }
         if a.clean_up == SettingOutcome::Kept {
-            notes.push("Arc's archive timing wasn't imported, because you've already set when Ardia cleans up tabs.".into());
+            notes.push("Arc's archive timing wasn't imported, because you've already set when Lucius cleans up tabs.".into());
         }
     }
     notes

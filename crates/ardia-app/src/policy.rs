@@ -822,7 +822,7 @@ mod safe_mode_key_tests {
         assert!(page_key_reaches_ardia(false, false));
         assert!(
             !safe_mode_page_keys(&chord, true),
-            "Little Ardia has no plugin chrome to recover"
+            "Little Lucius has no plugin chrome to recover"
         );
         assert!(page_full_screen_chords().contains(&mac_safe_mode_chord()));
     }

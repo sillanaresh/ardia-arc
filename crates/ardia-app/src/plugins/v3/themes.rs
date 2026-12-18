@@ -153,7 +153,7 @@ impl Builder {
                 self.role(&at, key, value);
             } else {
                 self.problems.push(format!(
-                    "{at} isn't a theme token (accent, surface, ink, border, radius or an Ardia role name)"
+                    "{at} isn't a theme token (accent, surface, ink, border, radius or a Lucius role name)"
                 ));
             }
         }

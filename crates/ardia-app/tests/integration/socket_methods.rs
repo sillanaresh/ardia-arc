@@ -368,7 +368,7 @@ fn windows_methods_answer_like_the_old_socket() {
     assert_eq!(
         error(&replies[11]).0,
         "no_window",
-        "a main window isn't Little Ardia"
+        "a main window isn't Little Lucius"
     );
     assert_eq!(
         error(&replies[12]),
@@ -1649,7 +1649,7 @@ fn prompt_methods_list_nothing_and_refuse_unknown_prompts() {
         )
     );
     let closed =
-        "The prompt closed or changed before Ardia could answer it; list the prompts again.";
+        "The prompt closed or changed before Lucius could answer it; list the prompts again.";
     assert_eq!(error(&replies[5]), ("no_window".into(), closed.into()));
     assert_eq!(error(&replies[6]), ("no_window".into(), closed.into()));
     assert_eq!(
@@ -2515,7 +2515,7 @@ fn a_tab_that_cannot_be_adopted_leaves_no_empty_hidden_window() {
         error(&reply),
         (
             "refused".into(),
-            "Ardia couldn't take that tab off-screen.".into()
+            "Lucius couldn't take that tab off-screen.".into()
         ),
         "{reply}"
     );
@@ -2558,7 +2558,7 @@ fn a_refused_request_never_closes_the_hidden_window_another_request_is_moving_in
         error(&turned_down),
         (
             "refused".into(),
-            "Ardia couldn't take that tab off-screen.".into()
+            "Lucius couldn't take that tab off-screen.".into()
         ),
         "{turned_down}"
     );
@@ -4034,7 +4034,7 @@ fn a_little_ardia_tab_is_refused_without_moving_the_person() {
         })
         .unwrap()
         .window
-        .expect("a Little Ardia window");
+        .expect("a Little Lucius window");
     pump(&r.app);
     let tab = r
         .app
@@ -4049,7 +4049,7 @@ fn a_little_ardia_tab_is_refused_without_moving_the_person() {
         .talk(move |client| client.call("tabs.handoff", json!({ "tab": id, "reason": "Sign in" })));
     let (code, message) = error(&reply);
     assert_eq!(code, "refused", "{reply}");
-    assert!(message.contains("Little Ardia"), "{message}");
+    assert!(message.contains("Little Lucius"), "{message}");
     assert!(!r.app.handoff_held(&tab));
     let state = r.app.store().snapshot();
     assert_eq!(state.focus_order, before, "focus stays put");
@@ -4150,7 +4150,7 @@ fn a_handoff_outlives_a_page_ardia_rebuilds_and_ends_with_a_page_that_closes_its
     pump(&r.app);
     assert!(
         r.app.store().snapshot().tab(tab.as_str()).is_some(),
-        "Ardia keeps the tab and rebuilds its page"
+        "Lucius keeps the tab and rebuilds its page"
     );
     assert!(
         r.app.handoff_held(&tab),

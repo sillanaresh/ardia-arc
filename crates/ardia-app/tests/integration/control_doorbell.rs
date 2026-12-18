@@ -718,7 +718,7 @@ fn an_engine_that_ignores_grant_is_refused_for_a_program() {
     assert_eq!(reply["error"]["code"], "failed");
     assert_eq!(
         reply["error"]["message"],
-        "Ardia couldn't read the DevTools token."
+        "Lucius couldn't read the DevTools token."
     );
 }
 
@@ -764,7 +764,7 @@ fn an_approved_program_never_falls_back_to_the_servers_token() {
     assert_eq!(reply["error"]["code"], "failed");
     assert_eq!(
         reply["error"]["message"],
-        "Ardia couldn't read the DevTools token."
+        "Lucius couldn't read the DevTools token."
     );
     assert!(
         !rig.engine.calls()[before..].iter().any(|call| matches!(

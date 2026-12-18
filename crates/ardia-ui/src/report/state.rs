@@ -281,7 +281,7 @@ pub struct SentReport {
     pub watch_turns_off: bool,
 }
 
-pub const RECORD_FAILED: &str = "Ardia couldn't record this window.";
+pub const RECORD_FAILED: &str = "Lucius couldn't record this window.";
 pub const RECORDING_SAVE_FAILED: &str = "The recording couldn't be saved.";
 
 #[derive(Clone, Debug, PartialEq)]

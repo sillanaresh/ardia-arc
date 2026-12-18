@@ -416,7 +416,7 @@ fn a_missing_local_file_or_pin_is_reported() {
     assert_eq!(failure.code, FetchCode::Unsupported);
     assert_eq!(
         failure.code.reason(),
-        "Not available in this version of Ardia."
+        "Not available in this version of Lucius."
     );
     assert_eq!(failure.cause_count(), Some("official_fetch_cause_other"));
 }
@@ -704,7 +704,7 @@ fn an_archive_that_cant_be_read_stays_unreadable_and_a_missing_one_is_gone() {
         assert_eq!(
             archive_present(&shut.join("kit.tar.gz")),
             Err(CopyProblem::Unreadable),
-            "an archive Ardia can't look at yet stays eligible for a retry"
+            "an archive Lucius can't look at yet stays eligible for a retry"
         );
     }
     std::fs::set_permissions(&shut, std::fs::Permissions::from_mode(0o700)).unwrap();

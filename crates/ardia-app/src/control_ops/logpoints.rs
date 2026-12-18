@@ -509,7 +509,7 @@ fn logpoint(c: &AppCoordinator, connection: u64, params: Value, done: Done) {
     let (Some(engine), Some(target)) = (c.engine(), super::tab_engine::engine_tab(c, &tab)) else {
         return done(Err(ControlError::new(
             "failed",
-            "This Ardia can't open a DevTools inspection session on a tab yet.",
+            "This Lucius can't open a DevTools inspection session on a tab yet.",
         )));
     };
     let serving = Serving::new(c, connection, "devtools.logpoint");

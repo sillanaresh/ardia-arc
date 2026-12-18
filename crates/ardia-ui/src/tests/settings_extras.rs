@@ -229,7 +229,7 @@ fn updates_rows_follow_the_old_unconfigured_build(cx: &mut TestAppContext) {
     let title = handle
         .read_with(cx, |view, _| crate::settings::updates::version_title(view))
         .expect("open");
-    assert_eq!(title.as_ref(), "Ardia 0.3.0 Nightly 2");
+    assert_eq!(title.as_ref(), "Lucius 0.3.0 Nightly 2");
     let detail = handle
         .read_with(cx, |view, _| {
             crate::settings::updates::header_detail(view, "Updates")
@@ -344,7 +344,7 @@ fn the_status_line_names_the_update_the_button_installs(cx: &mut TestAppContext)
     assert!(shown(
         cx,
         window,
-        "updates-status:Ardia 0.3.0 Nightly 3 is ready. Restart to finish updating."
+        "updates-status:Lucius 0.3.0 Nightly 3 is ready. Restart to finish updating."
     ));
     host.set_pending_update(None);
     assert!(shown(cx, window, "updates-check-now:check"));
@@ -360,7 +360,7 @@ fn the_status_line_names_the_update_the_button_installs(cx: &mut TestAppContext)
     assert!(shown(
         cx,
         window,
-        "updates-status:Ardia 0.3.0 Nightly 3 is available."
+        "updates-status:Lucius 0.3.0 Nightly 3 is available."
     ));
 }
 
@@ -509,7 +509,7 @@ fn the_plugins_pane_lists_official_plugins_apart_from_yours(cx: &mut TestAppCont
         Some(vec![OfficialPlugin {
             name: "cli".into(),
             title: "Command Line".into(),
-            blurb: "Drive Ardia from your terminal or an agent.".into(),
+            blurb: "Drive Lucius from your terminal or an agent.".into(),
             icon: "terminal.fill".into(),
             state: OfficialPluginState::Installed,
             version: Some("0.6.0".into()),
@@ -579,7 +579,7 @@ fn installed_cli(example: Option<&str>) -> OfficialPlugin {
     OfficialPlugin {
         name: "cli".into(),
         title: "Command Line".into(),
-        blurb: "Drive Ardia from your terminal or an agent.".into(),
+        blurb: "Drive Lucius from your terminal or an agent.".into(),
         icon: "terminal.fill".into(),
         state: OfficialPluginState::Installed,
         version: Some("0.9.0".into()),
@@ -754,7 +754,7 @@ fn what_it_gets_always_lists_the_plugins_access(cx: &mut TestAppContext) {
     listed[0].consent = vec![
         crate::host::PluginLine {
             icon: "terminal".into(),
-            text: "Ardia control: every tab".into(),
+            text: "Lucius control: every tab".into(),
         },
         crate::host::PluginLine {
             icon: "terminal".into(),

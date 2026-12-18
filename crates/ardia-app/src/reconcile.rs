@@ -4108,7 +4108,7 @@ mod little_frame_tests {
             })
             .unwrap()
             .window
-            .expect("Little Ardia");
+            .expect("Little Lucius");
         world.app.pump();
         let page = world
             .app
@@ -4117,7 +4117,7 @@ mod little_frame_tests {
             .window(little.as_str())
             .and_then(|window| window.active_tab())
             .cloned()
-            .expect("Little Ardia's page");
+            .expect("Little Lucius's page");
         world
             .app
             .bridge
@@ -4132,7 +4132,7 @@ mod little_frame_tests {
                 .lock()
                 .pages_to_refocus
                 .contains_key(&little),
-            "Little Ardia never takes the queue, so nothing is left in it"
+            "Little Lucius never takes the queue, so nothing is left in it"
         );
     }
 
@@ -5305,7 +5305,7 @@ mod tests {
         assert!(
             h.app
                 .take_linux_page_shortcut(engine_window, &safe_mode_key),
-            "a focused page always hands the Safe Mode chord to Ardia"
+            "a focused page always hands the Safe Mode chord to Lucius"
         );
         let safe_effects = h.app.take_effects();
         assert!(matches!(
@@ -5475,7 +5475,7 @@ mod tests {
         ] {
             assert!(
                 pre_handle(event(characters, modifiers)),
-                "the focused Chromium page must hand {expected} to Ardia"
+                "the focused Chromium page must hand {expected} to Lucius"
             );
             let effects = h.app.take_effects();
             assert!(
@@ -5541,7 +5541,7 @@ mod tests {
             assert!(h.app.take_effects().is_empty());
             assert!(
                 ardia_engine::HostPolicy::handle_key(&policy, engine_window, &event),
-                "{id}: a key the page had nothing to undo with comes back to Ardia"
+                "{id}: a key the page had nothing to undo with comes back to Lucius"
             );
             let effects = h.app.take_effects();
             let [
@@ -5625,7 +5625,7 @@ mod tests {
             !windows
                 .app
                 .take_linux_unhandled_page_key(engine_window, &press(0x4A, "j", ctrl)),
-            "only the Linux engine hands Ardia the keys a page left alone"
+            "only the Linux engine hands Lucius the keys a page left alone"
         );
     }
 
@@ -5665,7 +5665,7 @@ mod tests {
             h.calls_of("tab.create")
                 .iter()
                 .any(|args| args["adopt"] == "ardiacore:71"),
-            "the Windows engine moves Chromium's tab into Ardia's tab instead of closing it"
+            "the Windows engine moves Chromium's tab into Lucius's tab instead of closing it"
         );
         assert!(h.calls_of("tab.discard").is_empty());
         let state = h.app.store().snapshot();
@@ -5737,7 +5737,7 @@ mod tests {
             h.calls_of("tab.create")
                 .iter()
                 .any(|args| args["adopt"] == "ardiacore:41"),
-            "the engine moves Chromium's tab into Ardia's tab"
+            "the engine moves Chromium's tab into Lucius's tab"
         );
         let state = h.app.store().snapshot();
         let shown = state.window(h.window.as_str()).expect("window");
@@ -5838,7 +5838,7 @@ mod tests {
                     h.calls_of("tab.create")
                         .iter()
                         .any(|args| args["adopt"] == id),
-                    "{backend:?}: {url} is moved into Ardia's tab, not closed"
+                    "{backend:?}: {url} is moved into Lucius's tab, not closed"
                 );
                 assert!(
                     !h.calls_of("tab.discard").contains(&json!({ "adopt": id })),
@@ -5865,7 +5865,7 @@ mod tests {
                     .expect("the adopted tab has a row");
                 assert!(
                     shows_new_tab,
-                    "{backend:?}: {url} is listed as Ardia's New Tab, not {shown_url}"
+                    "{backend:?}: {url} is listed as Lucius's New Tab, not {shown_url}"
                 );
                 if foreground {
                     assert_ne!(
@@ -5946,7 +5946,7 @@ mod tests {
             };
             assert!(
                 shows_new_tab(&h),
-                "{backend:?}: the adopted tab lands as Ardia's New Tab"
+                "{backend:?}: the adopted tab lands as Lucius's New Tab"
             );
             let navigation = |url: &str| {
                 json!({
@@ -5957,13 +5957,13 @@ mod tests {
             h.engine_sends("tab", navigation("chrome://new-tab-page/"));
             assert!(
                 shows_new_tab(&h),
-                "{backend:?}: Chromium naming its New Tab page chrome://new-tab-page keeps Ardia's New Tab"
+                "{backend:?}: Chromium naming its New Tab page chrome://new-tab-page keeps Lucius's New Tab"
             );
             h.app.resync();
             h.pump_all();
             assert!(
                 shows_new_tab(&h),
-                "{backend:?}: a resync while Chromium says chrome://new-tab-page keeps Ardia's New Tab"
+                "{backend:?}: a resync while Chromium says chrome://new-tab-page keeps Lucius's New Tab"
             );
             h.engine_sends("tab", navigation("https://left.test/"));
             assert!(
@@ -5981,7 +5981,7 @@ mod tests {
             h.engine_sends("tab", navigation("chrome://new-tab-page/"));
             assert!(
                 shows_new_tab(&h),
-                "{backend:?}: going back to Chromium's chrome://new-tab-page entry returns to Ardia's New Tab"
+                "{backend:?}: going back to Chromium's chrome://new-tab-page entry returns to Lucius's New Tab"
             );
         }
     }
@@ -6048,7 +6048,7 @@ mod tests {
             );
             assert!(
                 !h.app.shows_engine_new_tab(&tab),
-                "{backend:?}: it isn't taken over as Ardia's New Tab"
+                "{backend:?}: it isn't taken over as Lucius's New Tab"
             );
             assert!(h.app.bridge.lock().new_tab_offers.is_empty());
         }
@@ -6580,7 +6580,7 @@ mod tests {
             })
             .unwrap()
             .window
-            .expect("Little Ardia");
+            .expect("Little Lucius");
         h.app.attach_app_window(
             &little,
             NativeWindowHandle(0x80 as *mut std::ffi::c_void),
@@ -6594,12 +6594,12 @@ mod tests {
         assert_eq!(
             h.app.window_for_offer(&from_little),
             Some((little_engine, little.clone())),
-            "a link a Little Ardia page opens stays with Little Ardia's own routing"
+            "a link a Little Lucius page opens stays with Little Lucius's own routing"
         );
         assert_eq!(
             h.app.window_for_new_tab_offer(&from_little),
             Some(h.window.clone()),
-            "Chromium's New Tab page from Little Ardia opens Ardia's New Tab in a browser window"
+            "Chromium's New Tab page from Little Lucius opens Lucius's New Tab in a browser window"
         );
         h.app
             .dispatch_action(Action::CloseWindow { window: private })
@@ -6662,7 +6662,7 @@ mod tests {
         assert_eq!(
             h.app.window_for_offer(&only_little),
             Some((little_engine, little)),
-            "a regular page's tab joins Little Ardia, never an Incognito window"
+            "a regular page's tab joins Little Lucius, never an Incognito window"
         );
         assert_eq!(h.app.window_for_new_tab_offer(&only_little), None);
     }

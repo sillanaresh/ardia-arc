@@ -138,7 +138,7 @@ pub fn prepare_profile(config: &LaunchConfig) -> anyhow::Result<crate::instance:
     let instance = match crate::instance::claim(&config.data_dir)? {
         crate::instance::Claim::Ours(lock) => lock,
         crate::instance::Claim::Taken { pid } => anyhow::bail!(
-            "another Ardia{} has {} open",
+            "another Lucius{} has {} open",
             pid.map(|pid| format!(" (process {pid})"))
                 .unwrap_or_default(),
             config.data_dir.display()
@@ -152,7 +152,7 @@ pub fn prepare_profile(config: &LaunchConfig) -> anyhow::Result<crate::instance:
     );
     if let Some(pid) = crate::adopt::other_app_holding(&config.data_dir) {
         anyhow::bail!(
-            "another Ardia app (process {pid}) is using {}",
+            "another Lucius app (process {pid}) is using {}",
             config.data_dir.display()
         );
     }
@@ -161,7 +161,7 @@ pub fn prepare_profile(config: &LaunchConfig) -> anyhow::Result<crate::instance:
         crate::boot::take_adoption(adoption, config).map_err(|refusal| {
             crate::adopt::refuse_without_backup(&refusal);
             anyhow::anyhow!(
-                "Ardia didn't start because it couldn't back up its earlier data: {refusal}"
+                "Lucius didn't start because it couldn't back up its earlier data: {refusal}"
             )
         })?;
     }
@@ -474,11 +474,11 @@ mod tests {
         }
         assert!(
             app.bridge.lock().windows_installer.is_none(),
-            "the installer is dropped without starting while Ardia stays open"
+            "the installer is dropped without starting while Lucius stays open"
         );
         assert!(
             !app.is_shutting_down(),
-            "Ardia leaves shutdown so the next quit works"
+            "Lucius leaves shutdown so the next quit works"
         );
         assert_eq!(
             install_at_quit(&app, || false, NIGHTLY),

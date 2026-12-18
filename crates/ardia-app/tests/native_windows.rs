@@ -424,7 +424,7 @@ mod macos {
             browser_role(WindowKind::LittleArdia).unwrap_or(WindowRole::Floating),
         );
         run.check(
-            "Little Ardia answers AXSystemFloatingWindow even when its window class answers the subrole itself",
+            "Little Lucius answers AXSystemFloatingWindow even when its window class answers the subrole itself",
             subrole_of(handle(little)).as_deref() == Some("AXSystemFloatingWindow"),
         );
         run.check(

@@ -299,7 +299,7 @@ fn little_ardia_side_and_bottom_frame_edges_start_a_window_drag(cx: &mut TestApp
         let mut visual = VisualTestContext::from_window(handle.into(), cx);
         let bounds = visual
             .debug_bounds(selector)
-            .unwrap_or_else(|| panic!("{selector} should be present in Little Ardia"));
+            .unwrap_or_else(|| panic!("{selector} should be present in Little Lucius"));
         let at = past_the_resize_edge(selector, bounds);
         visual.simulate_mouse_down(at, MouseButton::Left, gpui::Modifiers::none());
         visual.simulate_mouse_up(at, MouseButton::Left, gpui::Modifiers::none());
@@ -307,7 +307,7 @@ fn little_ardia_side_and_bottom_frame_edges_start_a_window_drag(cx: &mut TestApp
         assert_eq!(
             sharing.taken("window_drags_native"),
             1,
-            "{selector} in Little Ardia should start a native window drag"
+            "{selector} in Little Lucius should start a native window drag"
         );
     }
 }
@@ -1076,6 +1076,6 @@ fn an_address_press_whose_release_was_lost_never_moves_the_window_from_a_later_p
     assert_eq!(
         sharing.taken("window_drags_native"),
         0,
-        "Little Ardia: a newer press elsewhere retires the address press"
+        "Little Lucius: a newer press elsewhere retires the address press"
     );
 }

@@ -685,7 +685,7 @@ pub fn answer(connection: u64, params: &Value) -> Result<Value, ControlError> {
         }
         ardia_telemetry::counts::count("cli_decide_answers_refused");
         return Err(bad(
-            "answer must be an object, a list or null; Ardia used its default",
+            "answer must be an object, a list or null; Lucius used its default",
         ));
     }
     ardia_telemetry::counts::count("cli_decide_answers");
@@ -2055,7 +2055,7 @@ mod tests {
             answer(9001, &json!({"decide": bad.id, "answer": 3}))
                 .expect_err("bad")
                 .message,
-            "answer must be an object, a list or null; Ardia used its default"
+            "answer must be an object, a list or null; Lucius used its default"
         );
         assert_eq!(
             futures::executor::block_on(bad.answer).expect("settled"),

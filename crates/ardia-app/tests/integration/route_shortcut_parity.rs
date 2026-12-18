@@ -386,7 +386,7 @@ fn unclaimed_escape_dismisses_overlays_in_priority_order_and_ignores_modified_es
     h.pump();
     assert!(
         h.app.store().snapshot().window(little.as_str()).is_none(),
-        "unclaimed escape closes non-fullscreen Little Ardia"
+        "unclaimed escape closes non-fullscreen Little Lucius"
     );
 }
 

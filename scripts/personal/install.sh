@@ -3,25 +3,32 @@ set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 built="$repo/target/personal.noindex/Ardia.app"
-installed="/Applications/Ardia.app"
+installed="/Applications/Lucius.app"
+former="/Applications/Ardia.app"
+lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 config="$HOME/.config/ardia"
 
 [[ -d "$built" ]] || { echo "No personal build at $built. Build it first."; exit 1; }
-if pgrep -f "$installed/Contents/MacOS/" >/dev/null; then
-  echo "Ardia is still open. Quit it with Cmd+Q, then run this again."
+if pgrep -f "^($installed|$former)/Contents/MacOS/" >/dev/null; then
+  echo "Lucius is still open. Quit it with Cmd+Q, then run this again."
   exit 1
 fi
 
 stamp="$(date +%Y%m%d-%H%M%S)"
 backup="$HOME/ardia-backup.noindex/$stamp"
 mkdir -p "$backup"
-if [[ -d "$installed" ]]; then
-  mv "$installed" "$backup/Ardia.app"
-fi
+had=""
+for app in "$installed" "$former"; do
+  [[ -d "$app" ]] || continue
+  had="$(basename "$app")"
+  mv "$app" "$backup/$had"
+  "$lsregister" -u "$app" "$backup/$had" 2>/dev/null || true
+done
 if [[ -d "$config" ]]; then
   cp -R "$config" "$backup/config"
 fi
 ditto "$built" "$installed"
+"$lsregister" -f "$installed" 2>/dev/null || true
 
 mkdir -p "$config/themes"
 python3 -I - "$config" <<'PY'
@@ -66,7 +73,9 @@ with open(path, "w") as f:
     f.write("\n")
 PY
 
-echo "Installed the Arc-style Ardia."
+echo "Installed Lucius."
 echo "The app you had and your old config are saved in $backup"
-echo "Open Ardia. If macOS asks about \"Ardia Safe Storage\", choose Always Allow."
-echo "To go back: quit Ardia, then run: rm -rf \"$installed\" && mv \"$backup/Ardia.app\" \"$installed\""
+echo "Open Lucius. If macOS asks about \"Ardia Safe Storage\", choose Always Allow."
+if [[ -n "$had" ]]; then
+  echo "To go back: quit Lucius, then run: rm -rf \"$installed\" && mv \"$backup/$had\" \"/Applications/$had\""
+fi

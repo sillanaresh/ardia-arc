@@ -152,7 +152,7 @@ impl<'a> Round<'a> {
                 };
                 let kept = self.journal.lock().swap_pending(&slot, retry);
                 let again = match kept {
-                    Ok(()) => "Ardia will remove it on the next cleanup".to_owned(),
+                    Ok(()) => "Lucius will remove it on the next cleanup".to_owned(),
                     Err(problem) => format!("tracking it for cleanup failed too ({problem})"),
                 };
                 self.problem(
@@ -256,7 +256,7 @@ impl<'a> Round<'a> {
         let recorded = self.journal.lock().record(owned.clone());
         if let Err(problem) = recorded {
             let _ = self.journal.lock().forget(|known| *known != owned);
-            let reason = format!("Ardia couldn't record the install ({problem})");
+            let reason = format!("Lucius couldn't record the install ({problem})");
             return self.undo_install(profile, wanted, &id, &reason);
         }
         self.settle(&slot);

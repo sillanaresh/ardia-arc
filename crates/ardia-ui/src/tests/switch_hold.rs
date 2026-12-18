@@ -646,7 +646,7 @@ fn a_cold_page_with_no_page_to_keep_up_is_shown_once_the_hold_runs_out(cx: &mut 
     assert_eq!(
         browser.host.take_finished_tab_switches(),
         vec![(browser.window.clone(), live.clone())],
-        "the engine shows the page at once while Ardia keeps it out of sight"
+        "the engine shows the page at once while Lucius keeps it out of sight"
     );
     crate::sidebar::motion_clock::advance(SWITCH_HOLD_MAX);
     assert_eq!(painted(&browser, cx), [(live_view, 1.0)]);

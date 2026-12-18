@@ -26,7 +26,7 @@ const FIRST_RETRY: Duration = Duration::from_millis(150);
 const MAX_RETRY: Duration = Duration::from_secs(2);
 const RETRIES: u32 = 8;
 const BLOCKED_MESSAGE: &str =
-    "Ardia Scripts can only hold content scripts, and the engine blocked this copy.";
+    "Lucius Scripts can only hold content scripts, and the engine blocked this copy.";
 const PROFILE_UNREADY_MESSAGE: &str = "This profile isn't loaded yet.";
 const PROFILE_MOVED_MESSAGE: &str =
     "This profile moved before the new copy could be kept disabled.";
@@ -2309,7 +2309,7 @@ mod tests {
         std::fs::write(ext.join("script.js"), script_body).unwrap();
         let manifest = json!({
             "manifest_version": 3,
-            "name": "Ardia Scripts",
+            "name": "Lucius Scripts",
             "version": format!("0.0.{generation}"),
             "content_scripts": [
                 {
@@ -2329,7 +2329,7 @@ mod tests {
     fn copy(path: &str, enabled: bool) -> Value {
         json!({
             "id": "scripts-ext-id",
-            "name": "Ardia Scripts",
+            "name": "Lucius Scripts",
             "path": path,
             "enabled": enabled,
             "state": if enabled { "ENABLED" } else { "DISABLED" },
@@ -2542,7 +2542,7 @@ mod tests {
         let ext = scripts_dir(dir.path()).join(EXTENSION_DIR);
         let bad = json!({
             "manifest_version": 3,
-            "name": "Ardia Scripts",
+            "name": "Lucius Scripts",
             "version": "1",
             "permissions": ["tabs"],
             "content_scripts": []

@@ -374,9 +374,9 @@ fn pins_are_preselected_from_three_or_more_visits() {
 
 #[test]
 fn intro_cues_match_the_old_timeline() {
-    assert!((intro::tagline_at() - 2.04).abs() < 1e-4);
-    assert!((intro::exit_at() - 3.74).abs() < 1e-4);
-    assert!((intro::end() - 4.39).abs() < 1e-4);
+    assert!((intro::tagline_at() - 2.095).abs() < 1e-4);
+    assert!((intro::exit_at() - 3.795).abs() < 1e-4);
+    assert!((intro::end() - 4.445).abs() < 1e-4);
 }
 
 #[test]

@@ -277,7 +277,7 @@ impl crate::coordinator::AppCoordinator {
         if !little || closing {
             return;
         }
-        log::info!("a page in Little Ardia opened another app, so its window closes");
+        log::info!("a page in Little Lucius opened another app, so its window closes");
         ardia_telemetry::counts::count("little_ardia_app_link_closes");
         ardia_ui::UiHost::request_window_close(self, window.clone());
     }
@@ -431,7 +431,7 @@ mod mac {
         note_departure();
         let dropped = with(|h| h.returns.left_ardia()).unwrap_or(0);
         if dropped > 0 {
-            log::info!("leaving Ardia dropped {dropped} Little Ardia way(s) back");
+            log::info!("leaving Lucius dropped {dropped} Little Lucius way(s) back");
             ardia_telemetry::counts::add("little_ardia_returns_dropped", dropped as u64);
         }
     }
@@ -542,13 +542,13 @@ mod mac {
         }
         if background {
             log::info!(
-                "closing Little Ardia returns to {} (background mode, not activated)",
+                "closing Little Lucius returns to {} (background mode, not activated)",
                 bundle_of(&app).unwrap_or_default()
             );
         } else if !activate(&app) {
             return;
         }
-        log::info!("closing Little Ardia went back to the app it came from");
+        log::info!("closing Little Lucius went back to the app it came from");
         ardia_telemetry::counts::add_for(consent.as_ref(), "little_ardia_returns_to_app", 1);
     }
 
@@ -808,7 +808,7 @@ mod tests {
         assert_eq!(
             returns.closed(&id("w1"), t0()),
             Closed::Kept,
-            "Open in Ardia moved its tab"
+            "Open in Lucius moved its tab"
         );
         assert!(!returns.has_return(&id("w1")));
     }

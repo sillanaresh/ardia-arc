@@ -626,7 +626,7 @@ mod tests {
 
     #[test]
     fn an_engine_error_or_garbage_ends_the_watch_and_a_notice_keeps_it() {
-        assert!(notice_watch_ended(r#"{"error":"Ardia is quitting"}"#));
+        assert!(notice_watch_ended(r#"{"error":"Lucius is quitting"}"#));
         assert!(notice_watch_ended(""));
         assert!(!notice_watch_ended(r#"{"page":"9","event":"gone"}"#));
     }

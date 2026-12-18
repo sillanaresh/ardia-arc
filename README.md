@@ -1,4 +1,20 @@
 <p align="center">
+  <img src="assets/brand/lucius/icon.png" width="128" height="128" alt="Lucius's app icon: a steel bat on a dark plate">
+</p>
+
+<h1 align="center">Lucius</h1>
+
+<p align="center">
+  A personal browser that looks and feels like Arc, on real Chromium.<br>
+  Built on <a href="https://github.com/ardia-browser/ardia">Ardia</a>, free and open source under the same licenses (see <a href="NOTICE">NOTICE</a>).<br>
+  Not made or supported by the Ardia project. There are no downloads: build it yourself with <code>scripts/personal</code>.
+</p>
+
+Everything below is Ardia's own README.
+
+---
+
+<p align="center">
   <img src="apps/site/src/assets/app-icon.png" width="128" height="128" alt="Ardia's app icon">
 </p>
 

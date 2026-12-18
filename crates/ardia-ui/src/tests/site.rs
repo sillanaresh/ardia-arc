@@ -1071,7 +1071,7 @@ fn site_controls_turn_adaptive_dark_mode_on_and_off_for_a_site_in_dark_mode(
     set_appearance(&browser, cx, "light");
     assert!(
         !adaptive_dark_row_shown(&browser, cx),
-        "nothing adapts while Ardia is light, so the row stays out"
+        "nothing adapts while Lucius is light, so the row stays out"
     );
     set_appearance(&browser, cx, "dark");
     assert!(adaptive_dark_row_shown(&browser, cx));

@@ -56,7 +56,7 @@ fn err(code: &'static str, message: impl Into<String>) -> OpError {
 }
 
 fn fail(message: impl std::fmt::Display) -> OpError {
-    err("failed", format!("Ardia didn't do that: {message}"))
+    err("failed", format!("Lucius didn't do that: {message}"))
 }
 
 fn quoted(text: &str) -> String {
@@ -892,7 +892,7 @@ impl<'a> Runner<'a> {
             if window.is_none_or(|w| eligible_kind(&state, w.as_str()) != Some("normal")) {
                 return Err(err(
                     "bad_request",
-                    format!("Tab {id} is in Little Ardia, which holds one tab."),
+                    format!("Tab {id} is in Little Lucius, which holds one tab."),
                 ));
             }
         }
@@ -1273,7 +1273,7 @@ impl<'a> Runner<'a> {
                 return Err(err(
                     "refused",
                     format!(
-                        "{shown} didn't open: a tab.opening rule cancelled it, or Ardia refused it."
+                        "{shown} didn't open: a tab.opening rule cancelled it, or Lucius refused it."
                     ),
                 ));
             };

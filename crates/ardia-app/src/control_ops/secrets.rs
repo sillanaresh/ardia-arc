@@ -28,7 +28,7 @@ fn ardia_keeps_passwords(c: &AppCoordinator, t: &EngineTarget) -> Result<(), Con
     Err(ControlError::new(
         "password_manager_plugin",
         format!(
-            "This profile's passwords are kept by {title}; Ardia's own password store isn't used."
+            "This profile's passwords are kept by {title}; Lucius's own password store isn't used."
         ),
     ))
 }

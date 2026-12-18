@@ -203,7 +203,7 @@ impl NativeWidget for NativeSlotWidget {
 
     fn doc(&self) -> Option<&str> {
         Some(
-            "Embeds an Ardia chrome slot by name, or with no name the default element a wrap or replace contribution received.",
+            "Embeds a Lucius chrome slot by name, or with no name the default element a wrap or replace contribution received.",
         )
     }
 
@@ -414,7 +414,7 @@ impl NativeWidget for TextInputWidget {
     }
 
     fn doc(&self) -> Option<&str> {
-        Some("Ardia's native single-line text field with IME, undo and selection.")
+        Some("Lucius's native single-line text field with IME, undo and selection.")
     }
 
     fn render(&self, cx: WidgetContext<'_>, window: &mut Window, app: &mut App) -> AnyElement {
@@ -665,7 +665,7 @@ impl NativeWidget for MarkdownWidget {
     }
 
     fn doc(&self) -> Option<&str> {
-        Some("Renders markdown with Ardia's markdown parser.")
+        Some("Renders markdown with Lucius's markdown parser.")
     }
 
     fn render(&self, cx: WidgetContext<'_>, _: &mut Window, _: &mut App) -> AnyElement {
@@ -1178,7 +1178,7 @@ impl NativeWidget for FaviconWidget {
 
     fn doc(&self) -> Option<&str> {
         Some(
-            "Renders a site favicon, custom icon, or letter tile with Ardia's native favicon renderer.",
+            "Renders a site favicon, custom icon, or letter tile with Lucius's native favicon renderer.",
         )
     }
 
@@ -1724,7 +1724,7 @@ fn register_widgets(
 pub fn ardia_widgets() -> NativeWidgetRegistry {
     let mut registry = NativeWidgetRegistry::new();
     if let Err(error) = register_ardia_widgets(&mut registry) {
-        log::error!(target: "ardia_ui::shell_widgets", "could not register Ardia widgets: {error}");
+        log::error!(target: "ardia_ui::shell_widgets", "could not register Lucius widgets: {error}");
     }
     registry
 }

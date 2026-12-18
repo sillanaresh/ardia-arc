@@ -27,7 +27,7 @@ pub const COMMON_APPS: &[(&str, &str)] = &[
 pub const OPEN_CHOICES: &[(OpenAs, &str)] = &[
     (OpenAs::Tab, "New tab"),
     (OpenAs::Window, "New window"),
-    (OpenAs::LittleArdia, "Little Ardia"),
+    (OpenAs::LittleArdia, "Little Lucius"),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -394,7 +394,7 @@ pub fn preview_link(state: &BrowserState, typed: &str, source: &LinkSource) -> O
         },
         None => LinkPreview {
             title: "No rule catches it".into(),
-            detail: format!("Ardia's usual routing. {lands}"),
+            detail: format!("Lucius's usual routing. {lands}"),
         },
     })
 }
@@ -420,7 +420,7 @@ mod tests {
             name: "Slack".into(),
         };
         assert_eq!(from_label(Some(&slack)), "From Slack");
-        assert_eq!(open_label(OpenAs::LittleArdia), "Little Ardia");
+        assert_eq!(open_label(OpenAs::LittleArdia), "Little Lucius");
     }
 
     #[test]

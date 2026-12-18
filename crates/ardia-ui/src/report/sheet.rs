@@ -890,7 +890,7 @@ mod tests {
     #[test]
     fn attached_rows_follow_the_draft() {
         let mut view = ReportView {
-            system_line: "Ardia".into(),
+            system_line: "Lucius".into(),
             ..ReportView::default()
         };
         let rows = attached_rows(&view);

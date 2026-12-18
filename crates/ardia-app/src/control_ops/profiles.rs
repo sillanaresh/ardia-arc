@@ -181,7 +181,7 @@ fn set_look(c: &AppCoordinator, _: u64, p: &Value) -> Result<Value, ControlError
             )))
         }
         Some(object) => Some(Some(Arc::new(ProfileTheme::sanitize(object).ok_or_else(
-            || bad("That theme object isn't one Ardia reads (profiles.list shows the shape)."),
+            || bad("That theme object isn't one Lucius reads (profiles.list shows the shape)."),
         )?))),
     };
     let color = color_param(p);
@@ -293,7 +293,7 @@ fn delete(c: &AppCoordinator, connection: u64, p: Value, done: Done) {
     }
     let Some(window) = crate::ipc::control_window(&s) else {
         return done(Err(refused(format!(
-            "Profile {id} wasn't deleted: Ardia asks the user first, and no window is open to ask in."
+            "Profile {id} wasn't deleted: Lucius asks the user first, and no window is open to ask in."
         ))));
     };
     if !c.a_person_can_see_questions() {
@@ -434,7 +434,7 @@ pub const METHODS: &[SocketMethod] = &[
     SocketMethod {
         name: "profiles.delete",
         mutates: true,
-        description: "Delete a profile and its data; Ardia asks the user to confirm first",
+        description: "Delete a profile and its data; Lucius asks the user to confirm first",
         params: profile_params,
         result: "{deleted}",
         run: Run::Later(delete),

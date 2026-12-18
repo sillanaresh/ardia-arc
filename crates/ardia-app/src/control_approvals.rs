@@ -62,7 +62,7 @@ pub fn load(dir: &Path, now_seconds: f64) -> Loaded {
             return Loaded {
                 entries: Vec::new(),
                 problem: Some(format!(
-                    "{FILE_NAME} isn't a private file of yours, so Ardia ignores it."
+                    "{FILE_NAME} isn't a private file of yours, so Lucius ignores it."
                 )),
             };
         }
@@ -77,7 +77,7 @@ pub fn load(dir: &Path, now_seconds: f64) -> Loaded {
         return Loaded {
             entries: Vec::new(),
             problem: Some(format!(
-                "{FILE_NAME} isn't a private file of yours, so Ardia ignores it."
+                "{FILE_NAME} isn't a private file of yours, so Lucius ignores it."
             )),
         };
     }
@@ -97,7 +97,7 @@ pub fn load(dir: &Path, now_seconds: f64) -> Loaded {
         }
         None => Loaded {
             entries: Vec::new(),
-            problem: Some(format!("{FILE_NAME} is damaged, so Ardia ignores it.")),
+            problem: Some(format!("{FILE_NAME} is damaged, so Lucius ignores it.")),
         },
     }
 }
@@ -227,7 +227,7 @@ mod tests {
         write(dir.path(), "not json");
         assert_eq!(
             read_wire(dir.path(), 0.0, true)["problem"],
-            "ArdiaControlApprovals.json is damaged, so Ardia ignores it."
+            "ArdiaControlApprovals.json is damaged, so Lucius ignores it."
         );
         #[cfg(unix)]
         {
@@ -240,7 +240,7 @@ mod tests {
             .expect("mode");
             assert_eq!(
                 read_wire(dir.path(), 0.0, true)["problem"],
-                "ArdiaControlApprovals.json isn't a private file of yours, so Ardia ignores it."
+                "ArdiaControlApprovals.json isn't a private file of yours, so Lucius ignores it."
             );
         }
         let empty = tempfile::tempdir().expect("dir");

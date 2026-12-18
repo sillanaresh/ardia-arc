@@ -447,7 +447,7 @@ fn a_decide_request_that_cannot_be_sent_settles_at_once() {
             json!({"url": "https://ask.test/"})
         )
         .is_none(),
-        "nobody can hear it, so Ardia uses its default now"
+        "nobody can hear it, so Lucius uses its default now"
     );
     crate::control_decide::drop_responder(f.connection);
 }

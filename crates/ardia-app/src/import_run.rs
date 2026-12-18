@@ -75,7 +75,7 @@ pub type DiaTabsReader<'a> = &'a dyn Fn() -> Option<Result<DiaTabsResult, String
 
 pub const APP_TAB_KINDS: [&str; 2] = ["tabs", "pinnedTabs"];
 pub const DIA_SIDEBAR_KINDS: [&str; 3] = ["tabs", "pinnedTabs", "favorites"];
-pub const SIDEBAR_UNREAD: &str = "Dia's sidebar file couldn't be read, so Ardia asked Dia for its open and pinned tabs: their folders, custom names and split views stay in Dia.";
+pub const SIDEBAR_UNREAD: &str = "Dia's sidebar file couldn't be read, so Lucius asked Dia for its open and pinned tabs: their folders, custom names and split views stay in Dia.";
 pub const FAVORITES_LOCKED: &str = "Dia's Favorites weren't imported: they're in its sidebar file, which needs the keychain access you skipped.";
 
 fn asks_app(plan: &ImportPlan) -> bool {
@@ -118,7 +118,7 @@ fn dia_tabs_from_dia() -> Option<Result<DiaTabsResult, String>> {
     crate::app_icons::browser_app_path("dia")?;
     Some(dia_tabs::read_from_dia().map_err(|problem| {
         let reason = match &problem {
-            dia_tabs::DiaError::Locked(_) => "macOS didn't allow Ardia to ask Dia for them. Allow it in System Settings › Privacy & Security › Automation, then import again.".to_owned(),
+            dia_tabs::DiaError::Locked(_) => "macOS didn't allow Lucius to ask Dia for them. Allow it in System Settings › Privacy & Security › Automation, then import again.".to_owned(),
             dia_tabs::DiaError::NotRunning(_) => "Dia didn't open.".to_owned(),
             _ => "Dia didn't answer.".to_owned(),
         };
@@ -3545,7 +3545,7 @@ mod tests {
             .unwrap();
             assert_eq!(app.store().snapshot().last_active_profile(), work);
         });
-        assert_eq!(asked, 1, "Dia's Work asks about Ardia's Work");
+        assert_eq!(asked, 1, "Dia's Work asks about Lucius's Work");
         let state = app.store().snapshot();
         assert_eq!(group_home(&state, "Studio"), starter);
         assert_eq!(group_home(&state, "Desk"), work);
@@ -3673,7 +3673,7 @@ mod tests {
         let personal = group_home(&state, "Reading");
         assert_ne!(
             work, personal,
-            "Dia's Work and Personal profiles stay apart in Ardia"
+            "Dia's Work and Personal profiles stay apart in Lucius"
         );
         let groups_of = |profile: &ProfileId| {
             let mut found: Vec<(String, Vec<String>)> = state

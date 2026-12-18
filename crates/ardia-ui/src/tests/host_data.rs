@@ -485,7 +485,7 @@ fn the_general_pane_shows_the_old_sync_section(cx: &mut TestAppContext) {
         errors: vec!["The sync folder is missing.".into()],
         engine: crate::sync_api::SyncEngineView {
             state: crate::sync_api::SyncState::Offline,
-            error: Some("The sync folder can’t be read. Check that it’s still there and that Ardia can open it.".into()),
+            error: Some("The sync folder can’t be read. Check that it’s still there and that Lucius can open it.".into()),
             ..Default::default()
         },
         ..SyncStatus::default()
@@ -623,7 +623,7 @@ fn interface_size_menu_in(
         settings
             .read_with(cx, |view, _| view.scale_menu)
             .expect("open"),
-        "with no native menu the click opens Ardia's own"
+        "with no native menu the click opens Lucius's own"
     );
     (browser, settings, visual)
 }

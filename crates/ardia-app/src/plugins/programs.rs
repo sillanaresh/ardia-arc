@@ -114,7 +114,7 @@ pub fn places_for(
         places.confined = Some(data);
         return Ok(places);
     }
-    let home = home.ok_or("Ardia couldn't find your home folder")?;
+    let home = home.ok_or("Lucius couldn't find your home folder")?;
     #[cfg(target_os = "macos")]
     let (store, bin_dir) = (
         home.join("Library/Application Support/Ardia/Programs"),
@@ -477,7 +477,7 @@ impl Bin {
         if os::read_launcher(&claimed, existing_store).as_deref() != Some(existing) {
             if !moved_without_replacing(&claimed, &entry) {
                 log::warn!(
-                    "a launcher that changed while Ardia replaced it was kept as {}",
+                    "a launcher that changed while Lucius replaced it was kept as {}",
                     claimed.display()
                 );
             }
@@ -515,7 +515,7 @@ impl Bin {
         }
         if !moved_without_replacing(&claimed, &entry) {
             log::warn!(
-                "a launcher that changed while Ardia removed it was kept as {}",
+                "a launcher that changed while Lucius removed it was kept as {}",
                 claimed.display()
             );
         }
@@ -819,7 +819,7 @@ fn copy_tree(
             return Err(format!("a name in {here} has control characters"));
         }
         if relative.is_empty() && RESERVED.contains(&name.to_lowercase().as_str()) {
-            return Err(format!("{label} is reserved for Ardia"));
+            return Err(format!("{label} is reserved for Lucius"));
         }
         let from = source.join(&name);
         let meta =
@@ -865,7 +865,7 @@ fn copy_tree(
             match pinned {
                 Some(pinned) => {
                     let untrusted =
-                        || format!("{label} doesn't match the download this Ardia trusts");
+                        || format!("{label} doesn't match the download this Lucius trusts");
                     let expected = pinned.file(&label).ok_or_else(untrusted)?;
                     if opened
                         .executable
@@ -1064,7 +1064,7 @@ fn official_pinned(
     let Some(sha) = super::official::sha_of_folder_id(folder_id) else {
         return Ok(None);
     };
-    let untrusted = || "its copy doesn't match the download this Ardia trusts".to_owned();
+    let untrusted = || "its copy doesn't match the download this Lucius trusts".to_owned();
     let plugin = folder.parent().ok_or_else(untrusted)?;
     let name = plugin
         .file_name()

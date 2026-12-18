@@ -886,7 +886,7 @@ mod mac {
                 &*bundle,
                 objectForInfoDictionaryKey: &*NSString::from_str("CFBundleName")
             ];
-            let name = name.unwrap_or_else(|| NSString::from_str("Ardia"));
+            let name = name.unwrap_or_else(|| NSString::from_str("Lucius"));
             set("LSQuarantineAgentName", &name);
             set(
                 "LSQuarantineType",

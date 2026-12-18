@@ -174,7 +174,7 @@ fn plugins_staged(host: &MockUiHost) {
         Some(vec![OfficialPlugin {
             name: "cli".into(),
             title: "Command Line".into(),
-            blurb: "Drive Ardia from your terminal or an agent.".into(),
+            blurb: "Drive Lucius from your terminal or an agent.".into(),
             icon: "terminal.fill".into(),
             state: OfficialPluginState::Available,
             version: None,

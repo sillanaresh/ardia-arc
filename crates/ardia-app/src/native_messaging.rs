@@ -1091,7 +1091,7 @@ fn sync_manifests(
         match open_private_folder(&target_dir) {
             Ok(dir_fd) => dir_fd,
             Err(error) => {
-                log::warn!("Couldn't open Ardia's native messaging directory: {error}");
+                log::warn!("Couldn't open Lucius's native messaging directory: {error}");
                 return (
                     Probe {
                         found: hosts.len(),

@@ -472,7 +472,7 @@ fn relaunch_diagnostics_unanswered_apply_and_ghost_scope_replacement() {
     let st = store_of(session(&a), "busy-store-a2");
     let rel = open_engine(a.data.path(), st, &a.name);
     let why = reopened(&rel).unwrap_err();
-    assert!(why.contains("another copy of Ardia is using this sync state"));
+    assert!(why.contains("another copy of Lucius is using this sync state"));
     assert!(why.contains("relaunched engine stalled"));
     drop(held);
     rel.shutdown();

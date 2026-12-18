@@ -421,7 +421,7 @@ pub fn enqueue(queue: &Path, urls: &[String]) -> io::Result<PathBuf> {
     if body.len() as u64 > MAX_QUEUE_FILE {
         return Err(io::Error::new(
             io::ErrorKind::FileTooLarge,
-            "these links are too long to keep for the running Ardia",
+            "these links are too long to keep for the running Lucius",
         ));
     }
     dir.write(&name, &body)?;
@@ -645,7 +645,7 @@ fn write_pid_beside(lock: &Path) {
         .and_then(|_| std::fs::rename(&staged, &beside));
     if let Err(problem) = written {
         let _ = std::fs::remove_file(&staged);
-        log::warn!("a second launch won't see this Ardia's pid: {problem}");
+        log::warn!("a second launch won't see this Lucius's pid: {problem}");
     }
 }
 
@@ -661,8 +661,8 @@ pub fn hand_off_with(
     queue: Option<&Path>,
 ) -> i32 {
     let who = pid.map_or_else(
-        || "Another Ardia".to_owned(),
-        |pid| format!("Another Ardia (pid {pid})"),
+        || "Another Lucius".to_owned(),
+        |pid| format!("Another Lucius (pid {pid})"),
     );
     let folder = config.data_dir.display();
     #[cfg(not(unix))]
@@ -705,7 +705,7 @@ pub fn hand_off_with(
                 return 1;
             }
             Err(problem) => {
-                log::warn!("the running Ardia didn't answer: {problem}");
+                log::warn!("the running Lucius didn't answer: {problem}");
                 #[cfg(unix)]
                 if let Some(code) = leave_for_later(config, queue, &who) {
                     return code;
@@ -733,7 +733,7 @@ fn leave_for_later(config: &LaunchConfig, queue: Option<&Path>, who: &str) -> Op
     let file = match enqueue(queue, &config.open_urls) {
         Ok(file) => file,
         Err(problem) => {
-            log::warn!("couldn't keep the links for the running Ardia: {problem}");
+            log::warn!("couldn't keep the links for the running Lucius: {problem}");
             return None;
         }
     };
@@ -752,7 +752,7 @@ fn leave_for_later(config: &LaunchConfig, queue: Option<&Path>, who: &str) -> Op
         let mut running = match RunningArdia::connect(&socket, Duration::from_secs(2)) {
             Ok(running) => running,
             Err(problem) => {
-                log::warn!("the running Ardia didn't take the queued links: {problem}");
+                log::warn!("the running Lucius didn't take the queued links: {problem}");
                 return None;
             }
         };
@@ -768,7 +768,7 @@ fn leave_for_later(config: &LaunchConfig, queue: Option<&Path>, who: &str) -> Op
             Ok(Reply::Refused { code, message })
                 if code == "unknown_method" || message == crate::control_protocol::CONTROL_OFF =>
             {
-                log::info!("the running Ardia is an older build, so the links go over the socket");
+                log::info!("the running Lucius is an older build, so the links go over the socket");
                 if gone {
                     return delivered();
                 }
@@ -783,20 +783,22 @@ fn leave_for_later(config: &LaunchConfig, queue: Option<&Path>, who: &str) -> Op
             }
             Ok(Reply::Answered) => {
                 log::warn!(
-                    "the running Ardia reads another launch queue, so it can't take the links"
+                    "the running Lucius reads another launch queue, so it can't take the links"
                 );
                 None
             }
             Ok(Reply::Later) => {
-                log::warn!("the running Ardia didn't answer in time, so it may not have the links");
+                log::warn!(
+                    "the running Lucius didn't answer in time, so it may not have the links"
+                );
                 None
             }
             Ok(Reply::Refused { message, .. }) => {
-                log::warn!("the running Ardia didn't take the queued links: {message}");
+                log::warn!("the running Lucius didn't take the queued links: {message}");
                 None
             }
             Err(problem) => {
-                log::warn!("the running Ardia didn't take the queued links: {problem}");
+                log::warn!("the running Lucius didn't take the queued links: {problem}");
                 None
             }
         };
@@ -874,7 +876,7 @@ impl RunningArdia {
         if (&mut self.reader).take(limit).read_line(&mut line)? == 0 {
             return Err(io::Error::new(
                 io::ErrorKind::UnexpectedEof,
-                "the running Ardia hung up",
+                "the running Lucius hung up",
             ));
         }
         let reply: Value = serde_json::from_str(&line)
@@ -884,7 +886,7 @@ impl RunningArdia {
         if !answers_this && !(answers_the_connection && reply.get("error").is_some()) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                "the running Ardia answered another request",
+                "the running Lucius answered another request",
             ));
         }
         let Some(error) = reply.get("error") else {
@@ -893,14 +895,14 @@ impl RunningArdia {
             } else {
                 Err(io::Error::new(
                     io::ErrorKind::InvalidData,
-                    "the running Ardia's answer has no result",
+                    "the running Lucius's answer has no result",
                 ))
             };
         };
         let message = error
             .get("message")
             .and_then(Value::as_str)
-            .unwrap_or("the running Ardia refused")
+            .unwrap_or("the running Lucius refused")
             .to_owned();
         if !answers_this {
             return Err(io::Error::other(message));
@@ -994,13 +996,13 @@ fn send_link(
     if reader.take(limit).read_line(&mut line)? == 0 {
         return Err(io::Error::new(
             io::ErrorKind::UnexpectedEof,
-            "the running Ardia hung up",
+            "the running Lucius hung up",
         ));
     }
     if !line.ends_with('\n') {
         return Err(io::Error::new(
             io::ErrorKind::UnexpectedEof,
-            "the running Ardia sent an incomplete reply",
+            "the running Lucius sent an incomplete reply",
         ));
     }
     let reply: Value = serde_json::from_str(&line)
@@ -1019,7 +1021,7 @@ fn send_link(
     let Some(error) = error.filter(|_| result.is_none() && (matches_request || refusal)) else {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "the running Ardia sent an invalid reply",
+            "the running Lucius sent an invalid reply",
         ));
     };
     if refusal && error.get("code").and_then(Value::as_str) == Some("busy") {
@@ -1028,8 +1030,8 @@ fn send_link(
     let message = error
         .get("message")
         .and_then(Value::as_str)
-        .unwrap_or("the running Ardia refused");
-    log::warn!("a link didn't open in the running Ardia: {message}");
+        .unwrap_or("the running Lucius refused");
+    log::warn!("a link didn't open in the running Lucius: {message}");
     Ok(LinkReply::Refused)
 }
 
@@ -1085,7 +1087,7 @@ fn forward_lines_before(
             }
             Ok(LinkReply::Unsent) => return LinkAttempt::Unsent,
             Err(problem) => {
-                log::warn!("a link didn't open in the running Ardia: {problem}");
+                log::warn!("a link didn't open in the running Lucius: {problem}");
                 break;
             }
         }
@@ -1150,7 +1152,7 @@ fn connect_pipe_patiently(
                     }
                     io::Error::new(
                         io::ErrorKind::PermissionDenied,
-                        "the control pipe doesn't belong to the data folder's running Ardia",
+                        "the control pipe doesn't belong to the data folder's running Lucius",
                     )
                 }
                 Err(problem) => problem,
@@ -1227,7 +1229,7 @@ pub(crate) fn forward_pipe_links(
         pipe = match connect(retry_deadline) {
             Ok(pipe) => pipe,
             Err(problem) => {
-                log::warn!("the running Ardia didn't free a control slot: {problem}");
+                log::warn!("the running Lucius didn't free a control slot: {problem}");
                 return Ok(());
             }
         };
@@ -1451,7 +1453,7 @@ mod tests {
         );
         assert_eq!(
             code, 0,
-            "the links wait for the running Ardia instead of being lost"
+            "the links wait for the running Lucius instead of being lost"
         );
         assert_eq!(
             take_queued(&queue),
@@ -1567,19 +1569,19 @@ mod tests {
 
         let hangs_up = serve(false);
         assert_eq!(
-            leave_for_later(&config, Some(&queue), "Another Ardia"),
+            leave_for_later(&config, Some(&queue), "Another Lucius"),
             None
         );
         finish(hangs_up);
         assert_eq!(
             take_queued(&queue),
             ["https://example.com/a"],
-            "a running Ardia that hangs up leaves the link queued"
+            "a running Lucius that hangs up leaves the link queued"
         );
 
         let drains = serve(true);
         assert_eq!(
-            leave_for_later(&config, Some(&queue), "Another Ardia"),
+            leave_for_later(&config, Some(&queue), "Another Lucius"),
             Some(0)
         );
         assert_eq!(finish(drains), [["https://example.com/a"]]);

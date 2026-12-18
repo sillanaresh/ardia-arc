@@ -1155,7 +1155,7 @@ fn linux_window_the_desktop_titles_keeps_only_the_menu_where_hidden_puts_it(
             titled_by_desktop(browser.handle.into(), cx, false);
             assert!(
                 browser.bounds(cx, close).is_some(),
-                "{case}: the buttons come back once Ardia draws the frame"
+                "{case}: the buttons come back once Lucius draws the frame"
             );
         }
     }
@@ -1198,7 +1198,7 @@ fn linux_settings_and_little_ardia_leave_the_window_buttons_to_a_desktop_title_b
         })
         .expect("little ardia opens");
     cx.run_until_parked();
-    for (name, window) in [("Settings", settings.into()), ("Little Ardia", little)] {
+    for (name, window) in [("Settings", settings.into()), ("Little Lucius", little)] {
         assert_eq!(caption_buttons_in(window, cx), 3, "{name}: its own frame");
         titled_by_desktop(window, cx, true);
         assert_eq!(
@@ -1270,7 +1270,7 @@ fn linux_windows_draw_their_own_frame_unless_the_window_buttons_are_hidden(
     let windows = [
         ("browser", browser.handle.into()),
         ("Settings", settings),
-        ("Little Ardia", little),
+        ("Little Lucius", little),
     ];
     for (style, wanted) in [
         ("native", own),
@@ -1297,7 +1297,7 @@ fn linux_windows_draw_their_own_frame_unless_the_window_buttons_are_hidden(
     }
     assert!(
         browser.bounds(cx, "traffic-light-close").is_some(),
-        "the lights are back once Ardia draws the frame again"
+        "the lights are back once Lucius draws the frame again"
     );
 }
 

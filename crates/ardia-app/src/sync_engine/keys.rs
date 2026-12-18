@@ -628,7 +628,7 @@ mod tests {
         let sealed = crate::os_secrets::dpapi::protect(
             &[8u8; 32],
             Some(b"ardia-sync-key/v1/test-instance/DEVICE6"),
-            "Ardia sync key",
+            "Lucius sync key",
         )
         .unwrap();
         std::fs::create_dir_all(dir.path().join("Sync")).unwrap();

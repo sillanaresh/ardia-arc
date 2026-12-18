@@ -4,8 +4,8 @@ pub(super) fn title(kind: UtilityWindowKind) -> &'static str {
     ardia_ui::i18n::t(match kind {
         UtilityWindowKind::Settings => "Settings",
         UtilityWindowKind::Import => "Import",
-        UtilityWindowKind::Onboarding => "Welcome to Ardia",
-        UtilityWindowKind::Intro => "Ardia",
+        UtilityWindowKind::Onboarding => "Welcome to Lucius",
+        UtilityWindowKind::Intro => "Lucius",
         UtilityWindowKind::PluginInspector => ardia_ui::plugins::inspector::TITLE,
     })
 }

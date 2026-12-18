@@ -15,7 +15,7 @@ pub const PASSWORD_DECISIONS: [&str; 5] = ["save", "update", "never", "notNow", 
 pub const AUTOFILL_DECISIONS: [&str; 3] = ["accept", "decline", "dismiss"];
 
 const CLOSED: &str =
-    "The prompt closed or changed before Ardia could answer it; list the prompts again.";
+    "The prompt closed or changed before Lucius could answer it; list the prompts again.";
 
 macro_rules! answered_by_the_person {
     () => {

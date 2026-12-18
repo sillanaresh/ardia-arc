@@ -148,7 +148,7 @@ impl AppCoordinator {
 
     pub(crate) fn open_relaunch_window(&self) {
         if self.is_shutting_down() {
-            log::info!("another launch asked for a window while Ardia quits");
+            log::info!("another launch asked for a window while Lucius quits");
             return;
         }
         ardia_telemetry::counts::count(WINDOWS_OPENED);

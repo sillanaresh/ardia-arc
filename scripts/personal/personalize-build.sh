@@ -43,8 +43,8 @@ else
 fi
 
 set_string CFBundleIdentifier "$bundle_id"
-set_string CFBundleName Ardia
-set_string CFBundleDisplayName Ardia
+set_string CFBundleName Lucius
+set_string CFBundleDisplayName Lucius
 set_string CFBundleShortVersionString "$ARDIA_VERSION"
 set_string CFBundleVersion "$ARDIA_BUILD"
 set_string ArdiaMacApp gpui
@@ -53,6 +53,8 @@ for key in SUFeedURL SUPublicEDKey SUEnableAutomaticChecks SUAutomaticallyUpdate
   plutil -remove "$key" "$plist" 2>/dev/null || true
 done
 plutil -lint -s "$plist"
+
+python3 -I "$repo/scripts/personal/brand-engine.py" "$app"
 
 identity="${ARDIA_SIGN_IDENTITY:-$(security find-identity -v -p codesigning | sed -n 's/.*"\(Apple Development: [^"]*\)".*/\1/p' | head -1)}"
 identity="${identity:--}"

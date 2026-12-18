@@ -77,7 +77,7 @@ impl Tx<'_> {
     ) -> Result<TabId, ActionError> {
         let w = self.require_window(window)?;
         if w.kind == WindowKind::LittleArdia {
-            return Err(ActionError::Invalid("Little Ardia doesn't peek"));
+            return Err(ActionError::Invalid("Little Lucius doesn't peek"));
         }
         if !w.kind.has_tabs() {
             return Err(ActionError::Invalid("this window doesn't hold tabs"));

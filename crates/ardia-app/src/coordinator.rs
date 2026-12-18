@@ -996,7 +996,7 @@ impl AppCoordinator {
         path: Option<std::path::PathBuf>,
     ) {
         let disabled = path.is_none().then(|| {
-            let note = "Control socket disabled. Restart Ardia without --no-ipc to enable it.";
+            let note = "Control socket disabled. Restart Lucius without --no-ipc to enable it.";
             log::info!("{note}");
             note.to_owned()
         });
@@ -1897,7 +1897,7 @@ impl AppCoordinator {
         if let Action::CloseWindow { window } = &action {
             crate::window_frames::flush(window);
             if self.is_shutting_down() {
-                log::debug!("{window} stays in the session while Ardia quits");
+                log::debug!("{window} stays in the session while Lucius quits");
                 return Ok(Outcome::default());
             }
             crate::little_handoff::close_asked(self, window);
@@ -2899,7 +2899,7 @@ impl AppCoordinator {
             .or_else(|| admit_incoming_url(url))
         else {
             ardia_telemetry::counts::count("incoming_links_refused");
-            log::info!("refused a link from another app that Ardia doesn't open");
+            log::info!("refused a link from another app that Lucius doesn't open");
             self.settle_link(batch, None);
             return false;
         };
@@ -2924,7 +2924,7 @@ impl AppCoordinator {
                         Some(target) => target,
                         None => {
                             ardia_telemetry::counts::count("incoming_links_refused");
-                            log::info!("refused a rewritten link Ardia doesn't open");
+                            log::info!("refused a rewritten link Lucius doesn't open");
                             return me.settle_link(batch, None);
                         }
                     }
@@ -3534,7 +3534,7 @@ impl AppCoordinator {
         let (held_for, held) = self.bridge.lock().windows_installer.take()?;
         if committed != Some(held_for) {
             log::info!(
-                "[updater] Ardia is stopping without the quit the update asked for, so it won't install"
+                "[updater] Lucius is stopping without the quit the update asked for, so it won't install"
             );
             return None;
         }

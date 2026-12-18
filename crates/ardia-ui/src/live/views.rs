@@ -309,7 +309,7 @@ pub fn calendar_preview(
     let body: AnyElement = match preview_body(view, now) {
         PreviewBody::SignIn { blocked: true } => div()
             .py(px(4.))
-            .child(note(view.request_error.clone().unwrap_or_else(|| "Allow Ardia in System Settings › Privacy & Security › Calendars to see your meetings here.".into())))
+            .child(note(view.request_error.clone().unwrap_or_else(|| "Allow Lucius in System Settings › Privacy & Security › Calendars to see your meetings here.".into())))
             .child(settings_link())
             .into_any_element(),
         PreviewBody::SignIn { blocked: false } => div()

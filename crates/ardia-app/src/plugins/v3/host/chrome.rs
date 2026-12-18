@@ -103,7 +103,7 @@ pub fn module(ctx: &Arc<PluginCtx>) -> HostModule {
     let commands_ctx = Arc::clone(ctx);
     let notify_ctx = Arc::clone(ctx);
     HostModule::new(MODULE)
-        .doc("Adds views to Ardia's chrome slots and dock rails, and shows notifications.")
+        .doc("Adds views to Lucius's chrome slots and dock rails, and shows notifications.")
         .async_fn(
             "registerSlot",
             Signature::new()

@@ -5417,7 +5417,7 @@ impl BrowserWindowView {
         let title = self
             .active_tab()
             .map(|tab| tab.display_title())
-            .unwrap_or_else(|| "Ardia".to_owned());
+            .unwrap_or_else(|| "Lucius".to_owned());
         if title != self.title {
             window.set_window_title(&title);
             self.title = title;
