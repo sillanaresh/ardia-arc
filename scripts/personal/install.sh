@@ -75,7 +75,7 @@ PY
 
 echo "Installed Lucius."
 echo "The app you had and your old config are saved in $backup"
-echo "Open Lucius. If macOS asks about \"Ardia Safe Storage\", choose Always Allow."
+echo "Open Lucius."
 if [[ -n "$had" ]]; then
   echo "To go back: quit Lucius, then run: rm -rf \"$installed\" && mv \"$backup/$had\" \"/Applications/$had\""
 fi
