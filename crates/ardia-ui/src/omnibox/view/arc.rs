@@ -17,6 +17,7 @@ pub const SEARCH_LIFT: f32 = 1.0;
 pub const FIELD_LIFT: f32 = -1.0;
 pub const PLACEHOLDER: &str = "Search or Enter URL...";
 pub const PLACEHOLDER_INK: f32 = 0.57;
+pub const FIELD_INK: f32 = 0.75;
 pub const CARET: u32 = 0x0270fb;
 pub const DIVIDER: f32 = 0.5;
 pub const DIVIDER_INSET: f32 = 11.5;
@@ -34,8 +35,9 @@ pub const TILE: f32 = 24.0;
 pub const TILE_RADIUS: f32 = 4.0;
 pub const TITLE_GAP: f32 = 8.0;
 pub const TITLE_FONT: f32 = 13.0;
-pub const TITLE_INK: f32 = 0.84;
-pub const HINT_INK: f32 = 0.39;
+pub const TITLE_INK: f32 = 0.8;
+pub const HINT_INK: f32 = 0.33;
+pub const GLYPH_INK: f32 = 0.7;
 pub const HINT_GAP: f32 = 8.5;
 pub const ARROW_BOX: f32 = 24.0;
 pub const ARROW_RADIUS: f32 = 4.0;
@@ -183,7 +185,9 @@ pub fn list_height(c: &Chrome, variant: Variant, rows: usize) -> f32 {
 
 pub fn field_style(look: &Look, mut style: InputStyle) -> InputStyle {
     style.font_size = FIELD_FONT;
+    style.weight = FontWeight::MEDIUM;
     if !look.dark {
+        style.text = gpui::black().opacity(FIELD_INK);
         style.placeholder = gpui::black().opacity(PLACEHOLDER_INK);
         style.caret = gpui::rgb(CARET).into();
     }
@@ -296,7 +300,17 @@ fn tile(c: &Chrome, s: &Suggestion, selected: bool, ink: Hsla) -> AnyElement {
         .items_center()
         .justify_center()
         .when(selected, |this| this.bg(gpui::white()))
-        .child(suggestion_icon(c, s, ink))
+        .child(match s {
+            Suggestion::Search { .. } => div()
+                .flex_none()
+                .size(px(ROW_ICON_BOX))
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(icon(Icon::Search, ROW_ICON, ink).weight(SymbolWeight::Semibold))
+                .into_any_element(),
+            _ => suggestion_icon(c, s, ink),
+        })
         .into_any_element()
 }
 
@@ -326,7 +340,7 @@ fn title(s: &Suggestion, plain: bool, ink: &Inks) -> AnyElement {
         .items_center()
         .whitespace_nowrap()
         .text_size(px(TITLE_FONT))
-        .font_weight(FontWeight::SEMIBOLD)
+        .font_weight(FontWeight::MEDIUM)
         .child(
             div()
                 .flex_shrink(0.)
@@ -341,7 +355,6 @@ fn title(s: &Suggestion, plain: bool, ink: &Inks) -> AnyElement {
                     .flex_shrink(1.)
                     .min_w_0()
                     .truncate()
-                    .font_weight(FontWeight::MEDIUM)
                     .text_color(ink.hint)
                     .child(SharedString::from(format!(" — {accessory}"))),
             )
@@ -406,8 +419,10 @@ pub fn row(
     let removable = live && !plain && removable_url(Some(s)).is_some();
     let icon_ink = if selected {
         highlight(c)
-    } else {
+    } else if c.p.dark {
         c.p.text_secondary
+    } else {
+        gpui::black().opacity(GLYPH_INK)
     };
     div()
         .id(("suggestion", index))
