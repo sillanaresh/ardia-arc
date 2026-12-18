@@ -102,6 +102,11 @@ pub fn open_browser_window(
     options.window_decorations = Some(window::client_frame::wanted_decorations(
         state.settings.window_buttons,
     ));
+    if opens_in_full_screen(&state, browser, target.background, cx) {
+        options.window_bounds = Some(gpui::WindowBounds::Fullscreen(bounds));
+        cx.default_global::<window::full_screen_restore::FullScreenRestore>()
+            .opened_full(target.window_id.clone());
+    }
     let id = target.window_id.clone();
     let view_host = Arc::clone(&host);
     let handle = cx.open_window(options, move |window, cx| {
@@ -113,6 +118,33 @@ pub fn open_browser_window(
     window::WindowRegistry::insert(target.window_id.clone(), handle, cx);
     host.register_gpui_window(target.window_id, handle.into());
     Ok(handle.into())
+}
+
+fn opens_in_full_screen(
+    state: &ardia_state::BrowserState,
+    browser: &ardia_state::windows::BrowserWindow,
+    background: bool,
+    cx: &App,
+) -> bool {
+    let restoring = cx
+        .try_global::<window::full_screen_restore::FullScreenRestore>()
+        .is_some_and(|restore| restore.armed());
+    let primary = || {
+        cx.primary_display()
+            .and_then(|display| display.uuid().ok())
+            .map(|uuid| uuid.to_string())
+    };
+    cfg!(target_os = "macos")
+        && !background
+        && !window::keeps_key_look()
+        && !restoring
+        && browser.kind == WindowKind::Main
+        && browser.is_full_screen()
+        && window::full_screen_restore::saved_order(state) == [browser.id.clone()]
+        && browser
+            .display
+            .as_deref()
+            .is_none_or(|saved| primary().is_some_and(|p| p.eq_ignore_ascii_case(saved)))
 }
 
 pub fn open_little_ardia_window(
