@@ -160,6 +160,7 @@ pub mod pointer_hold;
 pub mod policy;
 #[cfg(unix)]
 pub(crate) use ardia_fs::posix;
+pub mod page_markdown;
 pub mod power_up;
 pub mod premain;
 pub mod private_folder;

@@ -5507,6 +5507,10 @@ impl UiHost for AppCoordinator {
         self.fetch_search_suggestions(&profile_id, url)
     }
 
+    fn page_markdown(&self, tab_id: TabId) -> futures::channel::oneshot::Receiver<Option<String>> {
+        self.page_markdown_of(&tab_id)
+    }
+
     fn ntp_extras(&self) -> ardia_state::ntp_extras::NtpExtras {
         self.config
             .data_dir

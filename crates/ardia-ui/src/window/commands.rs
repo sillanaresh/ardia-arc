@@ -236,6 +236,41 @@ impl BrowserWindowView {
         self.push_toast(toast, window, cx);
     }
 
+    fn copy_page_markdown(
+        &mut self,
+        page: Option<Arc<Tab>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(tab) = page.filter(|t| !t.url.is_empty()) else {
+            return;
+        };
+        let reply = self.host.page_markdown(tab.id.clone());
+        cx.spawn_in(window, async move |view, cx| {
+            let text = reply.await.ok().flatten();
+            let _ = view.update_in(cx, |view, window, cx| {
+                let now = motion_clock::now_ms();
+                let toast = match text {
+                    Some(text) => {
+                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+                        crate::popovers::toast::copied(
+                            crate::i18n::t(COPIED_PAGE_MARKDOWN).to_owned(),
+                            now,
+                        )
+                    }
+                    None => crate::popovers::toast::toast(
+                        NO_PAGE_MARKDOWN,
+                        ardia_state::windows::ToastKind::Info,
+                        None,
+                        now,
+                    ),
+                };
+                view.push_toast(toast, window, cx);
+            });
+        })
+        .detach();
+    }
+
     fn copy_url(
         &mut self,
         markdown: bool,
@@ -1018,6 +1053,7 @@ impl BrowserWindowView {
             }
             Command::CopyUrl => self.copy_url(false, active, window, cx),
             Command::CopyUrlAsMarkdown => self.copy_url(true, active, window, cx),
+            Command::CopyPageAsMarkdown => self.copy_page_markdown(active, window, cx),
             Command::CopyOpenTabLinks => self.copy_open_tab_links(false, window, cx),
             Command::CopyOpenTabLinksAsMarkdown => self.copy_open_tab_links(true, window, cx),
             Command::FindInPage | Command::FindAndReplace if arg.is_some() => {
@@ -1838,6 +1874,8 @@ impl BrowserWindowView {
 
 pub const TORN_OFF_GRAB: (f64, f64) = (90.0, 70.0);
 pub const NO_PLAYING_TAB: &str = "No Other Tab Is Playing Sound";
+pub const COPIED_PAGE_MARKDOWN: &str = "Copied Page as Markdown";
+pub const NO_PAGE_MARKDOWN: &str = "Couldn't Copy This Page";
 
 pub fn torn_off_frame(
     from: ardia_state::model::Frame,

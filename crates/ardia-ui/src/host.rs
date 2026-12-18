@@ -678,6 +678,13 @@ pub trait UiHost: Send + Sync + 'static {
         reply
     }
 
+    fn page_markdown(&self, tab_id: TabId) -> futures::channel::oneshot::Receiver<Option<String>> {
+        let _ = tab_id;
+        let (answer, reply) = futures::channel::oneshot::channel();
+        let _ = answer.send(None);
+        reply
+    }
+
     fn ntp_extras(&self) -> ardia_state::ntp_extras::NtpExtras {
         ardia_state::ntp_extras::NtpExtras::default()
     }

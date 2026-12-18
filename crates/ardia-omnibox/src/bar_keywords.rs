@@ -91,6 +91,18 @@ pub const BAR_KEYWORDS: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "copyPageAsMarkdown",
+        &[
+            "copy page",
+            "copy article",
+            "page as markdown",
+            "copy for chatgpt",
+            "copy for claude",
+            "copy text for ai",
+            "copy page text",
+        ],
+    ),
+    (
         "goToPlayingTab",
         &[
             "playing tab",

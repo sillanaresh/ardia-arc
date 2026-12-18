@@ -192,7 +192,7 @@ async fn open_world(engine: &dyn BrowserEngine, engine_tab: EngineTabId) -> Opti
     world.get("executionContextId")?.as_i64()
 }
 
-async fn evaluate_in_world(
+pub(crate) async fn evaluate_in_world(
     engine: &dyn BrowserEngine,
     engine_tab: EngineTabId,
     mut world: Option<i64>,
@@ -280,6 +280,18 @@ impl AppCoordinator {
         look_of(&self.store.snapshot(), self.system_dark())
     }
 
+    pub(crate) fn reader_world(&self, engine_tab: EngineTabId) -> Option<i64> {
+        self.bridge.lock().readers.worlds.get(&engine_tab).copied()
+    }
+
+    pub(crate) fn keep_reader_world(&self, engine_tab: EngineTabId, world: Option<i64>) {
+        let mut bridge = self.bridge.lock();
+        match world {
+            Some(world) => bridge.readers.worlds.insert(engine_tab, world),
+            None => bridge.readers.worlds.remove(&engine_tab),
+        };
+    }
+
     fn call_reader(
         &self,
         tab: &TabId,
@@ -289,20 +301,14 @@ impl AppCoordinator {
         let (Some(engine), Some(engine_tab)) = (self.engine(), self.engine_tab(tab)) else {
             return;
         };
-        let world = self.bridge.lock().readers.worlds.get(&engine_tab).copied();
+        let world = self.reader_world(engine_tab);
         let me = self.weak();
         self.spawn(async move {
             let (value, world) = evaluate_in_world(engine.as_ref(), engine_tab, world, &code).await;
             let Some(me) = me.upgrade() else {
                 return;
             };
-            {
-                let mut bridge = me.bridge.lock();
-                match world {
-                    Some(world) => bridge.readers.worlds.insert(engine_tab, world),
-                    None => bridge.readers.worlds.remove(&engine_tab),
-                };
-            }
+            me.keep_reader_world(engine_tab, world);
             then(&me, value.as_ref().and_then(report_of));
         });
     }
