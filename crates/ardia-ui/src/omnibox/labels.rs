@@ -86,6 +86,24 @@ pub fn suggestion_labels(s: &Suggestion) -> (String, Option<String>) {
     }
 }
 
+pub fn arc_row_labels(s: &Suggestion) -> (String, Option<String>) {
+    let (title, accessory) = suggestion_labels(s);
+    match s {
+        Suggestion::Page {
+            url, tab_id: None, ..
+        } if accessory.is_some() => {
+            let site =
+                ardia_state::omnibox::url::display_host(&ardia_state::omnibox::url::host_of(url));
+            if site.is_empty() {
+                (title, accessory)
+            } else {
+                (title, Some(clip_row_text(&site)))
+            }
+        }
+        _ => (title, accessory),
+    }
+}
+
 pub fn destination_label(s: Option<&Suggestion>) -> String {
     match s {
         Some(Suggestion::Search { engine, .. }) => engine.clone(),
@@ -159,6 +177,34 @@ mod tests {
         assert_eq!(
             suggestion_labels(&page("   ", Some("t1"), false)),
             ("github.com/ardia".into(), Some("Switch to Tab".into()))
+        );
+        let visit = |url: &str| Suggestion::Page {
+            url: url.into(),
+            title: "Gmail".into(),
+            favicon: None,
+            tab_id: None,
+            bookmarked: false,
+            visited: true,
+        };
+        assert_eq!(
+            arc_row_labels(&visit(
+                "https://mail.google.com/mail/u/0/?service=mail&flowName=GlifWebSignIn"
+            )),
+            ("Gmail".into(), Some("mail.google.com".into()))
+        );
+        assert_eq!(
+            arc_row_labels(&visit("https://www.youtube.com/watch?v=1")).1,
+            Some("youtube.com".into())
+        );
+        let file = visit("file:///Users/me/notes.html");
+        assert_eq!(arc_row_labels(&file), suggestion_labels(&file));
+        assert_eq!(
+            arc_row_labels(&page("Ardia", Some("t1"), false)),
+            ("Ardia".into(), Some("Switch to Tab".into()))
+        );
+        assert_eq!(
+            arc_row_labels(&page("", None, true)),
+            ("github.com/ardia".into(), None)
         );
         let bang = Suggestion::Search {
             query: "cats".into(),

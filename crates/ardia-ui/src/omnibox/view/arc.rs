@@ -1,6 +1,7 @@
 use super::*;
 use crate::icon_picker::symbols::SymbolWeight;
 use crate::omnibox::frame::{WINDOW_MARGIN, centred_bar_left};
+use crate::omnibox::labels::arc_row_labels;
 use crate::primitives::text_input::InputStyle;
 
 pub const PART: &str = "arcCommandBar";
@@ -329,7 +330,7 @@ fn arrow_box(ink: &Inks) -> AnyElement {
 }
 
 fn title(s: &Suggestion, plain: bool, ink: &Inks) -> AnyElement {
-    let (title, accessory) = suggestion_labels(s);
+    let (title, accessory) = arc_row_labels(s);
     let accessory = accessory.filter(|_| !plain);
     div()
         .ml(px(TITLE_GAP))
@@ -400,7 +401,7 @@ pub fn row(
             .or_else(|| row_hint(s))
             .map(|hint| hint.trim_end_matches('\u{21e5}').trim_end().to_owned())
     };
-    let spoken = match (suggestion_labels(s), &label) {
+    let spoken = match (arc_row_labels(s), &label) {
         ((title, _), Some(label)) if switches => format!("{title} \u{2014} {label}"),
         ((title, Some(accessory)), Some(label)) => {
             format!("{title} \u{2014} {accessory} \u{2014} {label}")
