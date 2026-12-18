@@ -22,7 +22,7 @@ impl ControlError {
 
 pub use crate::control_protocol::CONTROL_OFF;
 
-pub const LEFT_BEFORE_ANSWER: &str = "The connection closed before Lucius answered.";
+pub const LEFT_BEFORE_ANSWER: &str = "The connection closed before Ardia answered.";
 
 pub const COMMANDS_BESIDE_PRIVATE_WINDOWS: &[&str] = &[
     "quit",
@@ -123,7 +123,7 @@ impl AppCoordinator {
                 if !crate::synthetic_input::enabled() {
                     return Err(ControlError::new(
                         "refused",
-                        "input is only available when Lucius starts with ARDIA_TEST_INPUT=1",
+                        "input is only available when Ardia starts with ARDIA_TEST_INPUT=1",
                     ));
                 }
                 let steps = crate::synthetic_input::parse(params)
@@ -601,7 +601,7 @@ pub(crate) fn claim_first_instance<T>(
                 if exists() {
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::AddrInUse,
-                        "another Lucius is serving this control pipe",
+                        "another Ardia is serving this control pipe",
                     ));
                 }
                 refused = Some(problem);
@@ -937,7 +937,7 @@ pub mod socket {
             ardia_telemetry::counts::count("cli_socket_lock_refusals");
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                "The socket's lock file isn't yours alone, so Lucius won't serve this data folder.",
+                "The socket's lock file isn't yours alone, so Ardia won't serve this data folder.",
             ));
         }
         match FileLock::try_acquire(lock) {
@@ -946,7 +946,7 @@ pub mod socket {
                 ardia_telemetry::counts::count("cli_socket_lock_refusals");
                 Err(io::Error::new(
                     io::ErrorKind::AddrInUse,
-                    "Another Lucius is serving this data folder.",
+                    "Another Ardia is serving this data folder.",
                 ))
             }
         }
@@ -975,13 +975,13 @@ pub mod socket {
             if UnixStream::connect(path).is_ok() {
                 return Err(io::Error::new(
                     io::ErrorKind::AddrInUse,
-                    "another Lucius already answers on this control socket",
+                    "another Ardia already answers on this control socket",
                 ));
             }
             if identity(path) != stale {
                 return Err(io::Error::new(
                     io::ErrorKind::AlreadyExists,
-                    "the control socket changed while Lucius checked it, so it stays",
+                    "the control socket changed while Ardia checked it, so it stays",
                 ));
             }
             std::fs::remove_file(path)?;
@@ -1488,7 +1488,7 @@ pub mod socket {
             let _ = self.stream.shutdown(std::net::Shutdown::Both);
             io::Error::new(
                 io::ErrorKind::TimedOut,
-                "the program's approval ran out while Lucius waited for it to read",
+                "the program's approval ran out while Ardia waited for it to read",
             )
         }
     }
@@ -2049,7 +2049,7 @@ pub mod socket {
                 .program_control_note()
                 .expect("explain the unavailable socket");
             assert!(
-                note.contains("Another Lucius is serving this data folder"),
+                note.contains("Another Ardia is serving this data folder"),
                 "{note}"
             );
             drop(held);

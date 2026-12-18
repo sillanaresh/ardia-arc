@@ -175,7 +175,7 @@ fn chromium_save_and_update_prompts_show_only_when_ardia_keeps_passwords() {
             );
             assert!(
                 passwords_offered(&b),
-                "{manager:?}: logins already saved in Lucius keep filling"
+                "{manager:?}: logins already saved in Ardia keep filling"
             );
         }
     }

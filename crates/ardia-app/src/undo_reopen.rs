@@ -738,7 +738,7 @@ mod tests {
             })
         }
         let mut bar = crate::menu_bridge::native::menu_bar(&MenuContext {
-            app_name: "Lucius".into(),
+            app_name: "Ardia".into(),
             ..MenuContext::default()
         });
         let undo = |bar: &ardia_engine::macos::menu::MenuBar| {

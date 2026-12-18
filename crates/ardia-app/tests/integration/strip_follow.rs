@@ -278,13 +278,13 @@ fn chromiums_pick_after_a_close_leaves_ardias_own_pick_in_place() {
     let picked = h.active(&window);
     assert_eq!(
         picked, a,
-        "Lucius's After closing a tab pick stays, though Chromium picked the last tab"
+        "Ardia's After closing a tab pick stays, though Chromium picked the last tab"
     );
     let engine_window = h.app.engine_window(&window).unwrap();
     assert_eq!(
         h.engine.active_tab(engine_window),
         h.app.engine_tab(&picked),
-        "Chromium shows the tab Lucius picked"
+        "Chromium shows the tab Ardia picked"
     );
 }
 

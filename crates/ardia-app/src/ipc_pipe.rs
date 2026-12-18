@@ -302,7 +302,7 @@ fn taken_when_busy(problem: io::Error) -> io::Error {
     if problem.raw_os_error() == Some(ERROR_PIPE_BUSY as i32) {
         return io::Error::new(
             io::ErrorKind::AddrInUse,
-            "another Lucius is serving this control pipe",
+            "another Ardia is serving this control pipe",
         );
     }
     problem
@@ -391,7 +391,7 @@ impl ControlServer {
         let instances = create_pool(data, &name, &descriptor).map_err(|problem| {
             io::Error::new(
                 problem.kind(),
-                format!("Lucius can't reserve the control pipe instances ({problem})"),
+                format!("Ardia can't reserve the control pipe instances ({problem})"),
             )
         })?;
         crate::control_events::record_launch(&coordinator.store().snapshot());

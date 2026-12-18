@@ -114,7 +114,7 @@ impl OnboardingWindowView {
         } else if frame.open < 0.5 {
             "Finder"
         } else {
-            "Lucius"
+            "Ardia"
         };
         let layer = || {
             div()

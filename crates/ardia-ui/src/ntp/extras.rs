@@ -748,7 +748,7 @@ fn postcard(
             .child(
                 div()
                     .id("ntp-postcard-card")
-                    .a11y_button("What's new in Lucius")
+                    .a11y_button("What's new in Ardia")
                     .w(px(card.w))
                     .h(px(card.h))
                     .rounded(px(CARD_RADIUS))

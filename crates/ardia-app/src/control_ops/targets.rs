@@ -9,7 +9,7 @@ use crate::coordinator::AppCoordinator;
 use crate::ipc::ControlError;
 
 pub const STOPPED: &str =
-    "Control was turned off before Lucius made the change, so nothing changed.";
+    "Control was turned off before Ardia made the change, so nothing changed.";
 
 pub const NORMAL: &[&str] = &["normal"];
 pub const LITTLE: &[&str] = &["little"];
@@ -96,7 +96,7 @@ pub fn expect(ok: bool, message: &str) -> Result<(), ControlError> {
     } else {
         Err(ControlError::new(
             "failed",
-            format!("Lucius didn't do that: {message}"),
+            format!("Ardia didn't do that: {message}"),
         ))
     }
 }

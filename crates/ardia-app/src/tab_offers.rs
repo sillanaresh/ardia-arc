@@ -99,7 +99,7 @@ impl AppCoordinator {
             self.window_for_offer(&offer)
         };
         let Some((engine_window, window)) = target else {
-            log::info!("the engine offered a tab while no Lucius window takes tabs");
+            log::info!("the engine offered a tab while no Ardia window takes tabs");
             refuse("no window");
             return;
         };
@@ -113,7 +113,7 @@ impl AppCoordinator {
                 drop(bridge);
                 if new_tab_page {
                     log::info!(
-                        "{tab}, Chromium's New Tab page, is joining {window} as Lucius's New Tab"
+                        "{tab}, Chromium's New Tab page, is joining {window} as Ardia's New Tab"
                     );
                 } else {
                     log::info!("{tab}, which Chromium opened on its own, is joining {window}");

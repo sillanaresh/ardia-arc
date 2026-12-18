@@ -359,7 +359,7 @@ mod tests {
         let file = dir.join(DIALOG_FILE);
         let question = ardia_ui::Confirmation {
             title: "Recreate Sync Folder?".into(),
-            message: "Lucius will create a new sync folder.".into(),
+            message: "Ardia will create a new sync folder.".into(),
             confirm: "Recreate Folder".into(),
             destructive: false,
         };

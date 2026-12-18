@@ -293,7 +293,7 @@ impl AppCoordinator {
     pub fn diagnostics(&self) -> String {
         let state = self.store().snapshot();
         format!(
-            "Lucius {}\nengine: {:?}\nwindows: {}\ntabs: {}\nprofiles: {}\n{}",
+            "Ardia {}\nengine: {:?}\nwindows: {}\ntabs: {}\nprofiles: {}\n{}",
             crate::cli::current_app_version(),
             self.backend(),
             state.windows.len(),
@@ -1228,7 +1228,7 @@ pub mod native {
         let current_profile = focused_window.map(|w| w.profile_id.clone());
         let in_private = focused_window.is_some_and(|w| w.kind == WindowKind::Incognito);
         MenuContext {
-            app_name: "Lucius".into(),
+            app_name: "Ardia".into(),
             profiles: state
                 .profile_order
                 .iter()
@@ -2175,7 +2175,7 @@ mod tests {
         use ardia_engine::macos::menu::MenuContext;
         use ardia_ui::window::command_home::APP_MENU_COMMANDS;
         let bar = native::menu_bar(&MenuContext {
-            app_name: "Lucius".into(),
+            app_name: "Ardia".into(),
             ..MenuContext::default()
         });
         let app = routed_app();

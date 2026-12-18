@@ -395,12 +395,12 @@ fn finish_install(backend: &Backend, ready: Ready, channel: UpdateChannel, insta
                 version: display_version(&version),
                 downloaded: true,
             }));
-            log::info!("[updater] Lucius {version} is installed; relaunching into it");
+            log::info!("[updater] Ardia {version} is installed; relaunching into it");
             quit_to_relaunch();
         }
         Installed::Failed("cancelled") => {
             ardia_telemetry::counts::count("linux_update_install_cancels");
-            log::info!("[updater] the password prompt for Lucius {version} was dismissed");
+            log::info!("[updater] the password prompt for Ardia {version} was dismissed");
         }
         Installed::Failed(reason) => {
             ardia_telemetry::counts::count(if reason == "polkit" {
@@ -408,7 +408,7 @@ fn finish_install(backend: &Backend, ready: Ready, channel: UpdateChannel, insta
             } else {
                 "linux_update_install_failures"
             });
-            log::warn!("[updater] Lucius {version} didn't install: {reason}");
+            log::warn!("[updater] Ardia {version} didn't install: {reason}");
             if updates::discards_download(&installed) || reason == "missing" {
                 backend.forget_ready();
                 if channel == current_channel() {
@@ -606,7 +606,7 @@ impl Sparkle {
 
     fn begin(&self, fetch_package: bool, install_after: bool) {
         if installed_awaiting_relaunch() {
-            log::info!("[updater] an installed update waits for Lucius to relaunch");
+            log::info!("[updater] an installed update waits for Ardia to relaunch");
             note_later(SwitchEvent::Finished { failed: false });
             return;
         }
@@ -646,8 +646,8 @@ mod tests {
 
     fn notice(manager: Option<PackageManager>) -> UpdateNotice {
         UpdateNotice {
-            title: "Lucius 0.2.99 is available".to_owned(),
-            message: "You have Lucius 0.2.51.".to_owned(),
+            title: "Ardia 0.2.99 is available".to_owned(),
+            message: "You have Ardia 0.2.51.".to_owned(),
             release_page: kind::release_page("0.2.99"),
             manager,
         }
@@ -886,7 +886,7 @@ mod tests {
         assert_eq!(
             pending_downloaded(),
             Some(true),
-            "an installed update keeps the button lit until Lucius relaunches"
+            "an installed update keeps the button lit until Ardia relaunches"
         );
         assert!(installed_awaiting_relaunch());
         channel_switched(UpdateChannel::Nightly);

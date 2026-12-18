@@ -5,12 +5,12 @@ fn plugins_host(host: &MockUiHost) {
     use ardia_ui::plugins::disclosure::{
         AccessDisclosure, AccessItem, AccessToggle, Blast, ToggleState,
     };
-    let path_line = "Puts the ardia command on your PATH so terminals, scripts and agents can run it even while Lucius is closed";
+    let path_line = "Puts the ardia command on your PATH so terminals, scripts and agents can run it even while Ardia is closed";
     host.set_official_plugins(
         Some(vec![OfficialPlugin {
             name: "cli".into(),
             title: "Command Line".into(),
-            blurb: "Drive Lucius from your terminal or an agent.".into(),
+            blurb: "Drive Ardia from your terminal or an agent.".into(),
             icon: "terminal.fill".into(),
             state: OfficialPluginState::Installed,
             version: Some("0.9.0".into()),
@@ -24,14 +24,14 @@ fn plugins_host(host: &MockUiHost) {
             name: "cli".into(),
             title: "Command Line".into(),
             version: Some("0.9.0".into()),
-            description: "Drive Lucius from your terminal or an agent.".into(),
+            description: "Drive Ardia from your terminal or an agent.".into(),
             loads: true,
             official: true,
             programs: vec!["ardia".into()],
             consent: vec![
                 PluginLine {
                     icon: "terminal".into(),
-                    text: "Lucius control: the ardia command and programs you let in can use every tab and page, your signed-in sites, and uploads and downloads".into(),
+                    text: "Ardia control: the ardia command and programs you let in can use every tab and page, your signed-in sites, and uploads and downloads".into(),
                 },
                 PluginLine {
                     icon: "terminal".into(),
@@ -72,7 +72,7 @@ fn plugins_host(host: &MockUiHost) {
         id: "cli".into(),
         title: "Command Line".into(),
         version: "0.9.0".into(),
-        description: "Drive Lucius from your terminal or an agent.".into(),
+        description: "Drive Ardia from your terminal or an agent.".into(),
         items: vec![AccessItem {
             blast: Blast::Subprocesses,
             detail: path_line.into(),

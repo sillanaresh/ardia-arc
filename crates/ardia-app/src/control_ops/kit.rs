@@ -83,7 +83,7 @@ pub fn expect(ok: bool, message: impl AsRef<str>) -> Result<(), ControlError> {
 pub fn didnt(message: impl AsRef<str>) -> ControlError {
     ControlError::new(
         "failed",
-        format!("Lucius didn't do that: {}", message.as_ref()),
+        format!("Ardia didn't do that: {}", message.as_ref()),
     )
 }
 
@@ -97,7 +97,7 @@ pub fn refused(message: impl Into<String>) -> ControlError {
 
 pub fn unseen(outcome: impl std::fmt::Display) -> ControlError {
     refused(format!(
-        "{outcome}: Lucius asks the user first, and nobody can see that question here (Lucius runs in the background, or the question couldn't be shown)."
+        "{outcome}: Ardia asks the user first, and nobody can see that question here (Ardia runs in the background, or the question couldn't be shown)."
     ))
 }
 
@@ -143,7 +143,7 @@ pub fn page(rows: Vec<Value>, params: &Value) -> Value {
 }
 
 pub const STOPPED: &str =
-    "Control was turned off before Lucius made the change, so nothing changed.";
+    "Control was turned off before Ardia made the change, so nothing changed.";
 
 pub struct EngineTarget {
     pub engine: Arc<dyn ardia_engine::BrowserEngine>,

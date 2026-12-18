@@ -429,7 +429,7 @@ pub fn system_line() -> String {
         "Intel"
     };
     format!(
-        "Lucius {} · macOS · {arch}",
+        "Ardia {} · macOS · {arch}",
         crate::cli::current_app_version()
     )
 }

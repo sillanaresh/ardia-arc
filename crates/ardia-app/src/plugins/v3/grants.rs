@@ -289,7 +289,7 @@ impl GrantBook {
         written.map_err(|error| {
             log::warn!(target: "ardia_app::plugins::v3", "couldn't save plugin grants: {error}");
             ardia_telemetry::plugins_v3::failed(ardia_telemetry::plugins_v3::Failure::Grant);
-            format!("Lucius couldn't save plugin access ({error}), so the change won't last past a restart")
+            format!("Ardia couldn't save plugin access ({error}), so the change won't last past a restart")
         })
     }
 }
@@ -347,7 +347,7 @@ pub fn access_items(manifest: &ManifestV3) -> Vec<AccessItem> {
     flagged(
         caps.ardia_data,
         Blast::Filesystem,
-        "Lucius's internal data and config folders (profiles, sessions, history, favicons)",
+        "Ardia's internal data and config folders (profiles, sessions, history, favicons)",
     );
     flagged(
         caps.full_access,
@@ -413,7 +413,7 @@ pub fn access_items(manifest: &ManifestV3) -> Vec<AccessItem> {
     items
 }
 
-pub const CONTROLS_ARDIA_LINE: &str = "Lucius control: the ardia command and programs you let in can use every tab and page, your signed-in sites, and uploads and downloads";
+pub const CONTROLS_ARDIA_LINE: &str = "Ardia control: the ardia command and programs you let in can use every tab and page, your signed-in sites, and uploads and downloads";
 pub const FULL_ACCESS_LINE: &str = "Full access: enabled plugins can read and write files, run programs, and control tabs, private windows, and settings";
 pub const PRIVATE_WINDOWS_LINE: &str =
     "Private Windows: its panels and tab events reach private windows";
@@ -520,10 +520,10 @@ pub fn page_items(manifest: &ManifestV3) -> Vec<AccessItem> {
         items.push(AccessItem {
             blast: Blast::ChromeOverrides,
             detail: if sites.is_empty() {
-                "restyles Lucius's colors, glass and corners".to_owned()
+                "restyles Ardia's colors, glass and corners".to_owned()
             } else {
                 format!(
-                    "restyles Lucius's colors, glass and corners, with its own look on {}",
+                    "restyles Ardia's colors, glass and corners, with its own look on {}",
                     listed(&sites, 6)
                 )
             },

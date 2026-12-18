@@ -115,8 +115,7 @@ async fn run_on_coordinator(
         .ok_or_else(|| {
             LiveError::new(
                 LiveErrorKind::Other,
-                made_error
-                    .unwrap_or_else(|| "Lucius couldn't make an off-screen window".to_owned()),
+                made_error.unwrap_or_else(|| "Ardia couldn't make an off-screen window".to_owned()),
             )
         })?;
     let window = _reservation.window;

@@ -54,7 +54,7 @@ async fn fresh(engine: Arc<dyn BrowserEngine>, dir: String) -> Result<Vec<Value>
         .await
         .map_err(|e| {
             failed(format!(
-                "Lucius couldn't read the profile's extensions from Chromium: {e}"
+                "Ardia couldn't read the profile's extensions from Chromium: {e}"
             ))
         })?;
     Ok(reply
@@ -232,7 +232,7 @@ fn uninstall(c: &AppCoordinator, connection: u64, p: Value, done: Done) {
         let c = still_serving(&weak, connection)?;
         let Some(window) = crate::ipc::control_window(&now(&c)) else {
             return Err(refused(format!(
-                "{} wasn't removed: Lucius asks the user first, and no window is open to ask in.",
+                "{} wasn't removed: Ardia asks the user first, and no window is open to ask in.",
                 name_of(&x)
             )));
         };
@@ -310,7 +310,7 @@ fn install(c: &AppCoordinator, connection: u64, p: Value, done: Done) {
             return Err(ControlError::new(
                 "no_window",
                 format!(
-                    "Profile {} closed before Lucius made the change, so nothing changed.",
+                    "Profile {} closed before Ardia made the change, so nothing changed.",
                     t.profile
                 ),
             ));
@@ -367,7 +367,7 @@ fn configure(c: &AppCoordinator, connection: u64, p: Value, done: Done) {
         } else if let Some(on) = p.get("incognito").and_then(Value::as_bool) {
             let Some(allowed) = x.get("incognitoAllowed").and_then(Value::as_bool) else {
                 return Err(refused(format!(
-                    "Lucius can't confirm incognito eligibility for {name}, so Allow in Incognito stays as it is."
+                    "Ardia can't confirm incognito eligibility for {name}, so Allow in Incognito stays as it is."
                 )));
             };
             if x.get("path")
@@ -399,7 +399,7 @@ fn configure(c: &AppCoordinator, connection: u64, p: Value, done: Done) {
             return Err(ControlError::new(
                 "no_window",
                 format!(
-                    "Profile {} closed before Lucius made the change, so nothing changed.",
+                    "Profile {} closed before Ardia made the change, so nothing changed.",
                     t.profile
                 ),
             ));
@@ -412,19 +412,19 @@ fn configure(c: &AppCoordinator, connection: u64, p: Value, done: Done) {
             .is_err()
         {
             return Err(failed(format!(
-                "Lucius didn't do that: Chromium refused {name}'s {what} change, so nothing changed."
+                "Ardia didn't do that: Chromium refused {name}'s {what} change, so nothing changed."
             )));
         }
         c.refresh_extension_settings();
         let list = fresh(t.engine.clone(), t.dir.clone()).await.map_err(|e| {
             failed(format!(
-                "Lucius couldn't read the profile's extensions from Chromium after the change: {}",
+                "Ardia couldn't read the profile's extensions from Chromium after the change: {}",
                 e.message
             ))
         })?;
         let Some(after) = list.into_iter().find(|e| e["id"] == id.as_str()) else {
             return Err(failed(format!(
-                "Lucius didn't do that: {name} wasn't in the profile's extensions when Lucius read them back after the change."
+                "Ardia didn't do that: {name} wasn't in the profile's extensions when Ardia read them back after the change."
             )));
         };
         let took = match what {
@@ -456,7 +456,7 @@ fn configure(c: &AppCoordinator, connection: u64, p: Value, done: Done) {
                 sites.join(", ")
             };
             return Err(failed(format!(
-                "Lucius didn't do that: Chromium didn't leave {name}'s {what} as asked ({}, {shown_sites}, incognito {}).",
+                "Ardia didn't do that: Chromium didn't leave {name}'s {what} as asked ({}, {shown_sites}, incognito {}).",
                 after
                     .get("siteAccess")
                     .and_then(Value::as_str)
@@ -568,7 +568,7 @@ pub const METHODS: &[SocketMethod] = &[
     SocketMethod {
         name: "extensions.uninstall",
         mutates: true,
-        description: "Remove an extension; Lucius asks the user to confirm first",
+        description: "Remove an extension; Ardia asks the user to confirm first",
         params: extension_params,
         result: "{removed}",
         run: Run::Later(uninstall),

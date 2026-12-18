@@ -51,7 +51,7 @@ const RULED: &[&str] = &[
 ];
 
 const NO_WEBKIT: &str =
-    "WebKit isn't part of Lucius on this platform, so pages always open in Chromium";
+    "WebKit isn't part of Ardia on this platform, so pages always open in Chromium";
 
 const WEBKIT_HERE: bool = cfg!(target_os = "macos");
 
@@ -263,7 +263,7 @@ fn rule(
         "newTabUrl" => shaped(settings, key, value, || {
             let url = value.as_str().unwrap_or_default().trim().to_owned();
             if !url.is_empty() && ardia_state::new_tab_home::home_address(&url).is_none() {
-                return Err("newTabUrl: a New Tab page is an http or https address, about:blank, an extension page or a Lucius page".into());
+                return Err("newTabUrl: a New Tab page is an http or https address, about:blank, an extension page or an Ardia page".into());
             }
             one(json!(url))
         }),

@@ -544,7 +544,7 @@ impl fmt::Display for KeymapError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             KeymapError::Invalid(text) => write!(f, "{text:?} is not a valid key binding"),
-            KeymapError::Reserved(key) => write!(f, "{key:?} is reserved by Lucius"),
+            KeymapError::Reserved(key) => write!(f, "{key:?} is reserved by Ardia"),
             KeymapError::Full => write!(f, "too many plugin key bindings"),
         }
     }

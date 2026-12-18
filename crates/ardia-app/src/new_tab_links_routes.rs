@@ -465,7 +465,7 @@ fn a_rewritten_link_that_opens_little_ardia_loads_the_rewrite_there() {
     };
     assert!(
         f.until_answering(rewrite_links_only, PATIENCE, shown),
-        "Little Lucius shows {:?} and loads {:?}",
+        "Little Ardia shows {:?} and loads {:?}",
         f.app.state_tab(link).map(|tab| f.url_of(&tab)),
         f.engine.tab_info(link).map(|info| info.url)
     );
@@ -1066,7 +1066,7 @@ fn a_window_the_engine_opens_joins_the_space_in_front_when_spaces_share_data() {
     assert_eq!(
         popup_space(&little),
         work,
-        "with Little Lucius in front, its space wins over the last main window's"
+        "with Little Ardia in front, its space wins over the last main window's"
     );
 }
 
@@ -1103,7 +1103,7 @@ fn a_page_opened_tab_waiting_for_its_address_survives_little_ardia_opening_in_ar
     );
     f.app
         .dispatch_action(Action::PromoteLittleArdia { window: little })
-        .expect("open in Lucius");
+        .expect("open in Ardia");
     f.pump();
     let home_window = f
         .app
@@ -1140,7 +1140,7 @@ fn a_page_opened_tab_waiting_for_its_address_survives_little_ardia_opening_in_ar
                 state.tab(tab.as_str()).map(|t| t.window_id.clone()) == home()
             })
         }),
-        "the tab follows its page into Lucius: listed as {:?}, engine says {:?}",
+        "the tab follows its page into Ardia: listed as {:?}, engine says {:?}",
         f.app.state_tab(link),
         f.engine.tab_info(link).map(|info| info.url)
     );
@@ -1259,7 +1259,7 @@ fn a_chromium_new_tab_page_an_extension_inserts_is_ardias_new_tab_with_no_back_f
         };
         assert!(
             f.until(Duration::from_secs(3), shows_new_tab),
-            "{chromium_new_tab} inserted by Chromium is listed as Lucius's New Tab"
+            "{chromium_new_tab} inserted by Chromium is listed as Ardia's New Tab"
         );
         let listed = f.app.state_tab(inserted).expect("listed");
         f.app.show_internal_page(
@@ -1273,7 +1273,7 @@ fn a_chromium_new_tab_page_an_extension_inserts_is_ardias_new_tab_with_no_back_f
         let tab = state.tab(listed.as_str()).expect("the listed tab");
         assert!(
             !tab.live.can_go_back,
-            "{chromium_new_tab}: History over Lucius's New Tab has no Chromium page to go back to"
+            "{chromium_new_tab}: History over Ardia's New Tab has no Chromium page to go back to"
         );
     }
 }

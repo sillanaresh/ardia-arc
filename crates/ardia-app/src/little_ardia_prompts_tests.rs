@@ -74,7 +74,7 @@ impl Little {
                 url: Some("https://news.example/story".into()),
                 frame: None,
             })
-            .expect("a Little Lucius window")
+            .expect("a Little Ardia window")
             .window
             .expect("its id");
         let host: Arc<dyn UiHost> = app.clone();
@@ -89,14 +89,14 @@ impl Little {
                     cx,
                 )
             })
-            .expect("Little Lucius opens");
+            .expect("Little Ardia opens");
         settle(&app, cx);
         let tab = app
             .store()
             .snapshot()
             .active_tab(little.as_str())
             .map(|tab| tab.id.clone())
-            .expect("Little Lucius's tab");
+            .expect("Little Ardia's tab");
         Little {
             app,
             engine,
@@ -190,7 +190,7 @@ fn an_app_link_clicked_in_little_ardia_asks_there_and_cancel_and_open_answer_it(
     little.link_asks(cx, "x-cancel");
     assert!(
         little.shows(cx, "site-external-app-prompt"),
-        "the Open in app prompt shows in the Little Lucius window that asked"
+        "the Open in app prompt shows in the Little Ardia window that asked"
     );
     little.press(cx, "external-app-cancel");
     assert_eq!(little.resolved("x-cancel"), Some((false, false)));
@@ -225,7 +225,7 @@ fn an_ask_left_open_when_little_ardia_hands_its_tab_over_waits_in_the_browser_wi
         .dispatch_action(Action::PromoteLittleArdia {
             window: little.little.clone(),
         })
-        .expect("the tab opens in Lucius");
+        .expect("the tab opens in Ardia");
     settle(&little.app, cx);
     let state = little.app.store().snapshot();
     assert!(state.window(little.little.as_str()).is_none());
@@ -266,7 +266,7 @@ fn escape_from_the_page_keeps_little_ardia_open_while_its_ask_waits(cx: &mut Tes
             .snapshot()
             .window(little.little.as_str())
             .is_some(),
-        "Little Lucius stays open with its ask"
+        "Little Ardia stays open with its ask"
     );
     assert!(little.shows(cx, "site-external-app-prompt"));
     assert_eq!(little.resolved("x-escape"), None);
@@ -286,7 +286,7 @@ fn escape_from_the_page_keeps_little_ardia_open_while_its_ask_waits(cx: &mut Tes
             .snapshot()
             .window(little.little.as_str())
             .is_none(),
-        "with the ask answered, the page's Escape closes Little Lucius again"
+        "with the ask answered, the page's Escape closes Little Ardia again"
     );
 }
 
@@ -323,7 +323,7 @@ fn the_pages_escape_closes_little_ardia_once_back_hides_its_ask_behind_a_new_tab
         little
             .app
             .handle_unclaimed_escape_in_window(little.little.clone()),
-        "with no ask on screen, the page's Escape closes Little Lucius"
+        "with no ask on screen, the page's Escape closes Little Ardia"
     );
     settle(&little.app, cx);
     assert!(

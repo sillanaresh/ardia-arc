@@ -288,12 +288,12 @@ impl std::fmt::Display for OpenError {
             }
             OpenError::Oversized(problem) => write!(
                 f,
-                "sync's saved state has grown past what Lucius loads, so sync is paused and the state was left on disk unread: {problem}"
+                "sync's saved state has grown past what Ardia loads, so sync is paused and the state was left on disk unread: {problem}"
             ),
-            OpenError::Busy => write!(f, "another copy of Lucius is using this sync state"),
+            OpenError::Busy => write!(f, "another copy of Ardia is using this sync state"),
             OpenError::Ubiquitous => write!(
                 f,
-                "Lucius's data folder is in iCloud Drive, where sync can't save its state safely"
+                "Ardia's data folder is in iCloud Drive, where sync can't save its state safely"
             ),
             OpenError::Io(problem) => write!(f, "sync's state couldn't be read: {problem}"),
         }

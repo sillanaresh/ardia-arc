@@ -799,7 +799,7 @@ impl Shell {
         crate::updater::present_notice(cx, notice, carried, palette, move |url| {
             coordinator
                 .upgrade()
-                .ok_or_else(|| "Lucius is quitting".to_owned())?
+                .ok_or_else(|| "Ardia is quitting".to_owned())?
                 .open_in_tab_of(None, url)
         });
     }
@@ -852,9 +852,9 @@ impl Shell {
             Err(problem) => {
                 log::info!("ardia-ui didn't open {window} ({problem}), so a placeholder stands in");
                 let title = match kind {
-                    WindowKind::LittleArdia => "Little Lucius",
-                    WindowKind::Incognito => "Lucius — Incognito",
-                    _ => "Lucius",
+                    WindowKind::LittleArdia => "Little Ardia",
+                    WindowKind::Incognito => "Ardia — Incognito",
+                    _ => "Ardia",
                 };
                 match open_placeholder(
                     cx,
@@ -1654,7 +1654,7 @@ impl http_client::HttpClient for BoundedImageHttpClient {
 }
 
 pub const WINDOWS_APP_ID: &str = "Ardia.Browser";
-pub const WINDOWS_APP_NAME: &str = "Lucius";
+pub const WINDOWS_APP_NAME: &str = "Ardia";
 
 pub fn install(
     cx: &mut App,
@@ -1842,7 +1842,7 @@ impl DownloadsQuestion {
             )
         };
         Self {
-            title: format!("Are you sure you want to {verb} Lucius?"),
+            title: format!("Are you sure you want to {verb} Ardia?"),
             detail,
             leave: leave.to_owned(),
             keep: "Cancel".to_owned(),
@@ -1921,7 +1921,7 @@ fn ask_without_a_window(
 fn bind_menu_keys(cx: &mut App) {
     use crate::menu_bridge::native;
     let bar = native::menu_bar(&ardia_engine::macos::menu::MenuContext {
-        app_name: "Lucius".into(),
+        app_name: "Ardia".into(),
         ..Default::default()
     });
     let mut bindings = Vec::new();
@@ -2519,7 +2519,7 @@ mod tests {
         assert_eq!(run_out_checks(&mut shell, cx), 1);
         assert!(
             !app.take_effects().contains(&ShellEffect::Quit),
-            "Settings opened after the browser window closed, so Lucius stays"
+            "Settings opened after the browser window closed, so Ardia stays"
         );
 
         cx.update(|cx| settings.update(cx, |_, window, _| window.remove_window()))
@@ -2605,7 +2605,7 @@ mod tests {
 
         assert!(
             !app.is_shutting_down(),
-            "the relaunch the engine already answered keeps Lucius running"
+            "the relaunch the engine already answered keeps Ardia running"
         );
         assert!(!app.take_effects().contains(&ShellEffect::Quit));
         assert_eq!(app.store().snapshot().windows.len(), 1);
@@ -2806,7 +2806,7 @@ mod tests {
         assert_eq!(quitting.keep, "Cancel");
         assert_eq!(
             quitting.title,
-            format!("Are you sure you want to {verb} Lucius?")
+            format!("Are you sure you want to {verb} Ardia?")
         );
         assert_eq!(
             quitting.detail,

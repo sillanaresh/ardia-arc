@@ -200,7 +200,7 @@ pub(super) fn open_root(root: &str, expected: Option<Identity>) -> Result<Dir, L
     })?;
     if expected.is_some_and(|expected| identity(&folder).ok() != Some(expected)) {
         return Err(Listing::Failed(format!(
-            "“{}” isn’t the folder Lucius added any more.",
+            "“{}” isn’t the folder Ardia added any more.",
             last_component(root)
         )));
     }

@@ -26,7 +26,7 @@ pub fn module(ctx: &Arc<PluginCtx>) -> HostModule {
     let call_ctx = Arc::clone(ctx);
     let profiles_ctx = Arc::clone(ctx);
     HostModule::new(MODULE)
-        .doc("Calls Lucius's Chromium and WebKit engine services directly.")
+        .doc("Calls Ardia's Chromium and WebKit engine services directly.")
         .async_fn(
             "call",
             Signature::new()

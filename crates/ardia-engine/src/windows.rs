@@ -30,7 +30,7 @@ fn side(value: f64) -> i32 {
 
 pub(crate) fn create_hidden_window(frame: Rect) -> EngineResult<u64> {
     let class = wide("STATIC");
-    let title = wide("Lucius hidden pages");
+    let title = wide("Ardia hidden pages");
     let window = unsafe {
         CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,

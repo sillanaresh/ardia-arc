@@ -120,7 +120,7 @@ impl AppCoordinator {
                 return Err("only an open, non-incognito page can open in its app".into());
             }
             if self.internal_page_of(tab).is_some() {
-                return Err("Lucius's own pages don't support this command".into());
+                return Err("Ardia's own pages don't support this command".into());
             }
             if self.runs_in_webkit(tab) {
                 return self.run_webkit_page_command(tab, command);
@@ -132,7 +132,7 @@ impl AppCoordinator {
             return opened;
         }
         if self.internal_page_of(tab).is_some() {
-            return Err("Lucius's own pages don't support this command".into());
+            return Err("Ardia's own pages don't support this command".into());
         }
         if self.runs_in_webkit(tab) {
             return self.run_webkit_page_command(tab, command);

@@ -12,8 +12,8 @@ use crate::webkit::page_file::InspectorPanel;
 pub const IDC_DEV_TOOLS_CONSOLE: i32 = 40005;
 pub const IDC_DEV_TOOLS_INSPECT: i32 = 40023;
 pub const NO_FREEZE_RECORDS: &str = "Freeze records aren't kept on this platform.";
-pub const REPOSITORY: &str = "https://github.com/sillanaresh/ardia-arc";
-pub const ABOUT_NOTICE: &str = "Lucius is based on Lucius, © 2026 Mantra Patel. It is free software under the GNU General Public License v3, with ABSOLUTELY NO WARRANTY. Its source is at the link below. It's built on Chromium and uBlock Origin, each under its own license.";
+pub const REPOSITORY: &str = "https://github.com/ardia-browser/ardia";
+pub const ABOUT_NOTICE: &str = "© 2026 Mantra Patel. Ardia is free software under the GNU General Public License v3, with ABSOLUTELY NO WARRANTY. Its source is at the link below. It's built on Chromium and uBlock Origin, each under its own license.";
 
 pub const JUMP_TO_SELECTION_SCRIPT: &str = r#"(() => {
   const focused = () => {
@@ -63,11 +63,11 @@ pub fn display_version(version: &str) -> String {
     }
 }
 
-pub fn about_links(_version: &str) -> [(&'static str, String); 3] {
+pub fn about_links(version: &str) -> [(&'static str, String); 3] {
     [
-        ("Source code", format!("{REPOSITORY}/tree/main")),
-        ("License", format!("{REPOSITORY}/blob/main/LICENSE")),
-        ("Credits", format!("{REPOSITORY}/blob/main/NOTICE")),
+        ("Source code", format!("{REPOSITORY}/tree/v{version}")),
+        ("License", format!("{REPOSITORY}/blob/v{version}/LICENSE")),
+        ("Credits", format!("{REPOSITORY}/blob/v{version}/NOTICE")),
     ]
 }
 
@@ -2436,7 +2436,7 @@ mod tests {
                     url: Some("https://shop.example/item?utm_source=mail&id=7".into()),
                     frame: None,
                 })
-                .expect("a Little Lucius window")
+                .expect("a Little Ardia window")
                 .window
                 .expect("its id");
             let host: Arc<dyn UiHost> = app.clone();
@@ -2450,7 +2450,7 @@ mod tests {
                     cx,
                 )
             })
-            .expect("Little Lucius opens");
+            .expect("Little Ardia opens");
             settle(&app, cx);
             assert_eq!(app.focused_window().as_ref(), Some(&little));
             menu(&app, cx, "copyUrl");
@@ -2459,7 +2459,7 @@ mod tests {
             let state = app.store().snapshot();
             let toasts: Vec<&str> = state
                 .window(little.as_str())
-                .expect("Little Lucius")
+                .expect("Little Ardia")
                 .chrome
                 .toasts
                 .iter()

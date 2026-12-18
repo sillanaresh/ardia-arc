@@ -771,7 +771,7 @@ pub enum LeftOutReason {
 impl LeftOutReason {
     pub fn words(self) -> &'static str {
         match self {
-            LeftOutReason::Installed => "already in Lucius",
+            LeftOutReason::Installed => "already in Ardia",
             LeftOutReason::ManifestV2 => "uses Manifest V2, which Chrome no longer runs",
             LeftOutReason::Unpacked => "loaded unpacked in developer mode",
             LeftOutReason::Policy => "installed by your organization's policy",

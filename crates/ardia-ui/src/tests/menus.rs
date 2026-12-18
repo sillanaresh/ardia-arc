@@ -688,7 +688,7 @@ fn holding_option_in_the_profiles_menu_opens_a_profile_in_a_new_window(cx: &mut 
         little
             .iter()
             .all(|entry| matches!(entry, MenuEntry::Item(item) if item.alternate.is_none())),
-        "Little Lucius's profile menu has no new-window alternates, as before"
+        "Little Ardia's profile menu has no new-window alternates, as before"
     );
 }
 

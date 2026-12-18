@@ -295,7 +295,7 @@ mod tests {
             "Chromium's successor arrives first"
         );
         assert!(f.is_echo(&w, tab(1), now));
-        assert!(!f.closing_shown(&w, now), "Lucius's own pick landed");
+        assert!(!f.closing_shown(&w, now), "Ardia's own pick landed");
         f.shown_tab_closing(&w, now);
         assert!(!f.closing_shown(&w, now + ECHO_WINDOW + Duration::from_millis(1)));
         assert_eq!(f.kept(), (0, 0));

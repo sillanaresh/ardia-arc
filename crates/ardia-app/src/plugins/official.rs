@@ -100,10 +100,10 @@ impl FetchCode {
             }
             FetchCode::Failed => "Couldn't download it. Try again.",
             FetchCode::Verify => {
-                "The download didn't match the copy this version of Lucius trusts, so it wasn't installed."
+                "The download didn't match the copy this version of Ardia trusts, so it wasn't installed."
             }
             FetchCode::Cancelled => "Cancelled.",
-            FetchCode::Unsupported => "Not available in this version of Lucius.",
+            FetchCode::Unsupported => "Not available in this version of Ardia.",
         }
     }
 }
@@ -669,7 +669,7 @@ fn walk(
             }
             let body = read_exactly(tar, padded, &mut position).ok_or("the archive is damaged")?;
             let path = pax_path(&body[..entry.size as usize])
-                .ok_or("the archive has an extended header Lucius doesn't accept")?;
+                .ok_or("the archive has an extended header Ardia doesn't accept")?;
             next_path = Some(path.unwrap_or_default());
             continue;
         }
@@ -688,7 +688,7 @@ fn walk(
                 .first()
                 .is_some_and(|p| RESERVED.contains(&folded(p).as_str()))
         {
-            return Err(format!("{path} is a name Lucius keeps for itself"));
+            return Err(format!("{path} is a name Ardia keeps for itself"));
         }
         let joined = relative.join("/");
         if !seen.insert(joined.clone()) {
@@ -1429,14 +1429,14 @@ pub fn refusal(text: &str, entry: &PinEntry, pin: &[PinEntry]) -> Option<String>
     }
     if field("version") != Some(entry.version.as_str()) {
         return Some(format!(
-            "its plugin.json isn't version {}, the one this Lucius pins",
+            "its plugin.json isn't version {}, the one this Ardia pins",
             entry.version
         ));
     }
     for program in claimed_programs(text) {
         if !entry.reserved_programs.contains(&program) {
             return Some(format!(
-                "it claims {program}, which this Lucius doesn't reserve for it"
+                "it claims {program}, which this Ardia doesn't reserve for it"
             ));
         }
         let owner = pin
@@ -2031,7 +2031,7 @@ pub fn fetch(
         return Err(failed(
             FetchCode::Unsupported,
             FetchCause::Other,
-            format!("this Lucius doesn't pin an official {} plugin", entry.name),
+            format!("this Ardia doesn't pin an official {} plugin", entry.name),
         ));
     };
     if let Some(copy) = store.copy(&entry.name, &entry.sha256)
@@ -2154,7 +2154,7 @@ pub fn verify_and_publish(
             FetchCode::Verify,
             FetchCause::Mismatch,
             format!(
-                "the download doesn't match the copy this Lucius pins (SHA-256 {}…, not {}…)",
+                "the download doesn't match the copy this Ardia pins (SHA-256 {}…, not {}…)",
                 &held.sha[..12],
                 &entry.sha256[..12]
             ),

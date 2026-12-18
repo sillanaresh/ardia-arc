@@ -124,7 +124,7 @@ fn hostile_paths_are_refused_before_any_file_is_touched() {
                         made.staged
                             .iter()
                             .all(|copy| copy.starts_with(&scratch.uploads())),
-                        "a plain path is only ever copied into Lucius's own folder"
+                        "a plain path is only ever copied into Ardia's own folder"
                     );
                 }
             }

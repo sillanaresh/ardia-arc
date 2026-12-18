@@ -158,7 +158,7 @@ proptest! {
         tail_len in 1usize..64,
         fill in any::<u8>(),
     ) {
-        let prefix = "Lucius:";
+        let prefix = "Ardia:";
         let total_len = extra_chunks * CHUNK_BYTES + tail_len;
         let secret: Vec<u8> = (0..total_len)
             .map(|i| fill.wrapping_add((i % 251) as u8))

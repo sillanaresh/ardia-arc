@@ -86,7 +86,7 @@ impl AppCoordinator {
         {
             return;
         }
-        log::info!("the last window closed, so Lucius quits");
+        log::info!("the last window closed, so Ardia quits");
         ardia_telemetry::counts::count(LAST_WINDOW_QUITS);
         self.request_quit();
     }
@@ -267,7 +267,7 @@ mod tests {
         assert!(
             app.take_effects()
                 .contains(&crate::coordinator::ShellEffect::WindowsRanOut),
-            "a removed download no longer keeps Lucius running without windows"
+            "a removed download no longer keeps Ardia running without windows"
         );
         app.quit_if_no_window_is_left();
         assert!(quits(&app));

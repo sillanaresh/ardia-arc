@@ -174,7 +174,7 @@ pub fn release_notes_open(cx: &mut TestAppContext) -> Vec<Node> {
         cx,
         browser.handle.into(),
         Role::Button,
-        "What's new in Lucius",
+        "What's new in Ardia",
     );
     frames(&browser, cx, 800);
     tree(cx, browser.handle.into())

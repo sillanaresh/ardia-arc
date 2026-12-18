@@ -10,7 +10,7 @@ use super::table::{Done, Run, SocketMethod};
 use crate::coordinator::AppCoordinator;
 use crate::ipc::ControlError;
 
-const NOT_HERE_YET: &str = "This Lucius can't change the ad blocker's trusted sites from the ardia command yet; turn off Block Ads & Trackers in Site Controls for the site instead.";
+const NOT_HERE_YET: &str = "This Ardia can't change the ad blocker's trusted sites from the ardia command yet; turn off Block Ads & Trackers in Site Controls for the site instead.";
 
 fn origin_of(value: Option<&Value>) -> Result<String, ControlError> {
     let text = value.and_then(Value::as_str).unwrap_or_default();
@@ -201,12 +201,12 @@ fn clear_data(c: &AppCoordinator, _: u64, p: Value, done: Done) {
 fn ad_blocker_now(c: &AppCoordinator) -> Result<(bool, Vec<String>), ControlError> {
     let Some(view) = c.content_blocker_view() else {
         return Err(failed(
-            "Lucius couldn't read the ad blocker's state; try again in a moment.",
+            "Ardia couldn't read the ad blocker's state; try again in a moment.",
         ));
     };
     if !view.stats.ready && view.stats.error.is_some() {
         return Err(failed(
-            "Lucius couldn't read the ad blocker's state; try again in a moment.",
+            "Ardia couldn't read the ad blocker's state; try again in a moment.",
         ));
     }
     let mut allowed = view.allowed_hosts.clone();
@@ -251,7 +251,7 @@ fn allow_ads(c: &AppCoordinator, _: u64, p: Value, done: Done) {
             if e.to_string().contains("unknown") {
                 refused(NOT_HERE_YET)
             } else {
-                failed("Lucius couldn't check whether that's one site; try again.")
+                failed("Ardia couldn't check whether that's one site; try again.")
             }
         })?;
         let domains: Vec<Option<String>> = reply

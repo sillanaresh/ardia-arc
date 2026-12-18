@@ -867,8 +867,8 @@ mod tests {
         );
         assert_eq!(tab.label(), "github.com");
         assert_eq!(tab.display_title(), "github.com/ardia");
-        tab.title = "Lucius\non GitHub".into();
-        assert_eq!(tab.display_title(), "Lucius on GitHub");
+        tab.title = "Ardia\non GitHub".into();
+        assert_eq!(tab.display_title(), "Ardia on GitHub");
         tab.custom_title = Some("Code".into());
         assert_eq!(tab.label(), "Code");
         let blank = Tab::new(

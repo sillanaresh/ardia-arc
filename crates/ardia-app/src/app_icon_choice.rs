@@ -32,13 +32,13 @@ pub const DEFAULT_ARTWORK: &[u8] = include_bytes!(concat!(
 pub const VARIANTS: [Variant; 14] = [
     Variant {
         id: "default",
-        name: "Armor",
+        name: "Default",
         flat: false,
         artwork: None,
     },
     Variant {
         id: "midnight",
-        name: "Moonrise",
+        name: "Midnight",
         flat: false,
         artwork: art!("midnight"),
     },
@@ -50,37 +50,37 @@ pub const VARIANTS: [Variant; 14] = [
     },
     Variant {
         id: "plum",
-        name: "Violet",
+        name: "Plum",
         flat: false,
         artwork: art!("plum"),
     },
     Variant {
         id: "ocean",
-        name: "Sonar",
+        name: "Ocean",
         flat: false,
         artwork: art!("ocean"),
     },
     Variant {
         id: "mono",
-        name: "Stealth",
+        name: "Mono",
         flat: false,
         artwork: art!("mono"),
     },
     Variant {
         id: "noir",
-        name: "Gold",
+        name: "Noir",
         flat: false,
         artwork: art!("noir"),
     },
     Variant {
         id: "default-flat",
-        name: "Armor",
+        name: "Default",
         flat: true,
         artwork: art!("default-flat"),
     },
     Variant {
         id: "midnight-flat",
-        name: "Moonrise",
+        name: "Midnight",
         flat: true,
         artwork: art!("midnight-flat"),
     },
@@ -92,25 +92,25 @@ pub const VARIANTS: [Variant; 14] = [
     },
     Variant {
         id: "plum-flat",
-        name: "Violet",
+        name: "Plum",
         flat: true,
         artwork: art!("plum-flat"),
     },
     Variant {
         id: "ocean-flat",
-        name: "Sonar",
+        name: "Ocean",
         flat: true,
         artwork: art!("ocean-flat"),
     },
     Variant {
         id: "mono-flat",
-        name: "Stealth",
+        name: "Mono",
         flat: true,
         artwork: art!("mono-flat"),
     },
     Variant {
         id: "noir-flat",
-        name: "Gold",
+        name: "Noir",
         flat: true,
         artwork: art!("noir-flat"),
     },
@@ -803,7 +803,7 @@ mod platform {
             }
             if !crate::bundle_icon::still_names(&self.path, self.identity) {
                 log::debug!(
-                    "[app-icon] {} is no longer the bundle Lucius started from; not registering it",
+                    "[app-icon] {} is no longer the bundle Ardia started from; not registering it",
                     self.path.display()
                 );
                 return Registration::Skipped;
@@ -1138,7 +1138,7 @@ mod platform {
     pub const CHOICE_FILE: &str = "app-icon.json";
     const MAX_CHOICE_BYTES: usize = 1024;
     const WINDOW_ICON_PIXELS: u32 = 128;
-    const REFUSED_NOTE: &str = "Lucius can't change its window icon on this desktop yet.";
+    const REFUSED_NOTE: &str = "Ardia can't change its window icon on this desktop yet.";
 
     #[derive(Default)]
     struct Store {
@@ -1704,7 +1704,7 @@ mod tests {
         assert!(platform::record(shown(), Some(false)));
         assert_eq!(
             note(),
-            Some("Lucius can't change its window icon on this desktop yet.")
+            Some("Ardia can't change its window icon on this desktop yet.")
         );
         set("mono-flat", true);
         assert!(matches!(platform::next_step(shown()), Step::Nothing));

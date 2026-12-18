@@ -62,7 +62,7 @@ fn state() -> Option<Arc<BrowserState>> {
 
 fn guarded<T>(fallback: T, body: impl FnOnce() -> T) -> T {
     catch_unwind(AssertUnwindSafe(body)).unwrap_or_else(|_| {
-        log::warn!("an AppleScript request failed inside Lucius");
+        log::warn!("an AppleScript request failed inside Ardia");
         fallback
     })
 }
@@ -799,7 +799,7 @@ fn create_request(command: &AnyObject) -> Result<ScriptRequest, ScriptError> {
             })
         }
         other => Err(ScriptError::Failed(format!(
-            "Lucius can't make a new {}.",
+            "Ardia can't make a new {}.",
             if other.is_empty() { "object" } else { other }
         ))),
     }

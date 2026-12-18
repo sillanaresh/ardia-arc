@@ -20,7 +20,7 @@ use super::ui::{UiOp, UiSink};
 pub const LOAD_TIMEOUT: Duration = Duration::from_secs(10);
 pub const STOP_TIMEOUT: Duration = Duration::from_secs(2);
 pub const SHUTDOWN_BUDGET: Duration = Duration::from_secs(4);
-pub const CLOSING: &str = "Lucius is closing";
+pub const CLOSING: &str = "Ardia is closing";
 pub const STALE_REVIEW: &str =
     "It changed while you were reviewing it. Check What it gets on its page, then turn it on.";
 

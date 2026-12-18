@@ -41,7 +41,7 @@ pub fn run(args: impl IntoIterator<Item = OsString>) -> i32 {
     match launch(config) {
         Ok(code) => code,
         Err(problem) => {
-            log::error!("Lucius couldn't start: {problem:#}");
+            log::error!("Ardia couldn't start: {problem:#}");
             1
         }
     }
@@ -536,7 +536,7 @@ fn start_ipc(config: &LaunchConfig, coordinator: &Arc<AppCoordinator>) {
 #[cfg(not(any(unix, windows)))]
 fn start_ipc(config: &LaunchConfig, _: &Arc<AppCoordinator>) {
     if config.ipc {
-        log::warn!("the ardia command's control socket needs Lucius on macOS or Linux for now");
+        log::warn!("the ardia command's control socket needs Ardia on macOS or Linux for now");
     }
 }
 

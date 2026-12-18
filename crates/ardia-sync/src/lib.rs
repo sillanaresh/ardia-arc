@@ -163,7 +163,7 @@ struct TestHooks {
     monotonic: Option<fn() -> f64>,
 }
 
-const SYNC_FOLDERS_UNSUPPORTED: &str = "Sync folders need Lucius on macOS or Linux for now.";
+const SYNC_FOLDERS_UNSUPPORTED: &str = "Sync folders need Ardia on macOS or Linux for now.";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TurnOnError {
@@ -1364,7 +1364,7 @@ impl SyncEngine {
             None => match problem {
                 TransportError::Unreadable(_) => self.publish_status(
                     SyncState::Offline,
-                    Some("The sync folder can’t be read. Check that it’s still there and that Lucius can open it.".to_owned()),
+                    Some("The sync folder can’t be read. Check that it’s still there and that Ardia can open it.".to_owned()),
                     None,
                 ),
                 problem => {

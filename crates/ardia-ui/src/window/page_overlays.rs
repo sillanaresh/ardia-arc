@@ -72,12 +72,12 @@ pub fn control_line(caller: Option<&ControlCaller>) -> (String, String, String) 
         None => (
             "A program".to_owned(),
             String::new(),
-            " is controlling Lucius".to_owned(),
+            " is controlling Ardia".to_owned(),
         ),
         Some(caller) => (
             String::new(),
             caller.name.clone(),
-            " is controlling Lucius".to_owned(),
+            " is controlling Ardia".to_owned(),
         ),
     }
 }

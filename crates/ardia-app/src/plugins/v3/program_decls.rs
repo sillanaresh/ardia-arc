@@ -164,7 +164,7 @@ pub fn read_programs(
                     key.as_str(),
                     "name" | "path" | "claim" | "example" | "afterUpdate"
                 ) {
-                    problems.push(format!("{at}.{key} is not a program field Lucius knows"));
+                    problems.push(format!("{at}.{key} is not a program field Ardia knows"));
                 }
             }
             let name = item.get("name").and_then(Value::as_str).unwrap_or_default();

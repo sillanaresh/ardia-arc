@@ -367,7 +367,7 @@ impl ScriptSet {
             "manifest_version": 3,
             "name": format!("{name} page scripts"),
             "version": SCRIPTS_VERSION,
-            "description": "Scripts and styles from a Lucius plugin.",
+            "description": "Scripts and styles from an Ardia plugin.",
             "content_scripts": entries,
         });
         let mut workers = Vec::new();

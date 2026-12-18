@@ -144,7 +144,7 @@ fn status(c: &AppCoordinator, _: u64, _: &Value) -> Result<Value, ControlError> 
 fn syncing(c: &AppCoordinator, what: &str) -> Result<SyncStatus, ControlError> {
     let s = current(c);
     match state_of(c, &s) {
-        SyncState::Unavailable => Err(refused("Sync isn't available in this build of Lucius.")),
+        SyncState::Unavailable => Err(refused("Sync isn't available in this build of Ardia.")),
         _ if !s.enabled => Err(refused(format!(
             "Sync is off; turn it on in Settings › General before {what}."
         ))),
@@ -526,7 +526,7 @@ fn remove_remote(c: &AppCoordinator, connection: u64, p: Value, done: Done) {
     };
     let Some(window) = crate::ipc::control_window(&now(c)) else {
         return done(Err(refused(format!(
-            "{} wasn't removed from sync: Lucius asks the user first, and no window is open to ask in.",
+            "{} wasn't removed from sync: Ardia asks the user first, and no window is open to ask in.",
             profile.name
         ))));
     };
@@ -567,7 +567,7 @@ fn remove_remote(c: &AppCoordinator, connection: u64, p: Value, done: Done) {
             Some(true) => {}
             Some(false) => {
                 return Err(failed(format!(
-                    "{} is marked for removal on this Mac, but the mark couldn't be saved, so it may come back after Lucius restarts.",
+                    "{} is marked for removal on this Mac, but the mark couldn't be saved, so it may come back after Ardia restarts.",
                     profile.name
                 )));
             }
@@ -668,7 +668,7 @@ pub const METHODS: &[SocketMethod] = &[
     SocketMethod {
         name: "sync.removeRemoteProfile",
         mutates: true,
-        description: "Remove a profile that's only on your other devices from sync, as Remove… beside it under Settings › General › Profiles on your other devices does; Lucius asks the user to confirm first",
+        description: "Remove a profile that's only on your other devices from sync, as Remove… beside it under Settings › General › Profiles on your other devices does; Ardia asks the user to confirm first",
         params: sync_id_params,
         result: "{removed, remoteProfiles}",
         run: Run::Later(remove_remote),

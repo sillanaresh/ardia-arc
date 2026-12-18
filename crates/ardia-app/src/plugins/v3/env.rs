@@ -95,7 +95,7 @@ pub trait V3Env: Send + Sync {
     fn webkit_bridge(&self, _owner: &str, _frame: Value) {}
 }
 
-pub const NO_ENGINE: &str = "Lucius's engine isn't running";
+pub const NO_ENGINE: &str = "Ardia's engine isn't running";
 
 pub struct CoordinatorV3Env {
     coordinator: Weak<AppCoordinator>,
@@ -120,7 +120,7 @@ fn engine_reply(
     done: Done,
 ) {
     let Some(engine) = c.engine() else {
-        return done(Err("Lucius's engine isn't running".into()));
+        return done(Err("Ardia's engine isn't running".into()));
     };
     let reply = engine.call_service(service, &profile, &args.to_string());
     c.spawn(async move {
@@ -134,7 +134,7 @@ fn engine_reply(
 pub const PRIVATE_OR_MISSING: &str = "DevTools can't open on a private or missing tab";
 pub const LOCAL_FILE_TAB: &str =
     "DevTools can't open on a tab showing a file on this computer; plugins can't read local files";
-pub const PRIVILEGED_PAGE_TAB: &str = "DevTools can't open on a browser or internal Lucius page";
+pub const PRIVILEGED_PAGE_TAB: &str = "DevTools can't open on a browser or internal Ardia page";
 
 pub fn shows_local_file(url: &str) -> bool {
     url.trim_start()
@@ -186,7 +186,7 @@ pub fn plugin_open_args(chrome_tab: i32, owner: &str) -> Value {
 }
 
 pub const FILE_ACCESS_UNCONFIRMED: &str =
-    "this Lucius engine build can't open a file-free DevTools session";
+    "this Ardia engine build can't open a file-free DevTools session";
 
 pub fn shape_opened(
     opened: &Value,
@@ -310,7 +310,7 @@ impl V3Env for CoordinatorV3Env {
                 .map(|outcome| outcome.tab)
                 .map_err(|error| error.to_string())
         })
-        .unwrap_or_else(|| Err("Lucius is closing".into()))
+        .unwrap_or_else(|| Err("Ardia is closing".into()))
     }
 
     fn dispatch_outcome(&self, action: Action) -> Result<ardia_state::actions::Outcome, String> {
@@ -319,12 +319,12 @@ impl V3Env for CoordinatorV3Env {
                 .dispatch(action)
                 .map_err(|error| error.to_string())
         })
-        .unwrap_or_else(|| Err("Lucius is closing".into()))
+        .unwrap_or_else(|| Err("Ardia is closing".into()))
     }
 
     fn control(&self, method: &str, params: Value, done: Done) {
         let Some(coordinator) = self.coordinator.upgrade() else {
-            return done(Err("Lucius is closing".into()));
+            return done(Err("Ardia is closing".into()));
         };
         let method = method.to_owned();
         coordinator.post(move |c| answer_control(c, &method, params, done));
@@ -332,7 +332,7 @@ impl V3Env for CoordinatorV3Env {
 
     fn devtools(&self, op: DevtoolsOp, done: Done) {
         let Some(coordinator) = self.coordinator.upgrade() else {
-            return done(Err("Lucius is closing".into()));
+            return done(Err("Ardia is closing".into()));
         };
         coordinator.post(move |c| match op {
             DevtoolsOp::Open { tab, owner } => {
@@ -407,7 +407,7 @@ impl V3Env for CoordinatorV3Env {
 
     fn restore_migrated_control(&self) -> Result<(), String> {
         self.with(|c| c.restore_migrated_control())
-            .unwrap_or_else(|| Err("Lucius is closing".into()))
+            .unwrap_or_else(|| Err("Ardia is closing".into()))
     }
 
     fn changed(&self) {
@@ -423,7 +423,7 @@ impl V3Env for CoordinatorV3Env {
 
     fn engine_call(&self, profile: &str, service: &str, args: Value, done: Done) {
         let Some(coordinator) = self.coordinator.upgrade() else {
-            return done(Err("Lucius is closing".into()));
+            return done(Err("Ardia is closing".into()));
         };
         let (profile, service) = (profile.to_owned(), service.to_owned());
         coordinator.post(move |c| {

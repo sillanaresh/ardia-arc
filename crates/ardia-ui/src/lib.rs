@@ -88,7 +88,7 @@ pub fn open_browser_window(
     let mut options = window::window_options(window::WindowSpec {
         bounds,
         class: window::WindowClass::Main,
-        title: "Lucius",
+        title: "Ardia",
         lights,
         min: size(
             px(ardia_theme::layout::MIN_WINDOW_WIDTH),
@@ -158,7 +158,7 @@ pub fn open_little_ardia_window(
         .with_context(|| format!("there is no window {}", target.window_id))?;
     anyhow::ensure!(
         little.kind == WindowKind::LittleArdia,
-        "window {} is not a Little Lucius window",
+        "window {} is not a Little Ardia window",
         target.window_id
     );
     let visible = cx
@@ -178,7 +178,7 @@ pub fn open_little_ardia_window(
     let mut options = window::window_options(window::WindowSpec {
         bounds,
         class: window::WindowClass::Little,
-        title: "Little Lucius",
+        title: "Little Ardia",
         lights: primitives::theme_bridge::traffic_light_origin(
             ardia_theme::layout::lights::LITTLE_ARDIA_CENTER,
         ),
@@ -389,7 +389,7 @@ fn open_setup(
 ) -> anyhow::Result<AnyWindowHandle> {
     let mut options = utility_options(
         window::WindowClass::Main,
-        "Welcome to Lucius",
+        "Welcome to Ardia",
         UtilityPlacement::centered(onboarding::ONBOARDING_SIZE),
         [640.0, 480.0],
         true,

@@ -245,7 +245,7 @@ mod tests {
         WindowSpec {
             bounds: Bounds::default(),
             class,
-            title: "Lucius",
+            title: "Ardia",
             lights: point(px(18.), px(23.)),
             min: size(px(500.), px(400.)),
             background: false,
@@ -340,7 +340,7 @@ mod tests {
         let little = browser
             .host
             .open_window(ardia_state::windows::WindowKind::LittleArdia, None)
-            .expect("a Little Lucius window");
+            .expect("a Little Ardia window");
         let shared: std::sync::Arc<dyn crate::UiHost> = browser.host;
         let little = cx
             .update(|cx| {
@@ -353,11 +353,11 @@ mod tests {
                     cx,
                 )
             })
-            .expect("Little Lucius opens");
+            .expect("Little Ardia opens");
         let mut visual = gpui::VisualTestContext::from_window(little, cx);
         assert!(
             !visual.window_deep_color(),
-            "a Little Lucius window stays eight-bit"
+            "a Little Ardia window stays eight-bit"
         );
         let settings = cx
             .update(|cx| crate::open_settings_window(shared, cx))

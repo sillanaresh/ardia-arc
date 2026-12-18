@@ -453,7 +453,7 @@ fn a_parked_pin_never_takes_a_restore_key_another_open_tab_holds() {
     );
     assert!(
         w.state.tabs.contains_key(&held),
-        "the Little Lucius tab is still open"
+        "the Little Ardia tab is still open"
     );
     let n = w.open();
     let back = copy_in(&w, &n, HOME).expect("the pin comes back");

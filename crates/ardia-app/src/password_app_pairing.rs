@@ -506,12 +506,12 @@ mod tests {
         assert_eq!(toast.expires_at, None, "sticky");
         assert_eq!(
             toast.message,
-            "Connect to the 1Password app\nThe 1Password app unlocks its extension only in browsers it trusts. Until it trusts Lucius, the extension locks itself on its own timer. In the 1Password app, open Settings › Browser › Add Browser and choose Lucius."
+            "Connect to the 1Password app\nThe 1Password app unlocks its extension only in browsers it trusts. Until it trusts Ardia, the extension locks itself on its own timer. In the 1Password app, open Settings › Browser › Add Browser and choose Ardia."
         );
         assert!(
             pairing_toast_on(Platform::Mac, 5, false)
                 .message
-                .contains("Move Lucius to your Applications folder")
+                .contains("Move Ardia to your Applications folder")
         );
     }
 

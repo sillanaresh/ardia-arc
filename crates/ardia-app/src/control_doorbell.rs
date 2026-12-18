@@ -22,10 +22,10 @@ pub const MAX_WAITING: usize = 8;
 pub const QUIET_AFTER_REFUSAL: f64 = 30.0;
 pub const TICK: Duration = Duration::from_secs(1);
 pub const APPROVALS_RECHECK: Duration = Duration::from_secs(15);
-pub const TITLE: &str = "A program wants to control Lucius";
+pub const TITLE: &str = "A program wants to control Ardia";
 pub const WHAT_IT_CAN_DO: &str = "It could open, read and change your tabs and pages, with your logins, as the ardia command can.";
 pub const ONLY_ONCE: &str =
-    "Lucius can't recognize this program next time, so it can only be allowed once.";
+    "Ardia can't recognize this program next time, so it can only be allowed once.";
 pub const REMEMBER_CHOICES: &[(&str, Outcome)] = &[
     ("Allow Once", Outcome::Once),
     ("Allow for 30 Minutes", Outcome::HalfHour),
@@ -71,19 +71,19 @@ pub fn doorbell_outcome_field(outcome: Outcome) -> Option<&'static str> {
 pub fn refusal(outcome: Outcome) -> &'static str {
     match outcome {
         Outcome::Deny | Outcome::Quiet => {
-            "You chose Don't Allow when Lucius asked whether this program may control it."
+            "You chose Don't Allow when Ardia asked whether this program may control it."
         }
         Outcome::Timeout => {
-            "Lucius asked whether this program may control it, and nobody answered in time."
+            "Ardia asked whether this program may control it, and nobody answered in time."
         }
         Outcome::Unshown => {
-            "Lucius has to ask before this program may control it, and nobody can see the question (no Lucius window is on screen, or Lucius runs in the background)."
+            "Ardia has to ask before this program may control it, and nobody can see the question (no Ardia window is on screen, or Ardia runs in the background)."
         }
         Outcome::Full => {
-            "Too many programs are connected to Lucius or waiting to be let in. Try again in a minute."
+            "Too many programs are connected to Ardia or waiting to be let in. Try again in a minute."
         }
         Outcome::Stopped => "Control was turned off before anyone answered.",
-        _ => "Lucius didn't let this program control it.",
+        _ => "Ardia didn't let this program control it.",
     }
 }
 
@@ -884,7 +884,7 @@ impl AppCoordinator {
         };
         drop(changing);
         log::info!(
-            "control: asking whether {} ({}) may control Lucius",
+            "control: asking whether {} ({}) may control Ardia",
             peer.name(),
             peer.signed_by()
         );
@@ -1958,7 +1958,7 @@ mod tests {
         let mut bell = Doorbell::default();
         let p = peer("com.example.agent");
         let q = asked(bell.ring(1, &p, p.approval_key(), token(7), 0.0));
-        assert_eq!(TITLE, "A program wants to control Lucius");
+        assert_eq!(TITLE, "A program wants to control Ardia");
         assert_eq!(
             q.message(),
             "“com.example.agent”: Signed by Dev (T1)\n/opt/com.example.agent\n\nIt could open, read and change your tabs and pages, with your logins, as the ardia command can."
@@ -2069,7 +2069,7 @@ mod tests {
         ));
         assert_eq!(
             refusal(Outcome::Quiet),
-            "You chose Don't Allow when Lucius asked whether this program may control it."
+            "You chose Don't Allow when Ardia asked whether this program may control it."
         );
     }
 
@@ -2120,7 +2120,7 @@ mod tests {
         assert!(ended.iter().all(|e| e.outcome == Outcome::Stopped));
         assert_eq!(
             refusal(Outcome::Unshown),
-            "Lucius has to ask before this program may control it, and nobody can see the question (no Lucius window is on screen, or Lucius runs in the background)."
+            "Ardia has to ask before this program may control it, and nobody can see the question (no Ardia window is on screen, or Ardia runs in the background)."
         );
     }
 

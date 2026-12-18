@@ -14,7 +14,7 @@ use crate::scale::px;
 use super::state::{Recorded, RecordingState, ReportCommand, ReportView, recording_summary};
 use super::{RECORD_HINT, ReportKind, format_bytes, format_duration, tokens};
 
-pub const PAGES_WARNING: &str = "Pages and Picture in Picture videos can show private things like email, messages or bank details. Only include them if nothing sensitive is on screen. Tab names, addresses and what Lucius itself shows about a page, like suggestions and media controls, always show. WebKit pages with audio or video, where streaming services play, stay black. You'll watch it before it's sent.";
+pub const PAGES_WARNING: &str = "Pages and Picture in Picture videos can show private things like email, messages or bank details. Only include them if nothing sensitive is on screen. Tab names, addresses and what Ardia itself shows about a page, like suggestions and media controls, always show. WebKit pages with audio or video, where streaming services play, stay black. You'll watch it before it's sent.";
 pub const PRIVATE_NOTE: &str = "Pages always stay hidden when you record a private window. Tab names and addresses still show.";
 pub const LOCKED_NOTE: &str = "Applies to the next recording ·";
 pub const SECTION_PAD: f32 = 12.0;

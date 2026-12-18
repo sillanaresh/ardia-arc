@@ -56,7 +56,7 @@ fn links_without_a_rule_go_to_the_last_active_profile() {
     assert_eq!(
         decision.open,
         OpenAs::LittleArdia,
-        "links open in Little Lucius by default"
+        "links open in Little Ardia by default"
     );
     assert_eq!(decision.by, None);
     let win = w.state.window_order[0].clone();

@@ -1363,7 +1363,7 @@ impl Tx<'_> {
         let w = self.require_window(window)?;
         if w.kind != WindowKind::LittleArdia {
             return Err(ActionError::Invalid(
-                "only Little Lucius windows open in Lucius",
+                "only Little Ardia windows open in Ardia",
             ));
         }
         let tab = w
@@ -1371,7 +1371,7 @@ impl Tx<'_> {
             .filter(|t| w.tab_ids.contains(t))
             .or_else(|| w.tab_ids.first())
             .cloned()
-            .ok_or(ActionError::Invalid("Little Lucius has no page"))?;
+            .ok_or(ActionError::Invalid("Little Ardia has no page"))?;
         let profile = self.s.tabs.get(&tab).map(|t| t.profile_id.clone());
         let target = match self.s.main_window_for(profile.as_ref()).cloned() {
             Some(target) => target,

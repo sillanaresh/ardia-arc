@@ -125,30 +125,30 @@ impl Reason {
                 limit,
                 whole_copy: false,
             } => format!(
-                "{} is {}, larger than the {} Lucius can copy from one file.",
+                "{} is {}, larger than the {} Ardia can copy from one file.",
                 quoted(path),
                 shown_size(*size),
                 shown_size(*limit)
             ),
             Reason::TooLarge { path, limit, .. } => format!(
-                "Your tabs and settings take up more than the {} Lucius can copy. It reached that limit at {}.",
+                "Your tabs and settings take up more than the {} Ardia can copy. It reached that limit at {}.",
                 shown_size(*limit),
                 quoted(path)
             ),
             Reason::Grew { path, limit } => format!(
-                "{} kept growing while Lucius copied it, past the {} Lucius can copy from one file.",
+                "{} kept growing while Ardia copied it, past the {} Ardia can copy from one file.",
                 quoted(path),
                 shown_size(*limit)
             ),
             Reason::TooMany { folder, limit } => format!(
-                "{} holds more than {limit} items, too many for Lucius to look through.",
+                "{} holds more than {limit} items, too many for Ardia to look through.",
                 quoted(folder)
             ),
             Reason::Unreadable { path, problem } => {
-                format!("Lucius couldn't read {}: {problem}.", quoted(path))
+                format!("Ardia couldn't read {}: {problem}.", quoted(path))
             }
             Reason::NotSaved { problem } => format!(
-                "Lucius couldn't save the copy: {problem}. Check that your disk has free space."
+                "Ardia couldn't save the copy: {problem}. Check that your disk has free space."
             ),
         }
     }
@@ -1260,10 +1260,10 @@ fn this_host() -> Option<String> {
     std::str::from_utf8(&buffer[..end]).ok().map(str::to_owned)
 }
 
-pub const RUNNING_TITLE: &str = "Lucius is already open";
+pub const RUNNING_TITLE: &str = "Ardia is already open";
 pub const RUNNING_DETAIL: &str =
-    "Another copy of Lucius is using your tabs and profiles. Quit it, then open Lucius again.";
-pub const BACKUP_TITLE: &str = "Lucius couldn't start";
+    "Another copy of Ardia is using your tabs and profiles. Quit it, then open Ardia again.";
+pub const BACKUP_TITLE: &str = "Ardia couldn't start";
 
 static START_FAILURE: std::sync::OnceLock<std::ffi::CString> = std::sync::OnceLock::new();
 
@@ -1288,7 +1288,7 @@ pub fn refuse_beside(pid: u32, background: bool) -> i32 {
     3
 }
 
-pub const ENGINE_TITLE: &str = "Lucius couldn't start";
+pub const ENGINE_TITLE: &str = "Ardia couldn't start";
 pub const ENGINE_DETAIL: &str = "Its browser engine is missing or doesn't match this version of Ardia. Nothing was changed. Download Ardia again from ardia.dev and install it over this copy.";
 pub const ENGINE_REFUSALS: &str = "gpui_refused_without_engine";
 
@@ -1304,7 +1304,7 @@ pub fn refuse_without_engine(problem: &str, background: bool) -> i32 {
 
 pub const FOREIGN_REFUSALS: &str = "gpui_refused_foreign_profile";
 
-pub const FOREIGN_DETAIL: &str = "Lucius's engine opened a different profile folder than Lucius's own, so Lucius stopped before using it. Nothing was changed. Quit any other copy of Lucius, then open Lucius again.";
+pub const FOREIGN_DETAIL: &str = "Ardia's engine opened a different profile folder than Ardia's own, so Ardia stopped before using it. Nothing was changed. Quit any other copy of Ardia, then open Ardia again.";
 
 pub fn refuse_foreign_profile(problem: &str, background: bool) -> i32 {
     log::error!("the engine took a profile this app didn't ask for, so not starting: {problem}");
@@ -1316,9 +1316,9 @@ pub fn refuse_foreign_profile(problem: &str, background: bool) -> i32 {
     6
 }
 
-pub const SKIP_TITLE: &str = "Lucius couldn't back up your tabs and settings.";
-pub const SKIP_DETAIL: &str = "Before its first start, this version of Lucius keeps a copy of the previous version's tabs and settings, so you can go back to it. Nothing was changed.";
-pub const SKIP_WARNING: &str = "If you continue without a backup, going back to the previous version of Lucius won't be possible.";
+pub const SKIP_TITLE: &str = "Ardia couldn't back up your tabs and settings.";
+pub const SKIP_DETAIL: &str = "Before its first start, this version of Ardia keeps a copy of the previous version's tabs and settings, so you can go back to it. Nothing was changed.";
+pub const SKIP_WARNING: &str = "If you continue without a backup, going back to the previous version of Ardia won't be possible.";
 pub const QUIT_BUTTON: &str = if cfg!(target_os = "windows") {
     "Exit"
 } else {
@@ -1370,7 +1370,7 @@ pub fn refusal_dialog(refusal: &Refusal) -> Dialog {
 pub fn refusal_details(refusal: &Refusal) -> String {
     [
         format!(
-            "Lucius {} couldn't back up the previous version's tabs and settings.",
+            "Ardia {} couldn't back up the previous version's tabs and settings.",
             crate::cli::current_app_version()
         ),
         format!("Reason: {}", refusal.reason.plain()),
@@ -2998,7 +2998,7 @@ mod tests {
             format!("{SKIP_TITLE}\n\n{SKIP_DETAIL}")
         );
         assert!(dialog.detail.starts_with(&format!(
-            "\u{201C}{}\u{201D} is 1099.5 GB, larger than the 250 MB Lucius can copy from one file.",
+            "\u{201C}{}\u{201D} is 1099.5 GB, larger than the 250 MB Ardia can copy from one file.",
             dir.join("sync-state.nns").display()
         )));
         assert!(
@@ -3018,18 +3018,18 @@ mod tests {
                     folder: "/x/Chromium".into(),
                     limit: MAX_SCAN,
                 },
-                "\u{201C}/x/Chromium\u{201D} holds more than 16384 items, too many for Lucius to look through.",
+                "\u{201C}/x/Chromium\u{201D} holds more than 16384 items, too many for Ardia to look through.",
             ),
             (
                 Reason::Unreadable {
                     path: "/x/session.json".into(),
                     problem: "Permission denied".into(),
                 },
-                "Lucius couldn't read \u{201C}/x/session.json\u{201D}: Permission denied.",
+                "Ardia couldn't read \u{201C}/x/session.json\u{201D}: Permission denied.",
             ),
             (
                 too_large("/x/a.json".into(), 5, MAX_BACKUP, true),
-                "Your tabs and settings take up more than the 1 GB Lucius can copy. It reached that limit at \u{201C}/x/a.json\u{201D}.",
+                "Your tabs and settings take up more than the 1 GB Ardia can copy. It reached that limit at \u{201C}/x/a.json\u{201D}.",
             ),
         ];
         for (reason, expected) in reasons {

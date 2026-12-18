@@ -457,7 +457,7 @@ impl OnboardingWindowView {
             QuestionId::Quit => {
                 let current = value_text(&flow.resolve("restoreSession", fcx));
                 let body = vec![self.radios(id, "quit", &copy::QUIT_CHOICES, &current, fcx, cx)];
-                section_layout("When Lucius reopens", None, body, &ink)
+                section_layout("When Ardia reopens", None, body, &ink)
             }
             QuestionId::Windows => {
                 let current = value_text(&flow.resolve("shareTabsAcrossWindows", fcx));
@@ -1054,9 +1054,9 @@ impl OnboardingWindowView {
             "onboarding-default",
             Some(parts::card_symbol("globe", &ink)),
             if system.is_default {
-                "Lucius is your default browser"
+                "Ardia is your default browser"
             } else {
-                "Set Lucius as default browser"
+                "Set Ardia as default browser"
             },
             default_on,
             system.is_default,
@@ -1071,7 +1071,7 @@ impl OnboardingWindowView {
             body.push(parts::option_check(
                 "onboarding-trial",
                 Some(parts::card_symbol("calendar", &ink)),
-                "Try Lucius as default for seven days",
+                "Try Ardia as default for seven days",
                 trial,
                 false,
                 &ink,
@@ -1086,7 +1086,7 @@ impl OnboardingWindowView {
             body.push(parts::option_check(
                 "onboarding-dock",
                 Some(parts::card_symbol("dock.rectangle", &ink)),
-                "Add Lucius to Dock",
+                "Add Ardia to Dock",
                 dock,
                 false,
                 &ink,
@@ -1100,7 +1100,7 @@ impl OnboardingWindowView {
         body.push(parts::option_check(
             "onboarding-login",
             Some(parts::card_symbol("power", &ink)),
-            "Open Lucius at login",
+            "Open Ardia at login",
             login,
             false,
             &ink,
@@ -1114,7 +1114,7 @@ impl OnboardingWindowView {
                 .children(body)
                 .into_any_element(),
         ];
-        section_layout("Make Lucius your default?", None, body, &ink)
+        section_layout("Make Ardia your default?", None, body, &ink)
     }
 
     pub(crate) fn outro_shortcuts(&self) -> Vec<(String, &'static str)> {
@@ -1350,7 +1350,7 @@ impl OnboardingWindowView {
                     if restore {
                         Vec::new()
                     } else {
-                        vec!["Lucius starts fresh each launch".to_owned()]
+                        vec!["Ardia starts fresh each launch".to_owned()]
                     },
                 )
             }
@@ -1426,7 +1426,7 @@ impl OnboardingWindowView {
                     flow::pick(flow, &["openLinksInLittleArdia"], &fcx),
                     vec![
                         if little {
-                            "Links from other apps open in Little Lucius"
+                            "Links from other apps open in Little Ardia"
                         } else {
                             "Links from other apps open in a tab"
                         }

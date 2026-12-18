@@ -187,7 +187,7 @@ pub fn read_status(data_dir: &Path) -> SyncStatus {
         SyncFolderState::Missing => errors
             .push("The sync folder is missing. Reconnect the drive or choose it again.".to_owned()),
         SyncFolderState::Unreadable(problem) => {
-            errors.push(format!("Lucius can't read the sync folder ({problem})."))
+            errors.push(format!("Ardia can't read the sync folder ({problem})."))
         }
         SyncFolderState::Unset if doc.enabled => {
             errors.push("Sync is on but has no folder.".to_owned())

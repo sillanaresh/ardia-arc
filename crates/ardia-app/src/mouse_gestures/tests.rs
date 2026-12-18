@@ -686,7 +686,7 @@ fn new_tab_drawn_in_little_ardia_runs_nothing_as_its_key_does() {
     assert_eq!(
         state.tabs.len(),
         before + 1,
-        "only Little Lucius's own page was added"
+        "only Little Ardia's own page was added"
     );
     assert_eq!(
         state.window(little.as_str()).map(|w| w.tab_ids.len()),
@@ -739,7 +739,7 @@ fn reopen_closed_tab_drawn_in_little_ardia_reopens_the_last_closed_tab() {
     assert_eq!(
         state.tabs.len(),
         open_before + 2,
-        "Little Lucius's page and the reopened tab"
+        "Little Ardia's page and the reopened tab"
     );
     assert!(
         state
@@ -757,7 +757,7 @@ fn back_drawn_in_little_ardia_goes_back_on_the_page_drawn_on() {
     let engine_tab = app
         .app
         .engine_tab(&tab)
-        .expect("Little Lucius's page is live");
+        .expect("Little Ardia's page is live");
     app.engine.take_calls();
     let drawn_on = Site {
         window: little,

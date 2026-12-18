@@ -713,7 +713,7 @@ mod tests {
         leaving.resigned(20.0, false);
         assert!(
             !leaving.command_held_since_leaving,
-            "watched afresh each time Lucius is left"
+            "watched afresh each time Ardia is left"
         );
     }
 

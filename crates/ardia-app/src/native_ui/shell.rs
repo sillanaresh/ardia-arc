@@ -627,7 +627,7 @@ mod os {
                 landed: Some(landed),
             },
             None => {
-                log::warn!("gio moved an item to the Trash where Lucius couldn't find it again");
+                log::warn!("gio moved an item to the Trash where Ardia couldn't find it again");
                 Trashed::Moved { landed: None }
             }
         }
@@ -1351,7 +1351,7 @@ mod tests {
         std::fs::create_dir_all(trash.join("info")).expect("info");
         std::fs::set_permissions(&trash, std::fs::Permissions::from_mode(0o777)).expect("open");
         let moved = super::os::trash_with(&item, Some(trash), "d", |_, _| {
-            panic!("gio must not run against a Trash Lucius refused")
+            panic!("gio must not run against a Trash Ardia refused")
         });
         assert_eq!(moved, super::Trashed::NotMoved);
         assert_eq!(std::fs::read_to_string(&item).expect("kept"), "mine");

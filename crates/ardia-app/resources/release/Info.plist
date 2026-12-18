@@ -69,7 +69,7 @@
 		<string>zh_TW</string>
 	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Lucius shows your upcoming meetings on pinned calendar tabs, alerts you before they start, and groups the tabs you open during a call.</string>
+	<string>Ardia shows your upcoming meetings on pinned calendar tabs, alerts you before they start, and groups the tabs you open during a call.</string>
 	<key>SUAutomaticallyUpdate</key>
 	<true/>
 	<key>SUEnableAutomaticChecks</key>

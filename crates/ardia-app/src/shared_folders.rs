@@ -356,12 +356,12 @@ pub fn resolve(path: &str) -> Result<Resolved, FolderError> {
     }
     let Some(identity) = identity_of(&real) else {
         return Err(FolderError::Failed(format!(
-            "“{name}” isn’t a folder Lucius can sync."
+            "“{name}” isn’t a folder Ardia can sync."
         )));
     };
     let Some(real_c) = c(&real) else {
         return Err(FolderError::Failed(format!(
-            "“{name}” isn’t a folder Lucius can sync."
+            "“{name}” isn’t a folder Ardia can sync."
         )));
     };
     if unsafe { libc::access(real_c.as_ptr(), libc::R_OK | libc::X_OK) } != 0 {
@@ -501,7 +501,7 @@ fn open_root(root: &str, identity: Option<Identity>) -> Result<Dir, Listing> {
         Ok(dir) => {
             if identity.is_some_and(|expected| dir.identity() != Some(expected)) {
                 return Err(Listing::Failed(format!(
-                    "“{name}” isn’t the folder Lucius added any more."
+                    "“{name}” isn’t the folder Ardia added any more."
                 )));
             }
             Ok(dir)
@@ -510,7 +510,7 @@ fn open_root(root: &str, identity: Option<Identity>) -> Result<Dir, Listing> {
             let link = std::fs::symlink_metadata(root).is_ok_and(|m| m.file_type().is_symlink());
             if identity.is_some() && (code == libc::ELOOP || code == libc::ENOTDIR) && link {
                 Err(Listing::Failed(format!(
-                    "“{name}” isn’t the folder Lucius added any more."
+                    "“{name}” isn’t the folder Ardia added any more."
                 )))
             } else if code == libc::ENOENT || code == libc::ENOTDIR {
                 Err(Listing::Missing)
@@ -747,7 +747,7 @@ pub fn read(
     let mut budget = Budget::default();
     match level(&dir, 0, &mut budget, ubiquity) {
         Ok(_) if budget.exceeded() => Listing::Failed(format!(
-            "“{}” holds more than {MAX_ENTRIES} items or {} MB of links; Lucius syncs smaller folders.",
+            "“{}” holds more than {MAX_ENTRIES} items or {} MB of links; Ardia syncs smaller folders.",
             last_component(root),
             MAX_SCAN_BYTES / 1024 / 1024
         )),
@@ -2602,7 +2602,7 @@ pub fn reveal_group_folder(engine: &ActionContext, group: &GroupId) -> SyncAnswe
     SyncAnswer::Done
 }
 
-pub const SAVE_FAILED: &str = "Lucius couldn’t save that change to your shared folders. Try again.";
+pub const SAVE_FAILED: &str = "Ardia couldn’t save that change to your shared folders. Try again.";
 
 pub fn stop_syncing_group(engine: &ActionContext, group: &GroupId) -> SyncAnswer {
     let Some(folders) = folders_of(engine) else {
@@ -2629,7 +2629,7 @@ pub fn removal_question(
     Some(ardia_ui::Confirmation {
         title: format!("Remove “{name}” from the Sidebar?"),
         message: format!(
-            "The folder stays in {}, with every link in it, and the people you shared it with keep it. Lucius only stops syncing it on this Mac.",
+            "The folder stays in {}, with every link in it, and the people you shared it with keep it. Ardia only stops syncing it on this Mac.",
             folder_label(&folder.path)
         ),
         confirm: "Remove".into(),

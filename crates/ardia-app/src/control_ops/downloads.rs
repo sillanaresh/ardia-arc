@@ -188,12 +188,12 @@ fn finished_file(c: &AppCoordinator, p: &Value, reveal: bool) -> Result<Download
     if c.config().background {
         return Err(refused(if reveal {
             format!(
-                "Download {} wasn't shown: revealing a download needs the person, and this Lucius runs in the background.",
+                "Download {} wasn't shown: revealing a download needs the person, and this Ardia runs in the background.",
                 d.id
             )
         } else {
             format!(
-                "Download {} wasn't opened: opening a download needs the person, and this Lucius runs in the background.",
+                "Download {} wasn't opened: opening a download needs the person, and this Ardia runs in the background.",
                 d.id
             )
         }));
@@ -406,7 +406,7 @@ pub const METHODS: &[SocketMethod] = &[
     SocketMethod {
         name: "downloads.keep",
         mutates: true,
-        description: "Keep a download Lucius held as dangerous",
+        description: "Keep a download Ardia held as dangerous",
         params: download_params,
         result: "{ok}",
         run: Run::Later(keep),

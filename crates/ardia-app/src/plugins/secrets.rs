@@ -200,7 +200,7 @@ mod keychain {
     const NOT_FOUND: i32 = -25300;
 
     pub const INDEX_UNREADABLE: &str =
-        "The Keychain's list of this plugin's secrets can't be read, so Lucius leaves it alone.";
+        "The Keychain's list of this plugin's secrets can't be read, so Ardia leaves it alone.";
 
     pub fn leftover(plugin: &str, count: usize) -> String {
         match count {
@@ -260,7 +260,7 @@ fn text_of(found: Option<&[u8]>) -> Result<Option<String>, String> {
         .map(|bytes| {
             std::str::from_utf8(bytes)
                 .map(str::to_owned)
-                .map_err(|_| "The saved secret isn't text, so Lucius leaves it alone.".to_owned())
+                .map_err(|_| "The saved secret isn't text, so Ardia leaves it alone.".to_owned())
         })
         .transpose()
 }
@@ -271,7 +271,7 @@ mod keychain {
     use crate::os_secrets::secret_service::{self, CONNECTED_ACCOUNTS};
 
     pub const INDEX_UNREADABLE: &str =
-        "The keyring's list of this plugin's secrets can't be read, so Lucius leaves it alone.";
+        "The keyring's list of this plugin's secrets can't be read, so Ardia leaves it alone.";
 
     pub fn leftover(plugin: &str, count: usize) -> String {
         match count {
@@ -309,15 +309,15 @@ mod keychain {
     use crate::os_secrets::sealed_folder::{CONNECTED_ACCOUNTS, SealedFolder};
 
     pub const INDEX_UNREADABLE: &str =
-        "Lucius's list of this plugin's saved secrets can't be read, so Lucius leaves it alone.";
+        "Ardia's list of this plugin's saved secrets can't be read, so Ardia leaves it alone.";
 
     pub fn leftover(plugin: &str, count: usize) -> String {
         let _ = plugin;
         match count {
-            0 => "Its secrets may still be saved in Lucius's Secrets folder. Remove the plugin again to delete them.".to_owned(),
-            1 => "1 secret is still saved in Lucius's Secrets folder. Remove the plugin again to delete it.".to_owned(),
+            0 => "Its secrets may still be saved in Ardia's Secrets folder. Remove the plugin again to delete them.".to_owned(),
+            1 => "1 secret is still saved in Ardia's Secrets folder. Remove the plugin again to delete it.".to_owned(),
             count => format!(
-                "{count} secrets are still saved in Lucius's Secrets folder. Remove the plugin again to delete them."
+                "{count} secrets are still saved in Ardia's Secrets folder. Remove the plugin again to delete them."
             ),
         }
     }

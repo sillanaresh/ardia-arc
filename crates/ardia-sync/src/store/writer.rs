@@ -123,7 +123,7 @@ fn oversized_or_io(problem: std::io::Error) -> OpenError {
 
 fn chain_too_large(cap: u64) -> OpenError {
     OpenError::Oversized(format!(
-        "its snapshot and saved steps go past the {cap} bytes Lucius loads"
+        "its snapshot and saved steps go past the {cap} bytes Ardia loads"
     ))
 }
 
@@ -149,7 +149,7 @@ fn read_snapshot(
         .ok_or_else(|| OpenError::Damaged("the snapshot doesn't parse".into()))?;
     if header.v > FORMAT {
         return Err(OpenError::Damaged(
-            "a newer Lucius saved this sync state".into(),
+            "a newer Ardia saved this sync state".into(),
         ));
     }
     if header.generation != generation || header.kind != "snapshot" {
@@ -194,7 +194,7 @@ fn read_frames(
             && read.header.v > FORMAT
         {
             return Err(OpenError::Damaged(
-                "a newer Lucius saved this sync state".into(),
+                "a newer Ardia saved this sync state".into(),
             ));
         }
         let fits = decoded.as_ref().is_some_and(|read| {

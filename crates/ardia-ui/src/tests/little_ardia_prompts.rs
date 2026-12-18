@@ -182,7 +182,7 @@ impl Little {
         cx.executor().advance_clock(CLICK_REACH);
         let bounds = self
             .bounds(cx, selector)
-            .unwrap_or_else(|| panic!("{selector} is on screen in Little Lucius"));
+            .unwrap_or_else(|| panic!("{selector} is on screen in Little Ardia"));
         let mut visual = VisualTestContext::from_window(self.handle.into(), cx);
         visual.simulate_click(bounds.center(), gpui::Modifiers::none());
         visual.run_until_parked();
@@ -218,14 +218,14 @@ fn little_ardia_shows_the_open_in_app_prompt_below_its_bar_and_answers_it(cx: &m
     little.ask(cx, external_app("x-cancel"));
     let prompt = little
         .bounds(cx, "site-external-app-prompt")
-        .expect("the Open in app prompt shows in Little Lucius");
+        .expect("the Open in app prompt shows in Little Ardia");
     let card = little
         .bounds(cx, "little-ardia-card")
         .expect("the page card");
     let gap = |from: Pixels, to: Pixels| f32::from(to - from);
     assert!(
         (gap(card.top(), prompt.top()) - POPOVER_MARGIN).abs() < 0.5,
-        "the prompt sits {POPOVER_MARGIN} pt below Little Lucius's bar, not {} pt",
+        "the prompt sits {POPOVER_MARGIN} pt below Little Ardia's bar, not {} pt",
         gap(card.top(), prompt.top())
     );
     assert!(
@@ -291,7 +291,7 @@ fn escape_leaves_little_ardia_open_while_a_prompt_waits_and_closes_it_after(
     assert_eq!(
         closes(&little),
         1,
-        "with the prompt answered, Escape closes Little Lucius again"
+        "with the prompt answered, Escape closes Little Ardia again"
     );
 }
 
@@ -316,7 +316,7 @@ fn little_ardia_draws_every_page_prompt_the_browser_window_draws(cx: &mut TestAp
     let in_little = shown(|selector| little.bounds(cx, selector));
     assert_eq!(
         in_little, in_browser,
-        "Little Lucius draws every tab prompt the browser window draws"
+        "Little Ardia draws every tab prompt the browser window draws"
     );
     let card = little
         .bounds(cx, "little-ardia-card")

@@ -57,7 +57,7 @@ fn settings_brought_forward_after_being_left_drops_the_old_search(cx: &mut TestA
     assert_eq!(
         search(cx),
         "",
-        "Settings made key again by coming back to Lucius still counts as left"
+        "Settings made key again by coming back to Ardia still counts as left"
     );
 
     type_search(cx, "tab");

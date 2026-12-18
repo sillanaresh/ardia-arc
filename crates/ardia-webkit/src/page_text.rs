@@ -645,7 +645,7 @@ pub fn interstitial_page(blocked: &Interstitial, token: &str, now_ms: f64, clock
         )
     } else {
         format!(
-            "<p>You cannot visit {site} right now because the website sent scrambled credentials that Lucius cannot process. Network errors and attacks are usually temporary, so this page will probably work later.</p>"
+            "<p>You cannot visit {site} right now because the website sent scrambled credentials that Ardia cannot process. Network errors and attacks are usually temporary, so this page will probably work later.</p>"
         )
     };
     format!(

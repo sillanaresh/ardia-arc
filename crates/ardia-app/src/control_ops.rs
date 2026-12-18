@@ -392,7 +392,7 @@ pub fn openable_url(value: &str) -> Result<String, String> {
         return Err("A URL longer than 8192 characters.".into());
     }
     let Some(url) = ardia_state::omnibox::url::fixup_url(value) else {
-        return Err(format!("{} isn't a URL Lucius opens.", shown_value(value)));
+        return Err(format!("{} isn't a URL Ardia opens.", shown_value(value)));
     };
     if url == "about:blank" || internal_page(&url) {
         return Ok(url);
@@ -464,7 +464,7 @@ fn check(kind: Kind, value: &Value, index: usize) -> Checked {
             _ => Checked::Bad(format!("one of neutral, none, {}", TINTS.join(", "))),
         },
         Kind::Icon => icon_value(value).map_or_else(
-            || bad("an emoji from Lucius's picker, symbol:<SF Symbol name>, \"none\", or null to reset"),
+            || bad("an emoji from Ardia's picker, symbol:<SF Symbol name>, \"none\", or null to reset"),
             Checked::Good,
         ),
         Kind::Urls => {

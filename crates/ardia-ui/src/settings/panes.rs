@@ -539,9 +539,9 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
             Some("Genius opens new tabs next to the current one until you choose here.".to_owned())
         }
         "tabs.openLinksInLittleArdia" => Some(if settings.open_links_in_little_ardia {
-            "A link from Discord, Slack or Mail opens in Little Lucius, a small window of its own. ⌘O moves it into Lucius; closing it throws it away.".to_owned()
+            "A link from Discord, Slack or Mail opens in Little Ardia, a small window of its own. ⌘O moves it into Ardia; closing it throws it away.".to_owned()
         } else {
-            "A link from Discord, Slack or Mail opens as a new tab in the Lucius window you used last.".to_owned()
+            "A link from Discord, Slack or Mail opens as a new tab in the Ardia window you used last.".to_owned()
         }),
         "tabs.autoHideTabs" if auto_hide_conflicts(view).is_some() => auto_hide_conflicts(view),
         "tabs.autoHideTabs" => {
@@ -653,6 +653,11 @@ fn version_details(view: &SettingsWindowView) -> AnyElement {
         .about()
         .and_then(|about| about.chromium_version)
         .unwrap_or_else(|| "…".to_owned());
+    let version = view
+        .host
+        .about()
+        .map(|about| about.app_version)
+        .unwrap_or_default();
     let link = |id: &'static str, label: &'static str, msg: Msg| {
         div()
             .id(id)
@@ -683,7 +688,10 @@ fn version_details(view: &SettingsWindowView) -> AnyElement {
                 .child(link(
                     "version-source",
                     "Source code",
-                    open_page_owned(view, "https://github.com/sillanaresh/ardia-arc".to_owned()),
+                    open_page_owned(
+                        view,
+                        format!("https://github.com/ardia-browser/ardia/tree/v{version}"),
+                    ),
                 ))
                 .child(link(
                     "version-licenses",
@@ -2058,7 +2066,7 @@ fn build_menu_paths() -> MenuLayout {
         path.pop();
     }
     let bar = dia_menu_bar(&MenuContext {
-        app_name: "Lucius".to_owned(),
+        app_name: "Ardia".to_owned(),
         ..MenuContext::default()
     });
     let mut out = HashMap::new();

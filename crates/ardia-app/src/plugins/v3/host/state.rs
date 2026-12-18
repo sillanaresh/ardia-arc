@@ -647,7 +647,7 @@ pub fn module_with_watch(ctx: &Arc<PluginCtx>, watch: bool) -> HostModule {
     let cursor_ctx = Arc::clone(ctx);
     let version_ctx = Arc::clone(ctx);
     HostModule::new(MODULE)
-        .doc("Full Lucius browser state snapshots, window layouts, durable event catch-up, and commit delta events.")
+        .doc("Full Ardia browser state snapshots, window layouts, durable event catch-up, and commit delta events.")
         .sync_fn(
             "snapshot",
             Signature::new()

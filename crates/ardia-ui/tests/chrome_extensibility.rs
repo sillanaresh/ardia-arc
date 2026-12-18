@@ -1350,7 +1350,7 @@ fn safe_mode_recovers_while_a_native_page_holds_keyboard_focus(cx: &mut TestAppC
             window,
             key_down(ardia_ui::keybindings::SAFE_MODE_KEYS)
         ),
-        "Lucius takes the Safe Mode chord before the focused page sees it"
+        "Ardia takes the Safe Mode chord before the focused page sees it"
     );
     opened.settle(cx);
     assert!(opened.bounds(cx, "plugin-frame").is_none());
@@ -1608,7 +1608,7 @@ fn an_idle_plugin_dropping_a_viewport_releases_the_page_and_remounts_with_a_fres
     assert_eq!(
         owner_of(cx, PAGE_B),
         None,
-        "the page is released without another render from Lucius"
+        "the page is released without another render from Ardia"
     );
     assert!(!watches(cx), "releasing the page drops its focus watch");
     assert!(

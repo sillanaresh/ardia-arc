@@ -13,7 +13,7 @@ use crate::ipc::ControlError;
 
 pub const DEFAULT_DIAGNOSTICS_LIMIT: u64 = 200;
 pub const MAX_DIAGNOSTICS_LIMIT: u64 = 500;
-const MISSING: &str = "This Lucius's engine can't do that yet; update Lucius.";
+const MISSING: &str = "This Ardia's engine can't do that yet; update Ardia.";
 const NOT_PAINTED: &str =
     "The tab's page didn't draw a frame within 1 s, so it can't take input yet; try again.";
 pub const INPUT_ACTIONS: [&str; 8] = [
@@ -29,7 +29,7 @@ const MAX_KEY_LENGTH: usize = 32;
 pub const PLUGIN_LOCAL_PAGE: &str =
     "Plugins can't read a tab showing a file on this computer or a privileged page.";
 pub const PLUGIN_FILE_ISOLATION_UNCONFIRMED: &str =
-    "This Lucius engine build can't enforce file-page isolation for plugin page reads.";
+    "This Ardia engine build can't enforce file-page isolation for plugin page reads.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PageReader {
@@ -681,7 +681,7 @@ fn refused(reply: &Value) -> ControlError {
         .get("reason")
         .and_then(Value::as_str)
         .map(|r| r.chars().take(200).collect::<String>())
-        .unwrap_or_else(|| "Lucius couldn't do that.".to_owned());
+        .unwrap_or_else(|| "Ardia couldn't do that.".to_owned());
     ControlError::new(refusal_code(code), reason)
 }
 
@@ -1124,7 +1124,7 @@ pub fn checked_input(params: &Value) -> Result<Map<String, Value>, ControlError>
             || (key == "F10" && has("shift"))
         {
             return Err(bad(
-                "The context menu key opens Lucius's own menu, so tabs.input doesn't send it.",
+                "The context menu key opens Ardia's own menu, so tabs.input doesn't send it.",
             ));
         }
         if let Some(code) = code {
@@ -1171,13 +1171,13 @@ pub fn checked_input(params: &Value) -> Result<Map<String, Value>, ControlError>
     }
     if has("control") {
         return Err(bad(
-            "A control-click opens Lucius's own menu, so tabs.input doesn't send one.",
+            "A control-click opens Ardia's own menu, so tabs.input doesn't send one.",
         ));
     }
     match params.get("button") {
         Some(Value::String(b)) if b == "right" => {
             return Err(bad(
-                "A right click opens Lucius's own menu, so tabs.input doesn't send one.",
+                "A right click opens Ardia's own menu, so tabs.input doesn't send one.",
             ));
         }
         Some(Value::String(b)) if INPUT_BUTTONS.contains(&b.as_str()) => {
@@ -1767,7 +1767,7 @@ fn input_params() -> Value {
     );
     p.insert(
         "button".into(),
-        json!({ "type": "string", "enum": INPUT_BUTTONS, "description": "left (default) or middle; right clicks and control-clicks are refused, as they open Lucius's own menu" }),
+        json!({ "type": "string", "enum": INPUT_BUTTONS, "description": "left (default) or middle; right clicks and control-clicks are refused, as they open Ardia's own menu" }),
     );
     p.insert(
         "clickCount".into(),
@@ -1899,7 +1899,7 @@ pub const METHODS: &[SocketMethod] = &[
     SocketMethod {
         name: "tabs.input",
         mutates: true,
-        description: "Real input to a tab's page, as the renderer gets it from the mouse and keyboard, so the page sees event.isTrusted true. It works on a tab in the background or off-screen without showing it, focusing its window or taking focus from another app, and attaches no debugger. x and y are CSS pixels from the page viewport's top left and must fall inside it; key takes a key value (a character, Enter, Tab, Backspace, Escape, ArrowLeft…) and code a key code (KeyA, Digit1…); text is inserted where the page's caret is, as typing or pasting does. Keys never reach Lucius's own shortcuts. acked says the renderer answered the last event within 2 s; text, which has no event to answer, says sent instead",
+        description: "Real input to a tab's page, as the renderer gets it from the mouse and keyboard, so the page sees event.isTrusted true. It works on a tab in the background or off-screen without showing it, focusing its window or taking focus from another app, and attaches no debugger. x and y are CSS pixels from the page viewport's top left and must fall inside it; key takes a key value (a character, Enter, Tab, Backspace, Escape, ArrowLeft…) and code a key code (KeyA, Digit1…); text is inserted where the page's caret is, as typing or pasting does. Keys never reach Ardia's own shortcuts. acked says the renderer answered the last event within 2 s; text, which has no event to answer, says sent instead",
         params: input_params,
         result: "{tab, action, acked, sent?, viewport: {width, height}}",
         run: Run::Later(input),
@@ -1922,13 +1922,13 @@ mod tests {
     fn input_is_checked_like_the_old_app() {
         assert_eq!(
             refusal(json!({ "tab": "t", "action": "click", "x": 1, "y": 1, "button": "right" })),
-            "A right click opens Lucius's own menu, so tabs.input doesn't send one."
+            "A right click opens Ardia's own menu, so tabs.input doesn't send one."
         );
         assert_eq!(
             refusal(
                 json!({ "tab": "t", "action": "click", "x": 1, "y": 1, "modifiers": ["control"] })
             ),
-            "A control-click opens Lucius's own menu, so tabs.input doesn't send one."
+            "A control-click opens Ardia's own menu, so tabs.input doesn't send one."
         );
         assert_eq!(
             refusal(
@@ -1942,11 +1942,11 @@ mod tests {
         );
         assert_eq!(
             refusal(json!({ "tab": "t", "action": "key", "key": "ContextMenu" })),
-            "The context menu key opens Lucius's own menu, so tabs.input doesn't send it."
+            "The context menu key opens Ardia's own menu, so tabs.input doesn't send it."
         );
         assert_eq!(
             refusal(json!({ "tab": "t", "action": "key", "key": "F10", "modifiers": ["shift"] })),
-            "The context menu key opens Lucius's own menu, so tabs.input doesn't send it."
+            "The context menu key opens Ardia's own menu, so tabs.input doesn't send it."
         );
         assert_eq!(
             refusal(json!({ "tab": "t", "action": "key", "key": "enter" })),

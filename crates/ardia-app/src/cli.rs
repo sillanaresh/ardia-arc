@@ -501,7 +501,7 @@ fn is_single_dash_user_data_dir(arg: &str) -> bool {
 }
 
 pub const PIPE_REFUSAL: &str = "\
-Lucius opens a DevTools pipe (--remote-debugging-pipe) only on a scratch data folder, never on your own profile, so \
+Ardia opens a DevTools pipe (--remote-debugging-pipe) only on a scratch data folder, never on your own profile, so \
 Playwright's chromium.launch() and Puppeteer's pipe mode would wait forever here.
 Give the launch a scratch folder of its own:
   chromium.launch({ executablePath, env: { ...process.env, ARDIA_DATA_DIR: \"<scratch folder>\" } })
@@ -572,7 +572,7 @@ pub fn parse(
         match name.as_str() {
             "--" => engine_only = true,
             "-h" | "--help" => return exit(0, USAGE),
-            "--version" => return exit(0, format!("Lucius {}", current_app_version())),
+            "--version" => return exit(0, format!("Ardia {}", current_app_version())),
             "--data-dir" => match value("a folder") {
                 Ok(dir) => data_dir = Some(PathBuf::from(dir)),
                 Err(outcome) => return outcome,
@@ -1235,7 +1235,7 @@ mod tests {
             panic!("--version ran the app");
         };
         assert_eq!(code, 0);
-        assert_eq!(message, format!("Lucius {expected}"));
+        assert_eq!(message, format!("Ardia {expected}"));
     }
 
     #[test]

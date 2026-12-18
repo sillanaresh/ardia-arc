@@ -107,7 +107,7 @@ impl SealedFolder {
     fn path(&self, account: &str) -> Result<PathBuf, String> {
         self.file_name(account)
             .map(|name| self.dir.join(name))
-            .ok_or_else(|| "That secret's name isn't one Lucius can keep.".to_owned())
+            .ok_or_else(|| "That secret's name isn't one Ardia can keep.".to_owned())
     }
 
     pub fn earlier_file_name(&self, account: &str) -> Option<String> {
@@ -150,7 +150,7 @@ impl SealedFolder {
             .read_to_end(&mut sealed)
             .map_err(|error| format!("The saved secret can't be read: {error}"))?;
         if sealed.len() as u64 > MAX_SEALED_BYTES {
-            return Err("The saved secret is too large to be one of Lucius's.".into());
+            return Err("The saved secret is too large to be one of Ardia's.".into());
         }
         self.sealer
             .open(&sealed, &self.entropy(account))
@@ -165,7 +165,7 @@ impl SealedFolder {
         }
         let name = self
             .file_name(account)
-            .ok_or_else(|| "That secret's name isn't one Lucius can keep.".to_owned())?;
+            .ok_or_else(|| "That secret's name isn't one Ardia can keep.".to_owned())?;
         crate::sync_engine::store::durable::write_atomic(
             &crate::sync_engine::store::durable::RealFs,
             &self.dir,
