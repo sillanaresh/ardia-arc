@@ -176,7 +176,7 @@ RPM_REQUIRES = ('libgtk-3.so.0()(64bit)', 'libsecret-1.so.0()(64bit)', 'liberati
 RPM_RECOMMENDS = ('polkit', '/usr/bin/pkexec', '(Mesa-dri or mesa-dri-drivers)', '(libvulkan_lvp or mesa-vulkan-drivers)')
 RPM_SHARED_FOLDERS = ('/usr/share/polkit-1', '/usr/share/polkit-1/actions', '/usr/share/icons/hicolor', '/usr/share/icons/hicolor/256x256',
                       '/usr/share/icons/hicolor/256x256/apps', '/usr/share/licenses')
-RPM_PAYLOAD = 'w19T.zstdio'
+RPM_PAYLOAD = 'w9T.zstdio'
 RPM_FAST_PAYLOAD = 'w1T.zstdio'
 DEB_COMPRESSION = ('-Zxz',)
 DEB_FAST_COMPRESSION = ('-Zzstd', '-z1')
@@ -189,6 +189,7 @@ FLATPAK_BRANCH = '26.08'
 FLATHUB = 'https://dl.flathub.org/repo/flathub.flatpakrepo'
 ZYPAK = {'type': 'git', 'url': 'https://github.com/refi64/zypak', 'tag': 'v2025.09', 'commit': '693a71c5ffa80ec9c9ce2ae03b1ccc493c698e53',
          'x-checker-data': {'type': 'git', 'tag-pattern': r'^v([\d.]+)$'}}
+ZYPAK_PATCH = HERE / 'flathub/zypak-bus-wait.patch'
 FLATPAK_SUMMARY = 'Browse with tabs in a sidebar'
 FLATPAK_DESCRIPTION = (
     "Ardia is a web browser with Dia's polish and Arc's sidebar, built on Chromium with Helium's privacy patches and uBlock "
@@ -679,7 +680,7 @@ def flatpak_manifest(source, bundle=True, cpu='x64'):
         'command': 'ardia',
         'separate-locales': False,
         'finish-args': [*FLATPAK_FINISH_ARGS, *(f'--filesystem={folder}:ro' for folder in FLATPAK_IMPORT_FOLDERS)],
-        'modules': [{'name': 'zypak', 'sources': [dict(ZYPAK)]}, {
+        'modules': [{'name': 'zypak', 'sources': [dict(ZYPAK), {'type': 'patch', 'path': ZYPAK_PATCH.name}]}, {
             'name': 'ardia',
             'buildsystem': 'simple',
             'build-options': {'no-debuginfo': True, 'strip': False},
@@ -828,11 +829,15 @@ def release_date(version, notes=RELEASE_NOTES):
     return min(built, datetime.datetime.strptime(note['date'], '%Y-%m-%d').replace(tzinfo=datetime.timezone.utc))
 
 
-def write_flatpak_manifest(folder, version, source, screenshots_ref=None, bundle=True, cpu='x64'):
+def write_flatpak_manifest(folder, version, source, screenshots_ref=None, bundle=True, cpu='x64', fast_repo=False):
     rpm_version(version)
     folder.mkdir(parents=True, exist_ok=True)
     manifest = folder / f'{FLATPAK_ID}.json'
-    manifest.write_text(json.dumps(flatpak_manifest(source, bundle, cpu), indent=2) + '\n')
+    shutil.copyfile(ZYPAK_PATCH, folder / ZYPAK_PATCH.name)
+    data = flatpak_manifest(source, bundle, cpu)
+    if fast_repo:
+        data['build-options'] = {'no-debuginfo': True}
+    manifest.write_text(json.dumps(data, indent=2) + '\n')
     (folder / f'{FLATPAK_ID}.metainfo.xml').write_text(flatpak_metainfo(version, release_date(version), screenshots_ref))
     (folder / 'cobalt.ini').write_text(COBALT_INI)
     (folder / 'flathub.json').write_text(json.dumps({'only-arches': [RPM_ARCH[check_cpu(cpu)]]}, indent=2) + '\n')
@@ -915,7 +920,7 @@ def run_flatpak_builder(command):
     print(f'flatpak-builder: done in {time.monotonic() - started:.1f}s', file=sys.stderr, flush=True)
 
 
-def build_flatpak_from_source(source, destination, version, work=None, screenshots_ref=None, bundle=True, cpu='x64'):
+def build_flatpak_from_source(source, destination, version, work=None, screenshots_ref=None, bundle=True, cpu='x64', fast_repo=False):
     arch = RPM_ARCH[check_cpu(cpu)]
     for tool in ('flatpak', 'flatpak-builder'):
         if shutil.which(tool) is None:
@@ -930,7 +935,9 @@ def build_flatpak_from_source(source, destination, version, work=None, screensho
         with flatpak_state_lock(state_dir):
             manifest_folder = state_dir / 'manifest'
             shutil.rmtree(manifest_folder, ignore_errors=True)
-            manifest = write_flatpak_manifest(manifest_folder, version, source, screenshots_ref, cpu=cpu)
+            manifest = write_flatpak_manifest(manifest_folder, version, source, screenshots_ref, cpu=cpu, fast_repo=fast_repo)
+            if fast_repo:
+                subprocess.run(['ostree', f'--repo={repo}', 'init', '--mode=bare-user-only'], check=True)
             subprocess.run(['flatpak', 'remote-add', '--user', '--if-not-exists', 'flathub', FLATHUB], check=True)
             run_flatpak_builder([*bus, 'flatpak-builder', f'--arch={arch}', '--user', '--install-deps-from=flathub', '--disable-rofiles-fuse', '--force-clean', '--default-branch=stable',
                                  '--rebuild-on-sdk-change', f'--state-dir={state_dir}', f'--repo={repo}', str(folder / 'build'), str(manifest)])
@@ -955,11 +962,25 @@ def build_flatpak_from_dir(root, destination, version, work=None, screenshots_re
     return build_flatpak_from_source({'dir': str(root)}, destination, version, work=work, screenshots_ref=screenshots_ref, cpu=cpu)
 
 
-def export_flatpak_repo_from_dir(root, repo, version, cpu='x64'):
+def export_flatpak_repo_from_dir(root, repo, version, screenshots_ref=None, cpu='x64', fast=False):
     root = pathlib.Path(root).resolve()
     repo = pathlib.Path(repo).absolute()
     repo.parent.mkdir(parents=True, exist_ok=True)
-    return build_flatpak_from_source({'dir': str(root)}, repo, version, work=repo.parent, bundle=False, cpu=cpu)
+    return build_flatpak_from_source({'dir': str(root)}, repo, version, work=repo.parent, screenshots_ref=screenshots_ref, bundle=False, cpu=cpu, fast_repo=fast)
+
+
+def bundle_flatpak_repo(repo, destination, cpu='x64'):
+    arch = RPM_ARCH[check_cpu(cpu)]
+    if shutil.which('flatpak') is None:
+        raise ValueError('flatpak is required to bundle the Flatpak (apt install flatpak)')
+    repo = pathlib.Path(repo).resolve()
+    destination = pathlib.Path(destination).absolute()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    started = time.monotonic()
+    subprocess.run(['flatpak', 'build-bundle', f'--arch={arch}', f'--runtime-repo={FLATHUB}', str(repo), str(destination), FLATPAK_ID, 'stable'],
+                   check=True, stdout=subprocess.DEVNULL)
+    print(f'flatpak build-bundle: done in {time.monotonic() - started:.1f}s', file=sys.stderr)
+    return destination
 
 
 def host_mksquashfs(folder):
@@ -1045,6 +1066,22 @@ def from_tarball(tarball, version, rpm=None, flatpak=None, screenshots_ref=None,
         print(flatpak)
 
 
+def from_dir(root, version, rpm=None, flatpak=None, flatpak_repo=None, screenshots_ref=None, cpu='x64'):
+    for path in (rpm, flatpak, flatpak_repo):
+        if path is not None and path.exists():
+            raise ValueError(f'refusing to overwrite {path}')
+    root = pathlib.Path(root).resolve()
+    if rpm is not None:
+        build_rpm(root, rpm, version, cpu=cpu)
+        print(rpm)
+    if flatpak is not None:
+        build_flatpak_from_dir(root, flatpak, version, screenshots_ref=screenshots_ref, cpu=cpu)
+        print(flatpak)
+    if flatpak_repo is not None:
+        export_flatpak_repo_from_dir(root, flatpak_repo, version, screenshots_ref=screenshots_ref, cpu=cpu)
+        print(flatpak_repo)
+
+
 def release_tarball_url(version, cpu='x64'):
     return f'{DEB_SOURCE}/releases/download/v{version}/Ardia-{version}-linux-{check_cpu(cpu)}.tar.xz'
 
@@ -1059,6 +1096,18 @@ def main():
     tarball.add_argument('--rpm', type=pathlib.Path)
     tarball.add_argument('--flatpak', type=pathlib.Path)
     tarball.add_argument('--screenshots-ref', help='the tag or full commit the Flatpak screenshot URLs are pinned to (default: v<version>)')
+    staged = commands.add_parser('from-dir', help='build the .rpm and the Flatpak or its OSTree repository directly from a staged runtime directory')
+    staged.add_argument('--dir', type=pathlib.Path, required=True)
+    staged.add_argument('--version', required=True)
+    staged.add_argument('--cpu', choices=VALID_CPUS, default='x64')
+    staged.add_argument('--rpm', type=pathlib.Path)
+    staged.add_argument('--flatpak', type=pathlib.Path)
+    staged.add_argument('--flatpak-repo', type=pathlib.Path)
+    staged.add_argument('--screenshots-ref', help='the tag or full commit the Flatpak screenshot URLs are pinned to (default: v<version>)')
+    bundle = commands.add_parser('bundle-flatpak', help='bundle a Flatpak OSTree repository into a single-file .flatpak bundle')
+    bundle.add_argument('--repo', type=pathlib.Path, required=True)
+    bundle.add_argument('--destination', type=pathlib.Path, required=True)
+    bundle.add_argument('--cpu', choices=VALID_CPUS, default='x64')
     rpm = commands.add_parser('rpm', help='build an .rpm from an installed tree (a folder holding usr/), as the .rpm install test does for its older build')
     rpm.add_argument('--tree', type=pathlib.Path, required=True)
     rpm.add_argument('--version', required=True)
@@ -1075,6 +1124,10 @@ def main():
     try:
         if args.command == 'from-tarball':
             from_tarball(args.tarball.resolve(), args.version, args.rpm and args.rpm.resolve(), args.flatpak and args.flatpak.resolve(), args.screenshots_ref, cpu=args.cpu)
+        elif args.command == 'from-dir':
+            from_dir(args.dir.resolve(), args.version, args.rpm and args.rpm.resolve(), args.flatpak and args.flatpak.resolve(), args.flatpak_repo and args.flatpak_repo.resolve(), args.screenshots_ref, cpu=args.cpu)
+        elif args.command == 'bundle-flatpak':
+            print(bundle_flatpak_repo(args.repo.resolve(), args.destination.resolve(), cpu=args.cpu))
         elif args.command == 'rpm':
             print(rpmbuild(args.tree.resolve(), args.destination.resolve(), args.version, RPM_FAST_PAYLOAD if args.fast else RPM_PAYLOAD, cpu=args.cpu))
         else:

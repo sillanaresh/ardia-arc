@@ -8,7 +8,7 @@ use gpui::{
 };
 
 pub const TITLE_FADE: f32 = 24.0;
-pub const LABEL_CELL_INSET: f32 = 2.0;
+pub const LABEL_CELL_INSET: f32 = ardia_theme::tokens::space::XXS;
 pub const ARC_ROWS_PART: &str = "arcRows";
 pub const ELLIPSIS: &str = "\u{2026}";
 
@@ -49,8 +49,9 @@ pub struct FadeLabel {
     line_height: Pixels,
     weight: FontWeight,
     fade: Pixels,
-    grow: bool,
+    hug_trailing: Option<Pixels>,
     text_inset: Pixels,
+    bold: Vec<std::ops::Range<usize>>,
 }
 
 pub fn fade_label(
@@ -65,8 +66,9 @@ pub fn fade_label(
         line_height: px((font_size * 1.3).round()),
         weight: FontWeight::NORMAL,
         fade: px(TITLE_FADE),
-        grow: true,
+        hug_trailing: None,
         text_inset: gpui::px(0.),
+        bold: Vec::new(),
     }
 }
 
@@ -86,13 +88,23 @@ impl FadeLabel {
         self
     }
 
+    pub fn bold(mut self, ranges: impl IntoIterator<Item = std::ops::Range<usize>>) -> Self {
+        self.bold = ranges.into_iter().collect();
+        self.bold.sort_by_key(|range| range.start);
+        self
+    }
+
     pub fn cell_inset(mut self) -> Self {
         self.text_inset = px(LABEL_CELL_INSET);
         self
     }
 
-    pub fn hug(mut self) -> Self {
-        self.grow = false;
+    pub fn hug(self) -> Self {
+        self.hug_with_trailing(0.)
+    }
+
+    pub(crate) fn hug_with_trailing(mut self, trailing: f32) -> Self {
+        self.hug_trailing = Some(px(trailing));
         self
     }
 }
@@ -113,6 +125,13 @@ pub fn single_line(text: SharedString) -> SharedString {
     SharedString::from(parts.join(" "))
 }
 
+pub fn without_orphan(text: &str) -> String {
+    match text.trim_end().rsplit_once(' ') {
+        Some((head, last)) if head.contains(' ') => format!("{head}\u{a0}{last}"),
+        _ => text.to_owned(),
+    }
+}
+
 pub fn ceil_to_pixel_grid(width: Pixels, scale: f32) -> Pixels {
     let scale = if scale > 0.0 { scale } else { 1.0 };
     gpui::px((f32::from(width) * scale).ceil() / scale)
@@ -126,14 +145,9 @@ pub fn fade_length(room: f32, fade: f32) -> f32 {
     fade.min(room).max(0.0)
 }
 
-pub struct ShapedLabel {
-    line: ShapedLine,
-    fades: bool,
-}
-
 impl Element for FadeLabel {
-    type RequestLayoutState = ();
-    type PrepaintState = Option<ShapedLabel>;
+    type RequestLayoutState = Option<ShapedLine>;
+    type PrepaintState = bool;
 
     fn request_layout(
         &mut self,
@@ -145,18 +159,18 @@ impl Element for FadeLabel {
         let mut style = Style::default();
         style.size.height = self.line_height.into();
         style.min_size.width = px(0.).into();
-        if self.grow {
-            style.flex_grow = 1.0;
-            style.flex_shrink = 1.0;
-            style.flex_basis = Length::Definite(px(0.).into());
+        style.flex_shrink = 1.0;
+        let measured = if let Some(trailing) = self.hug_trailing {
+            let line = self.shape(window);
+            let width = line.as_ref().map_or(px(0.), |line| line.width);
+            style.size.width = (ceil_to_pixel_grid(width, window.scale_factor()) + trailing).into();
+            line
         } else {
-            let measured = self
-                .shape(None, window)
-                .map_or(px(0.), |label| label.line.width);
-            style.size.width = ceil_to_pixel_grid(measured, window.scale_factor()).into();
-            style.flex_shrink = 1.0;
-        }
-        (window.request_layout(style, [], cx), ())
+            style.flex_grow = 1.0;
+            style.flex_basis = Length::Definite(px(0.).into());
+            None
+        };
+        (window.request_layout(style, [], cx), measured)
     }
 
     fn prepaint(
@@ -164,11 +178,21 @@ impl Element for FadeLabel {
         _id: Option<&GlobalElementId>,
         _inspector_id: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
-        _request_layout: &mut Self::RequestLayoutState,
+        line: &mut Self::RequestLayoutState,
         window: &mut Window,
         _cx: &mut App,
     ) -> Self::PrepaintState {
-        self.shape(Some(bounds.size.width - self.text_inset * 2.), window)
+        if line.is_none() {
+            *line = self.shape(window);
+        }
+        let room = f32::from(bounds.size.width - self.text_inset * 2.);
+        let overflowing =
+            |line: &ShapedLine| overflows(f32::from(line.width), room);
+        if arc_rows() && line.as_ref().is_some_and(overflowing) {
+            let template = self.template(window);
+            *line = Some(self.ellipsized(room, &template, window));
+        }
+        line.as_ref().is_some_and(overflowing)
     }
 
     fn paint(
@@ -176,12 +200,12 @@ impl Element for FadeLabel {
         _id: Option<&GlobalElementId>,
         _inspector_id: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
-        _request_layout: &mut Self::RequestLayoutState,
-        line: &mut Self::PrepaintState,
+        line: &mut Self::RequestLayoutState,
+        fades: &mut Self::PrepaintState,
         window: &mut Window,
         cx: &mut App,
     ) {
-        let Some(ShapedLabel { line, fades }) = line.take() else {
+        let Some(line) = line.as_ref() else {
             return;
         };
         #[cfg(test)]
@@ -203,7 +227,7 @@ impl Element for FadeLabel {
                 }
             });
         };
-        if fades {
+        if *fades {
             let mask = FadeMask {
                 bounds,
                 edge: FadeEdge::Trailing,
@@ -234,27 +258,20 @@ impl FadeLabel {
         }
     }
 
-    fn shape(&self, width: Option<Pixels>, window: &mut Window) -> Option<ShapedLabel> {
+    fn shape(&self, window: &mut Window) -> Option<ShapedLine> {
         if self.text.is_empty() {
             return None;
         }
         let template = self.template(window);
-        let line = window.text_system().shape_line(
+        Some(window.text_system().shape_line(
             self.text.clone(),
             self.font_size,
-            std::slice::from_ref(&template),
+            &bold_runs(&template, &self.bold),
             None,
-        );
-        let fades = width.is_some_and(|room| overflows(f32::from(line.width), f32::from(room)));
-        match width {
-            Some(room) if fades && arc_rows() => {
-                Some(self.ellipsized(f32::from(room), &template, window))
-            }
-            _ => Some(ShapedLabel { line, fades }),
-        }
+        ))
     }
 
-    fn ellipsized(&self, room: f32, template: &TextRun, window: &mut Window) -> ShapedLabel {
+    fn ellipsized(&self, room: f32, template: &TextRun, window: &mut Window) -> ShapedLine {
         let shaped = |text: String, window: &mut Window| {
             let run = TextRun {
                 len: text.len(),
@@ -278,10 +295,31 @@ impl FadeLabel {
                 fitting = kept;
             }
         }
-        let line = shaped(cut_before(&self.text, fitting), window);
-        let fades = overflows(f32::from(line.width), room);
-        ShapedLabel { line, fades }
+        shaped(cut_before(&self.text, fitting), window)
     }
+}
+
+pub fn bold_runs(template: &TextRun, bold: &[std::ops::Range<usize>]) -> Vec<TextRun> {
+    let len = template.len;
+    let mut runs = Vec::new();
+    let mut at = 0;
+    let push = |runs: &mut Vec<TextRun>, from: usize, to: usize, weight: FontWeight| {
+        if to > from {
+            let mut run = template.clone();
+            run.len = to - from;
+            run.font.weight = weight;
+            runs.push(run);
+        }
+    };
+    for range in bold {
+        let start = range.start.clamp(at, len);
+        let end = range.end.clamp(start, len);
+        push(&mut runs, at, start, template.font.weight);
+        push(&mut runs, start, end, FontWeight::BOLD);
+        at = end;
+    }
+    push(&mut runs, at, len, template.font.weight);
+    runs
 }
 
 #[cfg(test)]
@@ -329,6 +367,16 @@ mod tests {
         );
         assert_eq!(cut_before("Café au lait", 4), "Café\u{2026}");
         assert_eq!(cut_before("Short", 0), "\u{2026}");
+    }
+
+    #[test]
+    fn a_wrapped_hint_never_leaves_its_last_word_alone() {
+        assert_eq!(
+            without_orphan("Choose the Glass style to use this"),
+            "Choose the Glass style to use\u{a0}this"
+        );
+        assert_eq!(without_orphan("Two words"), "Two words");
+        assert_eq!(without_orphan("使用此项"), "使用此项");
     }
 
     #[test]

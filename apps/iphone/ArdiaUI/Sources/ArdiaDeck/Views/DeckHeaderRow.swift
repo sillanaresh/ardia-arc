@@ -7,8 +7,6 @@ struct DeckHeaderRow: View {
   let deck: DeckModel
   let onIncognito: () -> Void
 
-  @Environment(AppModel.self) private var app
-
   private var incognito: Bool { deck.side.isIncognito }
 
   var body: some View {
@@ -19,7 +17,7 @@ struct DeckHeaderRow: View {
         if deck.snapshot.syncOn {
           DeckIncognitoSwitch(deck: deck, size: HitTarget.minimum, action: onIncognito)
         }
-        DeckMoreMenu(deck: deck, syncOn: deck.snapshot.syncOn, incognito: incognito)
+        DeckMoreMenu(incognito: incognito)
       }
     }
     .incognitoGlassScheme(incognito)
@@ -30,6 +28,7 @@ struct DeckSpaceSwitcher: View {
   let deck: DeckModel
 
   @Environment(\.colorScheme) private var scheme
+  @Environment(\.glassClarity) private var clarity
 
   var body: some View {
     let spaces = deck.snapshot.spaces
@@ -48,9 +47,9 @@ struct DeckSpaceSwitcher: View {
       .font(.body)
       .labelStyle(.titleOnly)
       .padding(.leading, 14)
-      .padding(.trailing, 16)
+      .padding(.trailing, Spacing.page)
       .frame(height: HitTarget.minimum)
-      .glassEffect(.regular, in: .capsule)
+      .clarityGlass(clarity.glass, clarity: clarity, in: .capsule)
       .accessibilityAddTraits(.isHeader)
     } else {
       Menu {
@@ -69,10 +68,10 @@ struct DeckSpaceSwitcher: View {
             .foregroundStyle(.secondary)
         }
         .padding(.leading, 14)
-        .padding(.trailing, 16)
+        .padding(.trailing, Spacing.page)
         .frame(height: HitTarget.minimum)
         .contentShape(.capsule)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .clarityGlass(clarity.glass.interactive(), clarity: clarity, in: .capsule)
       }
       .menuOrder(.fixed)
       .accessibilityLabel("Space, " + (deck.snapshot.currentSpace?.name ?? ""))
@@ -103,23 +102,12 @@ struct DeckSpaceGlyph: View {
 }
 
 struct DeckMoreMenu: View {
-  let deck: DeckModel
-  let syncOn: Bool
   let incognito: Bool
 
   @Environment(AppModel.self) private var app
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     Menu {
-      Picker("View", selection: layoutBinding) {
-        Label("Stack", systemImage: "square.stack").tag(DeckLayoutMode.stack)
-        Label("Grid", systemImage: "square.grid.2x2").tag(DeckLayoutMode.grid)
-      }
-      .pickerStyle(.inline)
-      if syncOn {
-        Button("Spaces", systemImage: "laptopcomputer.and.iphone") { app.send(.present(.spaces)) }
-      }
       Button("History", systemImage: "clock.arrow.circlepath") { app.send(.present(.library(.history))) }
       Button("Bookmarks", systemImage: "star") { app.send(.present(.library(.bookmarks))) }
       Button("Downloads", systemImage: "arrow.down.circle") { app.send(.present(.library(.downloads))) }
@@ -131,19 +119,12 @@ struct DeckMoreMenu: View {
           .foregroundStyle(.primary)
       }
     }
+    .buttonStyle(.ardiaGlyphOnGlass)
+    .menuIndicator(.hidden)
     .menuOrder(.fixed)
     .tint(.primary)
     .roundMenuPreview()
     .accessibilityLabel("More")
-  }
-
-  private var layoutBinding: Binding<DeckLayoutMode> {
-    Binding(
-      get: { deck.layout },
-      set: { mode in
-        withAnimation(Motion.layout.animation(reduceMotion: reduceMotion)) { deck.layout = mode }
-      }
-    )
   }
 }
 
@@ -151,17 +132,18 @@ struct DeckIncognitoSwitch: View {
   let deck: DeckModel
   let size: CGFloat
   let action: () -> Void
+  @Environment(\.glassClarity) private var clarity
 
   var body: some View {
     let on = deck.side.isIncognito
     Button(action: action) {
-      IncognitoEyes(isOpen: true, size: 20)
+      IncognitoEyes(isOpen: !on, size: 20)
         .foregroundStyle(.primary)
         .frame(width: size, height: size)
         .contentShape(.circle)
     }
     .buttonStyle(.ardiaGlyphOnGlass)
-    .glassEffect(GlassTokens.glass(interactive: true, tint: nil, incognito: on), in: .circle)
+    .clarityGlass(GlassTokens.glass(clarity: clarity, interactive: true, tint: nil, incognito: on), clarity: clarity, in: .circle)
     .incognitoGlassScheme(on)
     .contextMenu {
       if deck.hasIncognitoTabs {

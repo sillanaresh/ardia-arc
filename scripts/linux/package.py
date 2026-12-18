@@ -206,24 +206,12 @@ def carries_hand_off(engine):
     return False
 
 
-def package(output, app_lib, destination, content_blocker=None, version=None, cli=None, deb=None, appimage=None, update_verify=None, rpm=None, flatpak=None, xz_level=None, fast=False, flatpak_repo=None, cpu=runtime_files.TARGET_CPU):
+def stage_runtime(output, app_lib, root, content_blocker=None, version=None, cli=None, update_verify=None, cpu=runtime_files.TARGET_CPU, allow_host_glibc=False):
     cpu = runtime_files.check_cpu(cpu)
     if version is not None:
         check_version(version)
-    if deb is not None:
-        if version is None:
-            raise ValueError('a package with a .deb needs --version')
-        linux_formats.deb_version(version)
     if update_verify is not None and not update_verify.is_file():
         raise ValueError(f'no ardia-update-verify at {update_verify}')
-    if rpm is not None:
-        if version is None:
-            raise ValueError('a package with an .rpm needs --version')
-        linux_formats.rpm_version(version)
-    if flatpak is not None or flatpak_repo is not None:
-        if version is None:
-            raise ValueError('a package with a Flatpak needs --version')
-        linux_formats.rpm_version(version)
     cli_digest = None
     if cli is not None:
         if version is None:
@@ -236,7 +224,8 @@ def package(output, app_lib, destination, content_blocker=None, version=None, cl
         raise ValueError(f'refusing to package retired {LEGACY_UI_DIR} from {output}')
     if not app_lib.is_file() or app_lib.stat().st_size == 0:
         raise ValueError(f'no GPUI app library at {app_lib}')
-    glibc_baseline.check(app_lib)
+    if not allow_host_glibc:
+        glibc_baseline.check(app_lib)
     for path in (app_lib, output / ENGINE_BROWSER_NAME):
         machine = runtime_files.elf_machine(path)
         if machine is not None and machine != runtime_files.ELF_MACHINES[cpu]:
@@ -247,88 +236,128 @@ def package(output, app_lib, destination, content_blocker=None, version=None, cl
         raise ValueError(f'{ENGINE_BROWSER_NAME} has no second-launch hand-off, which a browser named {BROWSER_NAME} needs: '
                          "Chromium's singleton only recognises a running browser named chrome")
     runtime_files.check_shared_wayland(output)
-    for path in (destination, deb, appimage, rpm, flatpak, flatpak_repo):
-        if path is not None and path.exists():
+    runtime = root / 'lib/ardia'
+    runtime.mkdir(parents=True)
+    runtime_files.copy(output, runtime)
+    if (runtime / 'chrome_sandbox').is_file():
+        (runtime / 'chrome_sandbox').rename(runtime / 'chrome-sandbox')
+    (runtime / ENGINE_BROWSER_NAME).rename(runtime / BROWSER_NAME)
+    (runtime / PRE_RENAME_BROWSER_NAME).write_text(PRE_RENAME_BROWSER_SHIM)
+    (runtime / PRE_RENAME_BROWSER_NAME).chmod(0o755)
+    shutil.copyfile(app_lib, runtime / APP_LIBRARY_NAME)
+    (runtime / APP_LIBRARY_NAME).chmod(0o755)
+    shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'ardia-launch', runtime / 'ardia-launch')
+    (runtime / 'ardia-launch').chmod(0o755)
+    shutil.copyfile(UPDATE_HELPER, runtime / 'ardia-update')
+    (runtime / 'ardia-update').chmod(0o755)
+    if update_verify is not None:
+        shutil.copyfile(update_verify, runtime / 'ardia-update-verify')
+        (runtime / 'ardia-update-verify').chmod(0o755)
+    shutil.copyfile(UPDATE_KEY, runtime / 'linux-update.pem')
+    (runtime / 'linux-update.pem').chmod(0o644)
+    if version is not None:
+        (runtime / 'VERSION').write_text(version + '\n')
+        (runtime / 'VERSION').chmod(0o644)
+    if cli is not None:
+        add_cli(runtime, cli, cli_digest)
+    if content_blocker is not None:
+        check_content_blocker(content_blocker)
+        extensions = runtime / 'Resources/Extensions'
+        blocker = extensions / 'ublock'
+        shutil.copytree(content_blocker, blocker, ignore=shutil.ignore_patterns('_metadata'))
+        write_ublock_fingerprint(blocker, extensions / 'ublock.fingerprint')
+    launcher = root / 'bin/ardia'
+    launcher.parent.mkdir()
+    launcher.write_text('#!/usr/bin/env sh\nardia_bin_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "$ardia_bin_dir/../lib/ardia/ardia-launch" "$@"\n')
+    launcher.chmod(0o755)
+    applications = root / 'share/applications'
+    applications.mkdir(parents=True)
+    for name, entry in linux_formats.desktop_entries().items():
+        (applications / name).write_text(entry)
+    policy = root / 'share/polkit-1/actions/dev.ardia.linux.policy'
+    policy.parent.mkdir(parents=True)
+    shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'dev.ardia.linux.policy', policy)
+    profile = root / 'share/apparmor.d/ardia'
+    profile.parent.mkdir(parents=True)
+    shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'ardia.apparmor', profile)
+    installer = root / 'install.sh'
+    shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'install.sh', installer)
+    installer.chmod(0o755)
+    icon = pathlib.Path(__file__).resolve().parents[2] / 'engine/chromium/src/chrome/app/theme/chromium/product_logo_256.png'
+    if icon.is_file():
+        target = root / 'share/icons/hicolor/256x256/apps/ardia.png'
+        target.parent.mkdir(parents=True)
+        shutil.copyfile(icon, target)
+    if update_verify is not None:
+        check_update_verify(runtime / 'ardia-update-verify', cpu=cpu)
+    normalize_modes(root)
+    return root
+
+
+def pack_staged(root, destination=None, version=None, deb=None, appimage=None, rpm=None, flatpak=None, xz_level=None, fast=False, flatpak_repo=None, cpu=runtime_files.TARGET_CPU):
+    cpu = runtime_files.check_cpu(cpu)
+    for binary in (root / 'lib/ardia' / BROWSER_NAME, root / 'lib/ardia' / APP_LIBRARY_NAME):
+        if binary.is_file():
+            machine = runtime_files.elf_machine(binary)
+            if machine is not None and machine != runtime_files.ELF_MACHINES[cpu]:
+                raise ValueError(f'{binary} is not an ELF for {cpu}')
+    staged_version_file = root / 'lib/ardia/VERSION'
+    if version is not None:
+        check_version(version)
+        if not staged_version_file.is_file():
+            raise ValueError(f'staged tree has no lib/ardia/VERSION, cannot pack as {version}')
+        staged_version = staged_version_file.read_text().strip()
+        if staged_version != version:
+            raise ValueError(f'staged tree holds VERSION {staged_version}, not {version}')
+    if deb is not None:
+        if version is None:
+            raise ValueError('a package with a .deb needs --version')
+        linux_formats.deb_version(version)
+    if rpm is not None:
+        if version is None:
+            raise ValueError('a package with an .rpm needs --version')
+        linux_formats.rpm_version(version)
+    if flatpak is not None or flatpak_repo is not None:
+        if version is None:
+            raise ValueError('a package with a Flatpak needs --version')
+        linux_formats.rpm_version(version)
+    outputs = [path for path in (destination, deb, appimage, rpm, flatpak, flatpak_repo) if path is not None]
+    if not outputs:
+        raise ValueError('at least one output format is required')
+    for path in outputs:
+        if path.exists():
             raise ValueError(f'refusing to overwrite {path}')
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    for path in outputs:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    if xz_level is None:
+        xz_level = FAST_XZ_LEVEL if fast else XZ_LEVEL
+    tasks = []
+    if destination is not None:
+        tasks.append(('tar.xz', write_archive, (root, destination, xz_level)))
+    if deb is not None:
+        tasks.append(('deb', linux_formats.build_deb, (root, deb, version, fast, cpu)))
+    if appimage is not None:
+        tasks.append(('AppImage', linux_formats.build_appimage, (root, appimage, None, fast, cpu)))
+    if rpm is not None:
+        tasks.append(('rpm', linux_formats.build_rpm, (root, rpm, version, linux_formats.RPM_FAST_PAYLOAD if fast else linux_formats.RPM_PAYLOAD, cpu)))
+    if flatpak is not None:
+        tasks.append(('Flatpak', partial(linux_formats.build_flatpak_from_dir, cpu=cpu), (root, flatpak, version)))
+    if flatpak_repo is not None:
+        tasks.append(('Flatpak repo', partial(linux_formats.export_flatpak_repo_from_dir, cpu=cpu, fast=fast), (root, flatpak_repo, version)))
+    if len(tasks) == 1:
+        timed(*tasks[0])
+    else:
+        with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
+            futures = [pool.submit(timed, *task) for task in tasks]
+            for future in futures:
+                future.result()
+    return destination or outputs[0]
+
+
+def package(output, app_lib, destination=None, content_blocker=None, version=None, cli=None, deb=None, appimage=None, update_verify=None, rpm=None, flatpak=None, xz_level=None, fast=False, flatpak_repo=None, cpu=runtime_files.TARGET_CPU, allow_host_glibc=False):
     with tempfile.TemporaryDirectory(prefix='ardia-package-') as scratch:
-        root = pathlib.Path(scratch) / 'ardia'
-        runtime = root / 'lib/ardia'
-        runtime.mkdir(parents=True)
-        runtime_files.copy(output, runtime)
-        if (runtime / 'chrome_sandbox').is_file():
-            (runtime / 'chrome_sandbox').rename(runtime / 'chrome-sandbox')
-        (runtime / ENGINE_BROWSER_NAME).rename(runtime / BROWSER_NAME)
-        (runtime / PRE_RENAME_BROWSER_NAME).write_text(PRE_RENAME_BROWSER_SHIM)
-        (runtime / PRE_RENAME_BROWSER_NAME).chmod(0o755)
-        shutil.copyfile(app_lib, runtime / APP_LIBRARY_NAME)
-        (runtime / APP_LIBRARY_NAME).chmod(0o755)
-        shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'ardia-launch', runtime / 'ardia-launch')
-        (runtime / 'ardia-launch').chmod(0o755)
-        shutil.copyfile(UPDATE_HELPER, runtime / 'ardia-update')
-        (runtime / 'ardia-update').chmod(0o755)
-        if update_verify is not None:
-            shutil.copyfile(update_verify, runtime / 'ardia-update-verify')
-            (runtime / 'ardia-update-verify').chmod(0o755)
-        shutil.copyfile(UPDATE_KEY, runtime / 'linux-update.pem')
-        (runtime / 'linux-update.pem').chmod(0o644)
-        if version is not None:
-            (runtime / 'VERSION').write_text(version + '\n')
-            (runtime / 'VERSION').chmod(0o644)
-        if cli is not None:
-            add_cli(runtime, cli, cli_digest)
-        if content_blocker is not None:
-            check_content_blocker(content_blocker)
-            extensions = runtime / 'Resources/Extensions'
-            blocker = extensions / 'ublock'
-            shutil.copytree(content_blocker, blocker, ignore=shutil.ignore_patterns('_metadata'))
-            write_ublock_fingerprint(blocker, extensions / 'ublock.fingerprint')
-        launcher = root / 'bin/ardia'
-        launcher.parent.mkdir()
-        launcher.write_text('#!/usr/bin/env sh\nardia_bin_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "$ardia_bin_dir/../lib/ardia/ardia-launch" "$@"\n')
-        launcher.chmod(0o755)
-        applications = root / 'share/applications'
-        applications.mkdir(parents=True)
-        for name, entry in linux_formats.desktop_entries().items():
-            (applications / name).write_text(entry)
-        policy = root / 'share/polkit-1/actions/dev.ardia.linux.policy'
-        policy.parent.mkdir(parents=True)
-        shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'dev.ardia.linux.policy', policy)
-        profile = root / 'share/apparmor.d/ardia'
-        profile.parent.mkdir(parents=True)
-        shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'ardia.apparmor', profile)
-        installer = root / 'install.sh'
-        shutil.copyfile(pathlib.Path(__file__).resolve().parent / 'install.sh', installer)
-        installer.chmod(0o755)
-        icon = pathlib.Path(__file__).resolve().parents[2] / 'engine/chromium/src/chrome/app/theme/chromium/product_logo_256.png'
-        if icon.is_file():
-            target = root / 'share/icons/hicolor/256x256/apps/ardia.png'
-            target.parent.mkdir(parents=True)
-            shutil.copyfile(icon, target)
-        if update_verify is not None:
-            check_update_verify(runtime / 'ardia-update-verify', cpu=cpu)
-        normalize_modes(root)
-        if xz_level is None:
-            xz_level = FAST_XZ_LEVEL if fast else XZ_LEVEL
-        tasks = [('tar.xz', write_archive, (root, destination, xz_level))]
-        if deb is not None:
-            tasks.append(('deb', linux_formats.build_deb, (root, deb, version, fast, cpu)))
-        if appimage is not None:
-            tasks.append(('AppImage', linux_formats.build_appimage, (root, appimage, None, fast, cpu)))
-        if rpm is not None:
-            tasks.append(('rpm', linux_formats.build_rpm, (root, rpm, version, linux_formats.RPM_FAST_PAYLOAD if fast else linux_formats.RPM_PAYLOAD, cpu)))
-        if flatpak is not None:
-            tasks.append(('Flatpak', partial(linux_formats.build_flatpak_from_dir, cpu=cpu), (root, flatpak, version)))
-        if flatpak_repo is not None:
-            tasks.append(('Flatpak repo', partial(linux_formats.export_flatpak_repo_from_dir, cpu=cpu), (root, flatpak_repo, version)))
-        if len(tasks) == 1:
-            timed(*tasks[0])
-        else:
-            with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
-                futures = [pool.submit(timed, *task) for task in tasks]
-                for future in futures:
-                    future.result()
-    return destination
+        root = stage_runtime(output, app_lib, pathlib.Path(scratch) / 'ardia', content_blocker, version, cli, update_verify, cpu=cpu, allow_host_glibc=allow_host_glibc)
+        return pack_staged(root, destination, version, deb, appimage, rpm, flatpak, xz_level, fast, flatpak_repo, cpu=cpu)
 
 
 def timed(label, build, build_args):
@@ -362,12 +391,14 @@ def write_archive(root, destination, xz_level=XZ_LEVEL):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--out', type=pathlib.Path, required=True)
-    parser.add_argument('--app-lib', type=pathlib.Path, required=True, help='the libardia_app_host.so library built from crates/ardia-app-host, bundled as lib/ardia/libardia_app.so')
-    parser.add_argument('--destination', type=pathlib.Path, required=True)
+    parser.add_argument('--out', type=pathlib.Path)
+    parser.add_argument('--app-lib', type=pathlib.Path, help='the libardia_app_host.so library built from crates/ardia-app-host, bundled as lib/ardia/libardia_app.so')
+    parser.add_argument('--destination', type=pathlib.Path)
+    parser.add_argument('--stage-only', type=pathlib.Path, help='stage and validate the runtime tree into this directory without compressing any package')
+    parser.add_argument('--from-stage', type=pathlib.Path, help='pack from a staged runtime directory created with --stage-only')
     parser.add_argument('--cpu', choices=runtime_files.VALID_CPUS, default=runtime_files.TARGET_CPU)
     parser.add_argument('--xz-level', type=int, choices=range(10), help=f'the tarball\'s xz level (default {XZ_LEVEL}, or {FAST_XZ_LEVEL} with --fast)')
-    parser.add_argument('--fast', action='store_true', help='compress every format quickly (xz -0, dpkg-deb zstd -1, AppImage zstd -1, rpm zstd -1), for CI '
+    parser.add_argument('--fast', action='store_true', help='compress every format quickly (xz -0, dpkg-deb zstd -1, AppImage zstd -1, rpm zstd -1, uncompressed local Flatpak repo), for CI '
                                                             'packages that are tested and thrown away; release.sh never passes it')
     parser.add_argument('--content-blocker', type=pathlib.Path, help='prepared uBlock Origin directory from crates/ardia-app/resources/ubo.sh, bundled in lib/ardia/Resources/Extensions/ublock')
     parser.add_argument('--version', help='the Ardia version, written to lib/ardia/VERSION')
@@ -379,26 +410,44 @@ def main():
     parser.add_argument('--flatpak', type=pathlib.Path, help='also build a Flatpak bundle at this path (flatpak-builder; needs --version)')
     parser.add_argument('--flatpak-repo', type=pathlib.Path, help='also build the Flatpak into an OSTree repository at this path, without the single-file bundle\'s '
                                                                    'slow LZMA compression, for CI install tests (flatpak-builder; needs --version); release.sh never passes it')
+    parser.add_argument('--allow-host-glibc', action='store_true', help=f'skip the check that --app-lib needs no glibc newer than {glibc_baseline.GLIBC_BASELINE[0]}.{glibc_baseline.GLIBC_BASELINE[1]}, '
+                                                                        'for FAST_CI=1 native builds that CI packages, tests on the build host and throws away; '
+                                                                        'release.sh and full CI builds never pass it')
     args = parser.parse_args()
+    if args.stage_only and args.from_stage:
+        parser.error('--stage-only and --from-stage cannot be combined')
+    if not args.from_stage and (args.out is None or args.app_lib is None):
+        parser.error('--out and --app-lib are required unless --from-stage is set')
+    if not args.stage_only and not any((args.destination, args.deb, args.appimage, args.rpm, args.flatpak, args.flatpak_repo)):
+        parser.error('at least one output (--destination, --deb, --appimage, --rpm, --flatpak, --flatpak-repo) is required unless --stage-only is set')
     if args.cli is not None and args.version is None:
         parser.error('--cli needs --version')
+    if args.allow_host_glibc and args.from_stage:
+        parser.error('--allow-host-glibc has no effect with --from-stage, which never reads --app-lib')
     for flag in ('deb', 'rpm', 'flatpak', 'flatpak_repo'):
         if getattr(args, flag) is not None and args.version is None:
             parser.error(f'--{flag.replace("_", "-")} needs --version')
     try:
+        destination = args.destination.resolve() if args.destination else None
         blocker = args.content_blocker.resolve() if args.content_blocker else None
         cli = args.cli.resolve() if args.cli else None
         deb = args.deb.resolve() if args.deb else None
         appimage = args.appimage.resolve() if args.appimage else None
         update_verify = args.update_verify.resolve() if args.update_verify else None
-        if update_verify is None:
+        if not args.from_stage and update_verify is None:
             print('package.py: no --update-verify, so this package has no lib/ardia/ardia-update-verify and its kind is "unsupported noVerifier": it never updates itself', file=sys.stderr)
         rpm = args.rpm.resolve() if args.rpm else None
         flatpak = args.flatpak.resolve() if args.flatpak else None
         flatpak_repo = args.flatpak_repo.resolve() if args.flatpak_repo else None
-        print(package(args.out.resolve(), args.app_lib.resolve(), args.destination.resolve(), blocker, args.version, cli, deb, appimage,
-                      update_verify=update_verify, rpm=rpm, flatpak=flatpak, xz_level=args.xz_level, fast=args.fast,
-                      flatpak_repo=flatpak_repo, cpu=args.cpu))
+        if args.stage_only:
+            print(stage_runtime(args.out.resolve(), args.app_lib.resolve(), args.stage_only.resolve(), blocker, args.version, cli, update_verify, cpu=args.cpu,
+                                allow_host_glibc=args.allow_host_glibc))
+        elif args.from_stage:
+            print(pack_staged(args.from_stage.resolve(), destination, args.version, deb, appimage, rpm, flatpak, args.xz_level, args.fast, flatpak_repo, cpu=args.cpu))
+        else:
+            print(package(args.out.resolve(), args.app_lib.resolve(), destination, blocker, args.version, cli, deb, appimage,
+                          update_verify=update_verify, rpm=rpm, flatpak=flatpak, xz_level=args.xz_level, fast=args.fast,
+                          flatpak_repo=flatpak_repo, cpu=args.cpu, allow_host_glibc=args.allow_host_glibc))
     except (ValueError, OSError, json.JSONDecodeError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
 

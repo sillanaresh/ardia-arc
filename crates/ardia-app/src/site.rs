@@ -1,3 +1,5 @@
+mod changes;
+
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -531,9 +533,11 @@ impl AppCoordinator {
         let (Some(engine), Some((origin, dir))) = (self.engine(), self.origin_and_dir(tab)) else {
             return;
         };
-        let reply = Services::new(engine.as_ref(), &dir)
-            .sites()
-            .set_setting(&origin, kind, value);
+        let reply = self.write_site_setting(
+            Services::new(engine.as_ref(), &dir),
+            &origin,
+            Some((kind, value)),
+        );
         let me = self.weak();
         let tab = tab.clone();
         self.spawn(async move {
@@ -661,52 +665,6 @@ impl AppCoordinator {
         });
     }
 
-    pub(crate) async fn clear_site_of(
-        &self,
-        engine: Arc<dyn ardia_engine::BrowserEngine>,
-        profile: &ardia_state::ProfileId,
-        container: Option<&str>,
-        dir: String,
-        carry_profile: String,
-        origin: &str,
-    ) -> Option<Value> {
-        let cleared = match container {
-            Some(container) => {
-                let engine_profile = self.engine_profile(profile)?;
-                engine
-                    .clear_container(
-                        engine_profile,
-                        container,
-                        &[
-                            ardia_engine::BrowsingDataKind::SiteData,
-                            ardia_engine::BrowsingDataKind::Cache,
-                        ],
-                        None,
-                        Some(origin),
-                    )
-                    .await
-                    .map(|()| serde_json::json!({ "storage": true }))
-            }
-            None => self
-                .clear_one_site(
-                    engine,
-                    dir,
-                    carry_profile,
-                    origin.to_owned(),
-                    crate::webkit::site_data::SiteReach::OwnStorage,
-                )
-                .await
-                .unwrap_or_else(|_| {
-                    Err(ardia_engine::EngineError::failed(
-                        "the site data clear didn't finish",
-                    ))
-                }),
-        };
-        cleared
-            .map_err(|problem| log::warn!("site data for {origin} wasn't cleared: {problem}"))
-            .ok()
-    }
-
     pub(crate) fn note_site_cleared(&self, tab: &TabId, note: String) {
         self.store_panel(tab, |panel| panel.cleared = Some(note));
     }
@@ -724,9 +682,11 @@ impl AppCoordinator {
                             .tab(tab.as_str())
                             .and_then(|t| self.service_profile_dir(&t.profile_id)),
                     ) {
-                        let reply = Services::new(engine.as_ref(), &dir)
-                            .sites()
-                            .set_setting(&origin, "popups", "block");
+                        let reply = self.write_site_setting(
+                            Services::new(engine.as_ref(), &dir),
+                            &origin,
+                            Some(("popups", "block")),
+                        );
                         self.spawn(async move {
                             if let Err(problem) = reply.await {
                                 log::warn!("pop-ups weren't blocked: {problem}");
@@ -1684,16 +1644,12 @@ mod tests {
         use ardia_engine::{BrowserEngine, MockBrowserEngine};
         use ardia_state::actions::Action;
         use ardia_state::ids::IdGen;
-        use ardia_state::persistence::session::{LoadOptions, SessionData};
+
         use ardia_state::windows::WindowKind;
-        use ardia_state::{BrowserState, BrowserStore};
-        let store = Arc::new(BrowserStore::in_memory(
-            BrowserState::from_session(
-                SessionData::fresh(LoadOptions::default()),
-                1_795_000_000_000,
-            ),
-            IdGen::with_launch("site-s6"),
-        ));
+
+        let store = Arc::new(crate::test_fixtures::fresh_store(IdGen::with_launch(
+            "site-s6",
+        )));
         let mock = Arc::new(MockBrowserEngine::started());
         let engine: Arc<dyn BrowserEngine> = mock.clone();
         let app = AppCoordinator::new(

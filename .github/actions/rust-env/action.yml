@@ -3,6 +3,8 @@ description: Restores the pinned Rust toolchain main cached and the Cargo cache 
 inputs:
   cache_prefix:
     required: true
+  fallback_cache_prefix:
+    default: ""
   lock_hash:
     required: true
   cache_path:
@@ -27,6 +29,8 @@ inputs:
     default: "false"
   metal:
     default: "false"
+  restore_cargo_cache:
+    default: "true"
   restore_times:
     default: "true"
   times_file:
@@ -46,6 +50,8 @@ outputs:
     value: ${{ steps.key.outputs.main_scope }}
   save:
     value: ${{ steps.policy.outputs.save }}
+  main_lock_hit:
+    value: ${{ steps.policy.outputs.main_lock_hit }}
 runs:
   using: composite
   steps:
@@ -57,6 +63,7 @@ runs:
       shell: bash
       env:
         PREFIX: ${{ inputs.cache_prefix }}
+        FALLBACK_PREFIX: ${{ inputs.fallback_cache_prefix }}
         XCODE: ${{ steps.xcode.outputs.build }}
         LOCK: ${{ inputs.lock_hash }}
         TOOLCHAIN: ${{ inputs.toolchain }}
@@ -66,21 +73,44 @@ runs:
         if [ -z "$channel" ] && [ -f rust-toolchain.toml ]; then
           channel=$(sed -n 's/^channel *= *"\([^"]*\)".*/\1/p' rust-toolchain.toml)
         fi
-        base=$PREFIX
-        if [ -n "$XCODE" ]; then base="$base-$XCODE"; fi
-        {
-          echo "base=$base-rust-${channel:-default}"
-          echo "legacy=$base-$LOCK"
-          if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then
-            echo "main_scope=main-$LOCK-$(date -u +%Y%m%d)"
+        suffix="${XCODE:+-$XCODE}-rust-${channel:-default}"
+        if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ]; then
+          main_scope="main-$LOCK-$(date -u +%Y%m%d)"
+        else
+          tree_oids=""
+          for path in crates third_party/gpui packages/core-rs Cargo.toml Cargo.lock rust-toolchain.toml; do
+            oid=$(git rev-parse --verify -q "HEAD:$path" 2>/dev/null || true)
+            if [ -n "$oid" ]; then
+              tree_oids+="$path=$oid"$'\n'
+            fi
+          done
+          if [ -n "$tree_oids" ]; then
+            if command -v sha256sum >/dev/null 2>&1; then
+              src_hash=$(printf '%s' "$tree_oids" | sha256sum | cut -c1-12)
+            else
+              src_hash=$(printf '%s' "$tree_oids" | shasum -a 256 | cut -c1-12)
+            fi
+            main_scope="main-$LOCK-$src_hash"
           else
-            echo "main_scope=main-$LOCK-$GITHUB_SHA"
+            main_scope="main-$LOCK-$(date -u +%Y%m%d)-$((10#$(date -u +%H) / 6))"
           fi
+        fi
+        {
+          echo "base=$PREFIX$suffix"
+          if [ -n "${FALLBACK_PREFIX:-}" ]; then
+            echo "fallback_base=$FALLBACK_PREFIX$suffix"
+          fi
+          echo "legacy=$PREFIX${XCODE:+-$XCODE}-$LOCK"
+          echo "main_scope=$main_scope"
         } >> "$GITHUB_OUTPUT"
     - name: Exclude Rust and the workspace from Windows Defender
-      if: runner.os == 'Windows'
-      shell: pwsh
+      if: runner.os == 'Windows' && runner.environment == 'github-hosted'
+      shell: powershell
       run: |
+        if ((Get-Service WinDefend -ErrorAction SilentlyContinue).Status -ne "Running") {
+          Write-Host "Windows Defender is not running"
+          return
+        }
         $paths = @($env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:CARGO_HOME, $env:RUSTUP_HOME, $env:CARGO_TARGET_DIR, (Join-Path $env:USERPROFILE ".cargo"), (Join-Path $env:USERPROFILE ".rustup")) | Where-Object { $_ -and [System.IO.Path]::IsPathRooted($_) } | Select-Object -Unique
         $processes = @("tar.exe", "zstd.exe", "cargo.exe", "rustc.exe", "rustup.exe", "rustdoc.exe", "clippy-driver.exe", "build-script-build.exe", "lld-link.exe", "link.exe", "cl.exe")
         try {
@@ -150,7 +180,22 @@ runs:
         else
           nohup bash "$GITHUB_ACTION_PATH/toolchain.sh" >/dev/null 2>&1 </dev/null &
         fi
+    - name: Start the Metal toolchain install
+      if: runner.os == 'macOS' && inputs.metal == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        log="$RUNNER_TEMP/metal-toolchain.log"
+        status="$RUNNER_TEMP/metal-toolchain.status"
+        rm -f "$log" "$status" "$status.part"
+        nohup bash -c '
+          rc=0
+          scripts/ci/metal-toolchain.sh >"$1" 2>&1 || rc=$?
+          printf "%s\n" "$rc" >"$2.part"
+          mv "$2.part" "$2"
+        ' metal-toolchain "$log" "$status" >/dev/null 2>&1 </dev/null &
     - id: cache
+      if: inputs.restore_cargo_cache == 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: ${{ inputs.cache_path }}
@@ -159,6 +204,8 @@ runs:
           ${{ steps.key.outputs.base }}-main-${{ inputs.lock_hash }}-
           ${{ steps.key.outputs.base }}-main-
           ${{ steps.key.outputs.legacy }}-main-
+          ${{ steps.key.outputs.fallback_base && format('{0}-main-{1}-', steps.key.outputs.fallback_base, inputs.lock_hash) || '' }}
+          ${{ steps.key.outputs.fallback_base && format('{0}-main-', steps.key.outputs.fallback_base) || '' }}
     - id: policy
       shell: bash
       env:
@@ -168,9 +215,30 @@ runs:
         MATCHED: ${{ steps.cache.outputs.cache-matched-key }}
         EVENT: ${{ github.event_name }}
         SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        RESTORE_CARGO_CACHE: ${{ inputs.restore_cargo_cache }}
       run: |
         set -euo pipefail
         save=false
+        main_lock_hit=false
+        if [ "$RESTORE_CARGO_CACHE" != true ]; then
+          if [ -z "$LOCK" ]; then
+            why="empty lock hash"
+          elif [ -z "${CARGO_TARGET_DIR:-}" ] || [ ! -s "$CARGO_TARGET_DIR/gpui-lock-hash" ]; then
+            why="no main lock stamp"
+          elif printf '%s\n' "$LOCK" | cmp -s - "$CARGO_TARGET_DIR/gpui-lock-hash"; then
+            main_lock_hit=true
+            why="main lock and toolchain match"
+          else
+            why="main lock or toolchain differs"
+          fi
+          echo "Cargo cache: skipped (sticky disk); save=false, main_lock_hit=$main_lock_hit ($why)"
+          echo "save=false" >> "$GITHUB_OUTPUT"
+          echo "main_lock_hit=$main_lock_hit" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if [[ "$MATCHED" == "$BASE-main-$LOCK-"* ]]; then
+          main_lock_hit=true
+        fi
         why="the exact key is already saved"
         if [ "$HIT" != true ]; then
           case "$EVENT" in
@@ -179,7 +247,7 @@ runs:
               if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then
                 why="no GitHub-hosted cache of this lockfile from today"
               else
-                why="Blacksmith keeps a cache for every main commit"
+                why="no Blacksmith cache for this source tree"
               fi
               ;;
             pull_request)
@@ -194,7 +262,7 @@ runs:
                 why="main has no cache of this toolchain in this runner's cache yet"
               else
                 save=true
-                why="this pull request changes the lockfile or toolchain"
+                why="the restored cache belongs to a different job or lockfile"
               fi
               ;;
             *)
@@ -204,6 +272,7 @@ runs:
         fi
         echo "Cargo cache: restored ${MATCHED:-nothing}; save=$save ($why)"
         echo "save=$save" >> "$GITHUB_OUTPUT"
+        echo "main_lock_hit=$main_lock_hit" >> "$GITHUB_OUTPUT"
     - id: packages
       if: runner.os == 'Linux' && inputs.linux_packages == 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -243,6 +312,10 @@ runs:
         fi
         echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
         export PATH="$HOME/.cargo/bin:$PATH"
+        if [ -n "${CARGO_HOME:-}" ] && [ "$CARGO_HOME" != "$HOME/.cargo" ]; then
+          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+          export PATH="$CARGO_HOME/bin:$PATH"
+        fi
         linker=""
         if [ "$RUNNER_OS" = Linux ] && [ "$USE_MOLD" = true ]; then
           command -v mold >/dev/null || { echo "::error::use_mold is set but mold isn't installed; pass linux_packages: \"true\""; exit 1; }
@@ -261,8 +334,20 @@ runs:
             export PATH="/c/Program Files/LLVM/bin:$PATH"
           fi
           if command -v lld-link >/dev/null; then
-            echo "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=lld-link" >> "$GITHUB_ENV"
-            echo "CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_LINKER=lld-link" >> "$GITHUB_ENV"
+            linker=lld-link
+            echo "Windows MSVC linker: $(command -v lld-link)"
+          else
+            bundled="$(cygpath -u "$(rustc --print target-libdir)")/../bin/rust-lld.exe"
+            if [ -x "$bundled" ]; then
+              linker=$(cygpath -m "$bundled")
+              echo "Windows MSVC linker: $linker (bundled, link flavor)"
+            else
+              echo "::warning::No lld-link or bundled rust-lld found, using the default MSVC linker (link.exe)"
+            fi
+          fi
+          if [ -n "$linker" ]; then
+            echo "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$linker" >> "$GITHUB_ENV"
+            echo "CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_LINKER=$linker" >> "$GITHUB_ENV"
           fi
         fi
         rustc --version
@@ -274,13 +359,28 @@ runs:
     - name: Metal toolchain
       if: runner.os == 'macOS' && inputs.metal == 'true'
       shell: bash
-      run: scripts/ci/metal-toolchain.sh
+      run: |
+        set -euo pipefail
+        log="$RUNNER_TEMP/metal-toolchain.log"
+        status="$RUNNER_TEMP/metal-toolchain.status"
+        deadline=$((SECONDS + 900))
+        until [ -f "$status" ] || (( SECONDS > deadline )); do sleep 1; done
+        [ -f "$log" ] && cat "$log"
+        if [ ! -f "$status" ]; then
+          echo "::error::The Metal toolchain install did not finish in 15 minutes"
+          exit 1
+        fi
+        rc=$(cat "$status")
+        if [ "$rc" != 0 ]; then
+          echo "::error::The Metal toolchain install failed with exit code $rc"
+          exit 1
+        fi
     - if: inputs.nextest == 'true'
-      uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83
+      uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c
       with:
         tool: cargo-nextest@0.9.114
     - if: inputs.restore_times == 'true' && runner.os == 'Windows'
-      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: "3.12"
     - name: Reuse Cargo artifacts for unchanged sources

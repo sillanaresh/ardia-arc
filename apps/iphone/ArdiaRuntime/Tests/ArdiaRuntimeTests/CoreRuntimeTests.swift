@@ -1,6 +1,6 @@
 import ArdiaCoreKit
 import ArdiaLibrary
-import ArdiaRuntime
+@testable import ArdiaRuntime
 import ArdiaShell
 import Foundation
 import Testing
@@ -139,21 +139,273 @@ struct CoreRuntimeTests {
     let scratch = try Scratch()
     defer { scratch.remove() }
     let (runtime, _) = await scratch.openRuntime()
-    let omnibox = try #require(runtime.omnibox)
+    let omnibox = LiveOmnibox(runtime: runtime)
+    let now = Date().unixMilliseconds
     let tabId = try #require(try runtime.apply(.open(url: "https://swift.org/", isPrivate: false, fromAnotherApp: false), nowMs: 1).selectedId)
     _ = try await runtime.commitNavigation(
       CoreNavigationCommit(
         tabId: tabId, navigationId: 1, url: "https://swift.org/", title: "Swift", faviconUrl: nil, transition: .typed, canGoBack: false,
-        canGoForward: false, committedMs: Date().unixMilliseconds))
+        canGoForward: false, committedMs: now))
     #expect(omnibox.classify("swift.org") == .url("https://swift.org/") || omnibox.classify("swift.org").isURL)
-    let result = try await omnibox.suggest("swif", options: OmniboxSuggestOptions(limit: 8, nowMs: Date().unixMilliseconds))
+    let options = OmniboxSuggestOptions(limit: 8, nowMs: now)
+    let result = try await omnibox.suggest("swif", options: options)
     #expect(result.items.contains { if case .page(_, let url, _, _, _) = $0 { url == "https://swift.org/" } else { false } })
+    #expect(omnibox.suggestWarm("swif", options: options) == result)
     let cancelled = Task {
       withUnsafeCurrentTask { $0?.cancel() }
       return try await omnibox.suggest("swift", options: OmniboxSuggestOptions(limit: 8, nowMs: 1))
     }
     await #expect(throws: ArdiaShell.CoreError.cancelled) { try await cancelled.value }
     await runtime.close()
+    #expect(omnibox.suggestWarm("swif", options: options) == nil)
+  }
+
+  @Test("Typed tab deltas keep the cached snapshot identical to the store across mutations")
+  func typedDeltasMatchSnapshot() async throws {
+    let scratch = try Scratch()
+    defer { scratch.remove() }
+    let (runtime, _) = await scratch.openRuntime()
+    let client = try #require(runtime.client)
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+
+    let first = try runtime.apply(.open(url: "https://a.example/", isPrivate: false, fromAnotherApp: false), nowMs: 1)
+    let a = try #require(first.selectedId)
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+    #expect(first == CoreMapping.snapshot(client.tabs.snapshot()))
+
+    let second = try runtime.apply(.open(url: "https://b.example/", isPrivate: false, fromAnotherApp: false), nowMs: 2)
+    let b = try #require(second.selectedId)
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+
+    let third = try runtime.apply(.open(url: "https://c.example/", isPrivate: false, fromAnotherApp: false), nowMs: 3)
+    let c = try #require(third.selectedId)
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+
+    let selected = try runtime.apply(.select(id: a), nowMs: 4)
+    #expect(selected.selectedId == a)
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+
+    _ = try runtime.applyMobile(
+      .update(
+        id: a,
+        patch: TabPatch(url: "https://a.example/updated", title: "Updated A", faviconUrl: nil, themeColor: nil, snapshotFile: nil, pinnedKey: nil)),
+      nowMs: 5)
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+    #expect(runtime.tabsSnapshot().selected?.title == "Updated A")
+
+    _ = try runtime.applyMobile(.move(id: c, before: a), nowMs: 6)
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+    #expect(runtime.tabsSnapshot().tabs.map(\.id) == [c, a, b])
+
+    let afterClose = try runtime.apply(.close(id: b), nowMs: 7)
+    #expect(afterClose == CoreMapping.snapshot(client.tabs.snapshot()))
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+    #expect(runtime.cachedTabsSnapshot?.archivedCount == 1)
+    #expect(runtime.cachedTabsSnapshot?.canReopen == true)
+
+    _ = try runtime.applyMobile(.reopenLastClosed, nowMs: 8)
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+    #expect(runtime.cachedTabsSnapshot?.archivedCount == 0)
+    #expect(runtime.cachedTabsSnapshot?.canReopen == false)
+    #expect(runtime.tabsSnapshot().tabs.contains { $0.id == b })
+
+    let withPrivate = try runtime.apply(.open(url: "https://private.example/", isPrivate: true, fromAnotherApp: false), nowMs: 9)
+    let privateId = try #require(withPrivate.selectedId)
+    #expect(withPrivate == CoreMapping.snapshot(client.tabs.snapshot()))
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+
+    let withoutPrivate = try runtime.apply(.close(id: privateId), nowMs: 10)
+    #expect(withoutPrivate == CoreMapping.snapshot(client.tabs.snapshot()))
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+
+    await runtime.close()
+  }
+
+  @Test("Incognito tabs keep the snapshot cache and every private change refreshes it")
+  func incognitoSnapshotCache() async throws {
+    let scratch = try Scratch()
+    defer { scratch.remove() }
+    let (runtime, _) = await scratch.openRuntime()
+    let client = try #require(runtime.client)
+
+    _ = try runtime.apply(.open(url: "https://a.example/", isPrivate: false, fromAnotherApp: false), nowMs: 1)
+    let opened = try runtime.apply(.open(url: "https://private.example/", isPrivate: true, fromAnotherApp: false), nowMs: 2)
+    let privateId = try #require(opened.selectedId)
+    let served = runtime.tabsSnapshot()
+    let cached = try #require(runtime.cachedTabsSnapshot)
+    #expect(cached.privates.map(\.id) == [privateId])
+    #expect(served == CoreMapping.snapshot(client.tabs.snapshot()))
+    #expect(runtime.tabsSnapshot() == served)
+    #expect(runtime.cachedTabsSnapshot == cached)
+
+    _ = try runtime.applyMobile(
+      .update(
+        id: privateId,
+        patch: TabPatch(url: nil, title: "Secret", faviconUrl: nil, themeColor: nil, snapshotFile: nil, pinnedKey: nil)),
+      nowMs: 3)
+    #expect(runtime.tabsSnapshot() == CoreMapping.snapshot(client.tabs.snapshot()))
+    #expect(runtime.cachedTabsSnapshot?.privates.first?.title == "Secret")
+
+    _ = try await runtime.commitNavigation(
+      CoreNavigationCommit(
+        tabId: privateId, navigationId: 1, url: "https://private.example/next", title: "Next", faviconUrl: nil, transition: .link,
+        canGoBack: true, canGoForward: false, committedMs: 4))
+    #expect(runtime.tabsSnapshot() == CoreMapping.snapshot(client.tabs.snapshot()))
+    #expect(runtime.cachedTabsSnapshot?.privates.first?.title == "Next")
+
+    _ = try runtime.applyMobile(.closeAllPrivate, nowMs: 5)
+    #expect(runtime.tabsSnapshot() == CoreMapping.snapshot(client.tabs.snapshot()))
+    #expect(runtime.cachedTabsSnapshot?.privates.isEmpty == true)
+
+    _ = runtime.tabsSnapshot()
+    runtime.trimMemory()
+    #expect(runtime.cachedTabsSnapshot == nil)
+    #expect(runtime.tabsSnapshot() == CoreMapping.snapshot(client.tabs.snapshot()))
+
+    await runtime.close()
+  }
+
+  @Test("Revision gaps invalidate the cached snapshot and fall back to a full read")
+  func deltaFallbackOnRevisionGap() async throws {
+    let scratch = try Scratch()
+    defer { scratch.remove() }
+    let (runtime, _) = await scratch.openRuntime()
+    let client = try #require(runtime.client)
+
+    let opened = try runtime.apply(.open(url: "https://a.example/", isPrivate: false, fromAnotherApp: false), nowMs: 1)
+    let a = try #require(opened.selectedId)
+    let cached = try #require(runtime.cachedTabsSnapshot)
+
+    let firstOutOfBand = TabAction.open(
+      request: OpenRequest(
+        url: "https://sync-1.example/", title: nil, origin: .sync, isPrivate: false, after: nil, selecting: false, spaceId: nil, received: nil,
+        pinnedKey: nil))
+    _ = try client.tabs.apply(action: firstOutOfBand, nowMs: 2)
+    let secondOutOfBand = TabAction.open(
+      request: OpenRequest(
+        url: "https://sync-2.example/", title: nil, origin: .sync, isPrivate: false, after: nil, selecting: false, spaceId: nil, received: nil,
+        pinnedKey: nil))
+    let skipped = try client.tabs.apply(action: secondOutOfBand, nowMs: 3)
+    #expect(CoreRuntime.applyDelta(skipped, for: secondOutOfBand, to: cached) == nil)
+
+    let recovered = try runtime.apply(.select(id: a), nowMs: 4)
+    #expect(recovered == CoreMapping.snapshot(client.tabs.snapshot()))
+    #expect(recovered.tabs.count == 3)
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+
+    let thirdOutOfBand = TabAction.open(
+      request: OpenRequest(
+        url: "https://sync-3.example/", title: nil, origin: .sync, isPrivate: false, after: nil, selecting: false, spaceId: nil, received: nil,
+        pinnedKey: nil))
+    _ = try client.tabs.apply(action: thirdOutOfBand, nowMs: 5)
+    #expect(runtime.tabsSnapshot() == CoreMapping.snapshot(client.tabs.snapshot()))
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+
+    await runtime.close()
+  }
+
+  @Test("A navigation commit's event patches the cached tabs, and stale or gapped events never serve old tabs")
+  func commitEventPatchesCache() async throws {
+    let scratch = try Scratch()
+    defer { scratch.remove() }
+    let (runtime, _) = await scratch.openRuntime()
+    let client = try #require(runtime.client)
+    _ = try runtime.apply(.open(url: "https://a.example/", isPrivate: false, fromAnotherApp: false), nowMs: 1)
+    let b = try #require(try runtime.apply(.open(url: "https://b.example/", isPrivate: false, fromAnotherApp: false), nowMs: 2).selectedId)
+    var events = runtime.mobileEvents().makeAsyncIterator()
+    let outcome = try await runtime.commitNavigation(navigation(b, to: "https://b.example/next", at: 3))
+    let carried = await tabsChange(at: outcome.revision, in: &events) ?? nil
+    let change = try #require(carried)
+    #expect(change.upserted.map(\.title) == ["Next"])
+    let patched = try #require(runtime.cachedTabsSnapshot)
+    #expect(patched == client.tabs.snapshot())
+
+    runtime.receive(.tabsChanged(revision: change.revision, change: change))
+    #expect(runtime.cachedTabsSnapshot == patched)
+    let gapped = TabsChange(
+      revision: change.revision + 2, opened: nil, reopenedIds: [], endedPageIds: [], selectedId: change.selectedId, upserted: change.upserted,
+      removedIds: [], clearArchived: false, archivedCount: change.archivedCount, canReopen: change.canReopen)
+    runtime.receive(.tabsChanged(revision: gapped.revision, change: gapped))
+    #expect(runtime.cachedTabsSnapshot == nil)
+    #expect(runtime.tabsSnapshot() == CoreMapping.snapshot(client.tabs.snapshot()))
+
+    await runtime.close()
+  }
+
+  @Test("A public commit patches cached tabs that hold a private tab, and a private commit carries no change and forces a full read")
+  func publicCommitPatchesCacheHoldingPrivateTab() async throws {
+    let scratch = try Scratch()
+    defer { scratch.remove() }
+    let (runtime, _) = await scratch.openRuntime()
+    let client = try #require(runtime.client)
+    let a = try #require(try runtime.apply(.open(url: "https://a.example/", isPrivate: false, fromAnotherApp: false), nowMs: 1).selectedId)
+    let p = try #require(try runtime.apply(.open(url: "https://private.example/", isPrivate: true, fromAnotherApp: false), nowMs: 2).selectedId)
+    #expect(runtime.cachedTabsSnapshot?.privates.map(\.id) == [p])
+    var events = runtime.mobileEvents().makeAsyncIterator()
+
+    let publicCommit = try await runtime.commitNavigation(navigation(a, to: "https://a.example/next", at: 3))
+    let publicChange = await tabsChange(at: publicCommit.revision, in: &events) ?? nil
+    #expect(publicChange?.upserted.map(\.id) == [a])
+    let patched = try #require(runtime.cachedTabsSnapshot)
+    #expect(patched == client.tabs.snapshot())
+    #expect(patched.privates.map(\.id) == [p])
+
+    let privateCommit = try await runtime.commitNavigation(navigation(p, to: "https://private.example/next", at: 4))
+    let privateChange = await tabsChange(at: privateCommit.revision, in: &events)
+    #expect(privateChange == .some(nil))
+    #expect(runtime.cachedTabsSnapshot == nil)
+    #expect(runtime.tabsSnapshot() == CoreMapping.snapshot(client.tabs.snapshot()))
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+
+    await runtime.close()
+  }
+
+  @Test("A newer change-less event ahead of an older commit's change still ends at a full read")
+  func newerEventAheadOfOlderCommit() async throws {
+    let scratch = try Scratch()
+    defer { scratch.remove() }
+    let (runtime, _) = await scratch.openRuntime()
+    let client = try #require(runtime.client)
+    let a = try #require(try runtime.apply(.open(url: "https://a.example/", isPrivate: false, fromAnotherApp: false), nowMs: 1).selectedId)
+    let primed = try #require(runtime.cachedTabsSnapshot)
+    var events = runtime.mobileEvents().makeAsyncIterator()
+
+    let commit = try await runtime.commitNavigation(navigation(a, to: "https://a.example/next", at: 2))
+    let carried = await tabsChange(at: commit.revision, in: &events) ?? nil
+    let older = try #require(carried)
+    let outOfBand = TabAction.open(
+      request: OpenRequest(
+        url: "https://sync.example/", title: nil, origin: .sync, isPrivate: false, after: nil, selecting: false, spaceId: nil, received: nil,
+        pinnedKey: nil))
+    let newer = try client.tabs.apply(action: outOfBand, nowMs: 3)
+    let newerChange = await tabsChange(at: newer.revision, in: &events)
+    #expect(newerChange == .some(nil))
+    #expect(newer.revision == primed.revision + 2)
+
+    runtime.receive(.tabsChanged(revision: newer.revision, change: nil))
+    runtime.receive(.tabsChanged(revision: older.revision, change: older))
+    #expect(runtime.cachedTabsSnapshot == nil)
+    #expect(runtime.tabsSnapshot() == CoreMapping.snapshot(client.tabs.snapshot()))
+
+    runtime.receive(.tabsChanged(revision: newer.revision, change: nil))
+    runtime.receive(.tabsChanged(revision: older.revision, change: older))
+    #expect(runtime.cachedTabsSnapshot == client.tabs.snapshot())
+    #expect(runtime.tabsSnapshot() == CoreMapping.snapshot(client.tabs.snapshot()))
+
+    await runtime.close()
+  }
+
+  private func navigation(_ tabId: String, to url: String, at committedMs: Int64) -> CoreNavigationCommit {
+    CoreNavigationCommit(
+      tabId: tabId, navigationId: 1, url: url, title: "Next", faviconUrl: nil, transition: .link, canGoBack: true, canGoForward: false,
+      committedMs: committedMs)
+  }
+
+  private func tabsChange(at revision: UInt64, in events: inout AsyncStream<MobileEvent>.Iterator) async -> TabsChange?? {
+    while let event = await events.next(isolation: #isolation) {
+      if case .tabsChanged(revision, let change) = event { return change }
+    }
+    return nil
   }
 }
 

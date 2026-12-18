@@ -2,6 +2,8 @@ use super::*;
 use crate::icon_picker::symbols::SymbolWeight;
 use crate::omnibox::frame::{WINDOW_MARGIN, centred_bar_left};
 use crate::omnibox::labels::arc_row_labels;
+use crate::primitives::a11y::{Accessible, Role};
+use crate::primitives::controls::shadow;
 use crate::primitives::text_input::InputStyle;
 
 pub const PART: &str = "arcCommandBar";

@@ -8,7 +8,6 @@ use ardia_theme::tokens::{popover_width, radius, space};
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, prelude::*};
 
 use crate::msg::Msg;
-use crate::primitives::controls::glass_panel;
 use crate::primitives::favicon::render_favicon;
 use crate::qr_code::{QUIET_ZONE, QrCode, encode};
 use crate::scale::px;
@@ -64,7 +63,7 @@ fn code_card(code: &QrCode) -> AnyElement {
         .debug_selector(|| "qr-code".into())
         .flex_none()
         .p(px(quiet))
-        .rounded(px(radius::tile()))
+        .rounded(px(radius::control()))
         .bg(gpui::white())
         .child(div().relative().size(px(side)).children(runs))
         .into_any_element()
@@ -82,7 +81,8 @@ pub fn qr_code_panel(c: &Chrome, tab: &Tab, place: PanelPlace) -> AnyElement {
             .child(UNAVAILABLE)
             .into_any_element(),
     };
-    let panel = glass_panel("site-qr-code", c.look.glass, panel::RADIUS, p)
+    let panel = p
+        .popover_panel("site-qr-code", radius::card())
         .debug_selector(|| "site-qr-code".into())
         .w(px(WIDTH))
         .flex()

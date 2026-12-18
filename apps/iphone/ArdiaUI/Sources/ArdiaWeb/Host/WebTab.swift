@@ -9,7 +9,9 @@ public final class WebTab: NSObject {
   public let state: PageState
   public private(set) var webView: WKWebView?
   public private(set) var lastShown = ContinuousClock.now
+  public private(set) var isPeek: Bool
   weak var session: WebSession?
+  weak var pageContainer: PageContainerView?
 
   private var observations: [NSKeyValueObservation] = []
   private var scrollTracker = ScrollDirectionTracker()
@@ -27,6 +29,10 @@ public final class WebTab: NSObject {
   private var startedGeneration = 0
   private let mediaProxy = ScriptMessageProxy()
   let loginProxy = ScriptMessageProxy()
+  let zapProxy = ScriptMessageProxy()
+  var zapTask: Task<Void, Never>?
+  var zapWrites: Task<Void, Never>?
+  var zapEdits = 0
   var loginArmed = LoginArming()
   var readerTask: Task<Void, Never>?
   var summaryTask: Task<Void, Never>?
@@ -40,15 +46,25 @@ public final class WebTab: NSObject {
   private var progressFlush: Task<Void, Never>?
   private var mediaAnchor: (report: MediaReport, at: Double)?
   private(set) var reportedMedia: MediaReport?
+  private var mediaFrame: WKFrameInfo?
 
-  init(id: String, isPrivate: Bool, url: URL?, title: String, session: WebSession) {
+  init(id: String, isPrivate: Bool, url: URL?, title: String, session: WebSession, isPeek: Bool = false) {
     state = PageState(tabID: id, isPrivate: isPrivate, url: url, title: title)
     pendingURL = url
+    self.isPeek = isPeek
     self.session = session
     super.init()
     mediaProxy.receive = { [weak self] message in self?.receiveMedia(message) }
     loginProxy.receive = { [weak self] message in self?.receiveLogin(message) }
-    if !isPrivate { restoreState(from: session.sessions) }
+    zapProxy.receive = { [weak self] message in self?.receiveZap(message) }
+    if !isPrivate, !isPeek { restoreState(from: session.sessions) }
+  }
+
+  func becomeTab(id: String) {
+    guard isPeek else { return }
+    isPeek = false
+    state.tabID = id
+    if navigationCounter > 0 { session?.commitNavigation(self, navigationId: navigationCounter, transition: .link) }
   }
 
   private func restoreState(from sessions: SessionStateStore) {
@@ -174,10 +190,15 @@ public final class WebTab: NSObject {
     webView?.findInteraction?.dismissFindNavigator()
   }
 
-  public func send(_ command: MediaCommand, skipSeconds: Double = 15) {
+  public func send(_ command: MediaCommand) {
     guard let webView else { return }
     let world = WKContentWorld.world(name: PageScripts.mediaWorldName)
-    webView.callAsyncJavaScript(PageScripts.mediaCommand(command, skipSeconds: skipSeconds), arguments: [:], in: nil, in: world) { _ in }
+    let script = PageScripts.mediaCommand(command, skipSeconds: session?.mediaPreferences.skipSeconds ?? MediaPreferences.standardSkip)
+    let frame = mediaFrame
+    webView.callAsyncJavaScript(script, arguments: [:], in: frame, in: world) { [weak webView] result in
+      guard frame != nil, case .failure = result else { return }
+      webView?.callAsyncJavaScript(script, arguments: [:], in: nil, in: world) { _ in }
+    }
   }
 
   public func exitFullscreen() {
@@ -231,12 +252,12 @@ public final class WebTab: NSObject {
   }
 
   func saveState() {
-    guard !isPrivate, let webView, webView.url != nil, let data = webView.interactionState as? Data else { return }
+    guard !isPrivate, !isPeek, let webView, webView.url != nil, let data = webView.interactionState as? Data else { return }
     session?.sessions.save(data, for: id)
   }
 
   func captureSnapshot() {
-    guard let webView, state.hasPainted, state.failure == nil, webView.bounds.width > 0 else { return }
+    guard !isPeek, let webView, state.hasPainted, state.failure == nil, webView.bounds.width > 0 else { return }
     let configuration = WKSnapshotConfiguration()
     let scale = webView.traitCollection.displayScale > 0 ? webView.traitCollection.displayScale : 3
     configuration.snapshotWidth = NSNumber(value: Double(min(webView.bounds.width, CGFloat(TabSnapshotStore.pixelWidth) / scale)))
@@ -252,9 +273,13 @@ public final class WebTab: NSObject {
     }
   }
 
-  func movedToWindow(_ inWindow: Bool) {
+  func movedToWindow(_ inWindow: Bool, returningFromFullscreen: Bool = false) {
     screenProbe?.cancel()
     screenProbe = nil
+    if returningFromFullscreen, inWindow, state.hasPainted {
+      if !state.isOnScreen { state.isOnScreen = true }
+      return
+    }
     if state.isOnScreen { state.isOnScreen = false }
     if inWindow { probeScreen() }
   }
@@ -287,11 +312,26 @@ public final class WebTab: NSObject {
     apply(wanted, to: webView, previousTop: previousTop)
   }
 
+  func safeAreaChanged() {
+    guard let webView else { return }
+    apply(insets, to: webView, previousTop: insets.top)
+  }
+
   private func apply(_ wanted: UIEdgeInsets, to webView: WKWebView, previousTop: CGFloat) {
+    guard webView.fullscreenState == .notInFullscreen else { return }
     if webView.obscuredContentInsets != wanted { webView.obscuredContentInsets = wanted }
-    if webView.minimumViewportInset != wanted { webView.setMinimumViewportInset(wanted, maximumViewportInset: wanted) }
+    let viewportInset = UIEdgeInsets(top: 0, left: 0, bottom: wanted.bottom, right: 0)
+    if webView.minimumViewportInset != viewportInset { webView.setMinimumViewportInset(viewportInset, maximumViewportInset: viewportInset) }
     let scroll = webView.scrollView
-    if wanted.top != previousTop, scroll.contentOffset.y <= -previousTop + 1 {
+    let sides = PageSideInsets(safeArea: webView.safeAreaInsets)
+    if scroll.contentInsetAdjustmentBehavior != sides.adjustment { scroll.contentInsetAdjustmentBehavior = sides.adjustment }
+    let contentInset = sides.contentInset(top: wanted.top)
+    let wasAtTop = scroll.contentOffset.y <= -previousTop + 1
+    if scroll.contentInset != contentInset {
+      scroll.contentInset = contentInset
+      scroll.verticalScrollIndicatorInsets.top = wanted.top
+    }
+    if wanted.top != previousTop, wasAtTop {
       scroll.contentOffset.y = -wanted.top
     }
   }
@@ -310,6 +350,7 @@ public final class WebTab: NSObject {
     let world = WKContentWorld.world(name: PageScripts.mediaWorldName)
     controller.addUserScript(WKUserScript(source: PageScripts.mediaReporter, injectionTime: .atDocumentEnd, forMainFrameOnly: false, in: world))
     controller.add(mediaProxy, contentWorld: world, name: PageScripts.mediaHandler)
+    controller.add(zapProxy, contentWorld: .world(name: ElementZapScript.worldName), name: ElementZapScript.handler)
     if !isPrivate {
       let passwords = WKContentWorld.world(name: PasswordScripts.worldName)
       controller.addUserScript(
@@ -319,6 +360,7 @@ public final class WebTab: NSObject {
     }
     session.blocker.prepare(controller, forHost: state.url?.host(), isPrivate: isPrivate)
     let view = warm ?? WKWebView(frame: .zero, configuration: configuration)
+    view.overrideUserInterfaceStyle = session.pageStyle
     view.navigationDelegate = self
     view.uiDelegate = self
     view.allowsBackForwardNavigationGestures = true
@@ -326,9 +368,8 @@ public final class WebTab: NSObject {
     view.isFindInteractionEnabled = true
     view.scrollView.delegate = self
     view.scrollView.contentInsetAdjustmentBehavior = .never
-    view.scrollView.topEdgeEffect.style = .soft
-    view.scrollView.bottomEdgeEffect.style = .soft
-    view.isOpaque = false
+    view.scrollView.topEdgeEffect.isHidden = true
+    view.scrollView.bottomEdgeEffect.isHidden = true
     view.backgroundColor = .systemBackground
     #if DEBUG
     view.isInspectable = session.isInspectable
@@ -347,11 +388,19 @@ public final class WebTab: NSObject {
   private func teardown(_ view: WKWebView) {
     observations.forEach { $0.invalidate() }
     observations.removeAll()
+    pageContainer = nil
+    state.isFullscreen = false
+    if view.fullscreenState != .notInFullscreen {
+      view.closeAllMediaPresentations { [weak view] in view?.removeFromSuperview() }
+    }
     view.stopLoading()
     view.navigationDelegate = nil
     view.uiDelegate = nil
     view.scrollView.delegate = nil
     view.configuration.userContentController.removeScriptMessageHandler(forName: PageScripts.mediaHandler, contentWorld: .world(name: PageScripts.mediaWorldName))
+    view.configuration.userContentController.removeScriptMessageHandler(forName: ElementZapScript.handler, contentWorld: .world(name: ElementZapScript.worldName))
+    zapTask?.cancel()
+    if state.zap != nil { state.zap = nil }
     if !isPrivate {
       view.configuration.userContentController.removeScriptMessageHandler(forName: PasswordScripts.handler, contentWorld: .world(name: PasswordScripts.worldName))
     }
@@ -394,7 +443,16 @@ public final class WebTab: NSObject {
     }
     watch(\.fullscreenState) { tab, view in
       let fullscreen = view.fullscreenState != .notInFullscreen
-      if tab.state.isFullscreen != fullscreen { tab.state.isFullscreen = fullscreen }
+      guard tab.state.isFullscreen != fullscreen else { return }
+      tab.state.isFullscreen = fullscreen
+      if !fullscreen { tab.returnFromFullscreen(view) }
+    }
+  }
+
+  private func returnFromFullscreen(_ view: WKWebView) {
+    Task { @MainActor [weak self, weak view] in
+      guard let self, let view, self.webView === view else { return }
+      self.pageContainer?.showInline(view, returningFromFullscreen: true)
     }
   }
 
@@ -473,8 +531,15 @@ public final class WebTab: NSObject {
   }
 
   private func receiveMedia(_ message: WKScriptMessage) {
-    guard message.webView === webView, message.world.name == PageScripts.mediaWorldName, let report = MediaReport.parse(message.body) else { return }
+    guard let webView, message.webView === webView, message.world.name == PageScripts.mediaWorldName else { return }
+    if message.body as? String == "videoFullscreenEnded" {
+      returnFromFullscreen(webView)
+      return
+    }
+    guard let report = MediaReport.parse(message.body) else { return }
     let next = MediaReport.shown(report, replacing: reportedMedia)
+    if next != nil { mediaFrame = message.frameInfo }
+    let wasFloating = reportedMedia?.inPictureInPicture == true
     if state.isMiniPlayerDismissed, next == nil || next?.title != reportedMedia?.title { state.isMiniPlayerDismissed = false }
     reportedMedia = next
     let now = ProcessInfo.processInfo.systemUptime
@@ -489,11 +554,13 @@ public final class WebTab: NSObject {
       state.media = next
       session?.mediaChanged(self)
     }
+    if wasFloating, next?.inPictureInPicture != true { session?.pictureInPictureEnded(self, stillPlaying: next?.state == .playing) }
   }
 
   func resetMedia() {
     mediaAnchor = nil
     reportedMedia = nil
+    mediaFrame = nil
     state.media = nil
     if state.isMiniPlayerDismissed { state.isMiniPlayerDismissed = false }
   }
@@ -651,6 +718,7 @@ extension WebTab: WKNavigationDelegate {
     resetMedia()
     state.cancelRequests()
     pageChangedForFeatures()
+    elementZapPageChanged()
     expandBar()
     securityChanged()
     endRefreshIfDue()
@@ -663,6 +731,7 @@ extension WebTab: WKNavigationDelegate {
     recovery.loadFinished(at: ProcessInfo.processInfo.systemUptime)
     saveState()
     findPageApp()
+    reapplyHiddenElements()
     scheduleSnapshot()
   }
 
@@ -690,6 +759,7 @@ extension WebTab: WKNavigationDelegate {
     ) : failure
     state.hasPainted = true
     state.isOnScreen = true
+    finishElementZap()
   }
 
   public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
@@ -837,6 +907,10 @@ extension WebTab: WKUIDelegate {
   }
 
   private func linkMenu(for url: URL, suggested: [UIMenuElement]) -> UIMenu {
+    let peek = UIAction(title: String(localized: "Peek"), image: UIImage(systemName: "eye")) { [weak self] _ in
+      guard let self else { return }
+      self.session?.peek(url, from: self)
+    }
     let newTab = UIAction(
       title: isPrivate ? String(localized: "Open in New Incognito Tab") : String(localized: "Open in New Tab"),
       image: UIImage(systemName: "plus.square.on.square")
@@ -858,14 +932,14 @@ extension WebTab: WKUIDelegate {
     let download = UIAction(title: String(localized: "Download Linked File"), image: UIImage(systemName: "arrow.down.circle")) { [weak self] _ in
       self?.downloadLinkedFile(url)
     }
-    let own: Set<String> = [newTab.title, background.title, copy.title, share.title, download.title]
+    let own: Set<String> = [peek.title, newTab.title, background.title, copy.title, share.title, download.title]
     let others = suggested.filter { element in
       guard let action = element as? UIAction else { return true }
       return !own.contains(action.title) && !action.title.localizedCaseInsensitiveContains("open")
         && !action.title.localizedCaseInsensitiveContains("copy link") && !action.title.localizedCaseInsensitiveContains("share")
     }
     return UIMenu(children: [
-      UIMenu(options: .displayInline, children: [newTab, background]),
+      UIMenu(options: .displayInline, children: (isPeek ? [] : [peek]) + [newTab, background]),
       UIMenu(options: .displayInline, children: [copy, share, download]),
     ] + others)
   }
@@ -887,9 +961,14 @@ extension WebTab: UIScrollViewDelegate {
   public func scrollViewDidScroll(_ scrollView: UIScrollView) {
     guard scrollView === webView?.scrollView, scrollView.isTracking || scrollView.isDecelerating else { return }
     let velocity = scrollView.isTracking ? -Double(scrollView.panGestureRecognizer.velocity(in: scrollView).y) : 0
-    let offset = Double(scrollView.contentOffset.y + scrollView.adjustedContentInset.top)
-    let viewport = Double(scrollView.bounds.height - scrollView.adjustedContentInset.top - scrollView.adjustedContentInset.bottom)
-    if let direction = scrollTracker.offer(offset: offset, contentHeight: Double(scrollView.contentSize.height), viewportHeight: viewport, velocity: velocity) {
+    let metrics = ScrollMetrics.measure(
+      contentOffsetY: Double(scrollView.contentOffset.y),
+      boundsHeight: Double(scrollView.bounds.height),
+      adjustedTop: Double(scrollView.adjustedContentInset.top),
+      adjustedBottom: Double(scrollView.adjustedContentInset.bottom),
+      obscuredTop: Double(insets.top)
+    )
+    if let direction = scrollTracker.offer(offset: metrics.offset, contentHeight: Double(scrollView.contentSize.height), viewportHeight: metrics.viewport, velocity: velocity) {
       state.scrollDirection = direction
     }
   }
