@@ -67,6 +67,6 @@ with open(path, "w") as f:
 PY
 
 echo "Installed the Arc-style Ardia."
-echo "The official app and your old config are saved in $backup"
+echo "The app you had and your old config are saved in $backup"
 echo "Open Ardia. If macOS asks about \"Ardia Safe Storage\", choose Always Allow."
 echo "To go back: quit Ardia, then run: rm -rf \"$installed\" && mv \"$backup/Ardia.app\" \"$installed\""
