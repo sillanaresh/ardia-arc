@@ -316,7 +316,7 @@ pub(super) fn read_capabilities(value: Option<&Value>, problems: &mut Vec<String
     for key in caps.keys() {
         if !EXTRA_KNOWN.contains(&key.as_str()) && Capability::from_key(key).is_none() {
             problems.push(format!(
-                "capabilities.{key} is not a capability Ardia knows"
+                "capabilities.{key} is not a capability Lucius knows"
             ));
         }
     }
@@ -398,7 +398,7 @@ pub(super) fn read_capabilities(value: Option<&Value>, problems: &mut Vec<String
 }
 
 const PROGRAMS_DISCLOSURE: &str =
-    "so terminals, scripts and agents can run it even while Ardia is closed";
+    "so terminals, scripts and agents can run it even while Lucius is closed";
 
 pub fn programs_disclosure(programs: &[super::program_decls::ProgramDecl]) -> Option<String> {
     let names: Vec<&str> = programs

@@ -362,6 +362,7 @@ mod tests {
         let app = AppCoordinator::new(store, engine, crate::CoordinatorConfig::default());
         app.set_waker(|| {});
         app.start();
+        set_tint(&app, true);
         app
     }
 
@@ -401,7 +402,7 @@ mod tests {
     fn the_tint_setting_defaults_on_stays_on_this_mac_and_survives_a_reload() {
         use ardia_state::settings::Settings;
 
-        assert!(Settings::default().app_icon_tint_with_theme);
+        assert!(!Settings::default().app_icon_tint_with_theme);
         assert!(
             !Settings::info("appIconTintWithTheme")
                 .expect("a setting")
@@ -438,7 +439,7 @@ mod tests {
         );
         let window = app
             .command_window(&app.store().snapshot())
-            .expect("the window Ardia acts on");
+            .expect("the window Lucius acts on");
         for (id, color) in [("work", ProfileColor::Green), ("play", ProfileColor::Plum)] {
             act(
                 &app,

@@ -72,8 +72,17 @@ fn floating_sidebar_over_a_page(
     browser.update(cx, |view, window, cx| {
         view.handle(Msg::EdgeHover(false), window, cx);
         view.handle(Msg::EdgeHover(true), window, cx);
-        view.peek.snap(shown);
+        if !arc {
+            view.peek.snap(shown);
+        }
     });
+    if arc {
+        let dwell = crate::sidebar::edge_peek::ARC_EDGE_DWELL;
+        crate::sidebar::motion_clock::advance(dwell);
+        cx.executor().advance_clock(dwell);
+        cx.run_until_parked();
+        browser.update(cx, |view, _, _| view.peek.snap(shown));
+    }
     browser.redraw(cx);
     assert!(peeking(&browser), "{side}: the floating sidebar is out");
     browser

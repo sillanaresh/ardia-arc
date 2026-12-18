@@ -329,7 +329,7 @@ fn open(preview: Preview, cx: &mut gpui::App) -> Result<()> {
             host.dispatch(ardia_state::Action::SetFind {
                 tab,
                 find: ardia_state::tabs::FindState {
-                    query: "Ardia".into(),
+                    query: "Lucius".into(),
                     count: Some(5),
                     active: 2,
                     ..Default::default()
@@ -343,7 +343,7 @@ fn open(preview: Preview, cx: &mut gpui::App) -> Result<()> {
                     "https://developer.apple.com/design/resources/",
                 ),
                 ("Figma Community", "https://www.figma.com/community"),
-                ("Ardia release notes", "https://ardia.dev/releases"),
+                ("Lucius release notes", "https://ardia.dev/releases"),
                 ("Rust documentation", "https://doc.rust-lang.org/"),
             ] {
                 host.dispatch(ardia_state::Action::RecordVisit {
@@ -378,7 +378,7 @@ fn open(preview: Preview, cx: &mut gpui::App) -> Result<()> {
             let mut view = ReportView {
                 window: Some(window_id.clone()),
                 page_address: Some("https://ardia.dev/".into()),
-                system_line: "Ardia · macOS · Apple Silicon".into(),
+                system_line: "Lucius · macOS · Apple Silicon".into(),
                 local_events: Some(24),
                 can_record: true,
                 draft: ReportDraft {
@@ -437,7 +437,7 @@ fn open(preview: Preview, cx: &mut gpui::App) -> Result<()> {
                     .context("design bookmark")?;
             }
             for (title, url) in [
-                ("Ardia", "https://ardia.dev/"),
+                ("Lucius", "https://ardia.dev/"),
                 ("GitHub", "https://github.com/"),
                 ("MDN Web Docs", "https://developer.mozilla.org/"),
                 ("Rust", "https://www.rust-lang.org/"),

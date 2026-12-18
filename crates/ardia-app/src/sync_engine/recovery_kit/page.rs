@@ -22,7 +22,7 @@ pub fn moving_text_on(platform: Platform) -> &'static str {
     if platform.is_mac() {
         MOVING_TEXT
     } else {
-        "Scan this code with your phone’s camera to copy the words, then paste them into Ardia on the new computer."
+        "Scan this code with your phone’s camera to copy the words, then paste them into Lucius on the new computer."
     }
 }
 

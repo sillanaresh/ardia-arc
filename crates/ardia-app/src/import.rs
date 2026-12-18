@@ -58,11 +58,11 @@ pub fn resolve_source(source: &str, home: Option<&Path>) -> Result<ImportSource,
     }
     let found = definition(source)
         .filter(|d| d.is_chromium_based())
-        .ok_or_else(|| format!("Ardia can't import from {source:?} yet"))?;
+        .ok_or_else(|| format!("Lucius can't import from {source:?} yet"))?;
     let home = home.ok_or("there's no home folder to look in")?;
     let root = found
         .data_dir(home)
-        .ok_or_else(|| format!("Ardia can't import from {source:?} yet"))?;
+        .ok_or_else(|| format!("Lucius can't import from {source:?} yet"))?;
     let path = if found.root_is_profile {
         root
     } else {

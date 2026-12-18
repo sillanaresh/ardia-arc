@@ -880,7 +880,7 @@ pub fn browser_module(ctx: &Arc<PluginCtx>) -> HostModule {
     let methods_ctx = Arc::clone(ctx);
     let windows_ctx = Arc::clone(ctx);
     HostModule::new(BROWSER)
-        .doc("Browser windows and Ardia's full control catalog for tabs, groups, splits, Spaces, bookmarks, history and settings.")
+        .doc("Browser windows and Lucius's full control catalog for tabs, groups, splits, Spaces, bookmarks, history and settings.")
         .async_fn(
             "call",
             Signature::new()

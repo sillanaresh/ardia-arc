@@ -73,7 +73,7 @@ impl AppCoordinator {
         };
         drop(changing);
         log::info!(
-            "control: asking whether {} ({}) may control Ardia",
+            "control: asking whether {} ({}) may control Lucius",
             peer.name(),
             peer.signed_by()
         );

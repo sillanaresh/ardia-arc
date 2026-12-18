@@ -966,7 +966,7 @@ fn switching_profiles_while_asked_keeps_the_profile_the_import_fills_first() {
         .unwrap();
         assert_eq!(app.store().snapshot().last_active_profile(), work);
     });
-    assert_eq!(asked, 1, "Dia's Work asks about Ardia's Work");
+    assert_eq!(asked, 1, "Dia's Work asks about Lucius's Work");
     let state = app.store().snapshot();
     assert_eq!(group_home(&state, "Studio"), starter);
     assert_eq!(group_home(&state, "Desk"), work);
@@ -1093,7 +1093,7 @@ fn two_dia_profiles_land_in_two_profiles_with_their_groups_whole() {
     let personal = group_home(&state, "Reading");
     assert_ne!(
         work, personal,
-        "Dia's Work and Personal profiles stay apart in Ardia"
+        "Dia's Work and Personal profiles stay apart in Lucius"
     );
     let groups_of = |profile: &ProfileId| {
         let mut found: Vec<(String, Vec<String>)> = state

@@ -64,9 +64,8 @@ pub use alert::prompt_text;
 pub use host::{
     AboutInfo, AppIconChoice, ArcThemeChoice, ClearBrowsingData, Confirmation, DevToolsPanel,
     DevToolsTool, DownloadSettings, HighlightOutcome, HostCommand, HostTabView, LoginItemState,
-    NativeMenuItem,
-    OnboardingRecord, OnboardingSystem, OnboardingSystemChoice, OpenWindowTarget, PageCommand,
-    PluginRow, ProfileFlagKind, ProfileFlags, TextPrompt, ThemePresetEvent, UiHost,
+    NativeMenuItem, OnboardingRecord, OnboardingSystem, OnboardingSystemChoice, OpenWindowTarget,
+    PageCommand, PluginRow, ProfileFlagKind, ProfileFlags, TextPrompt, ThemePresetEvent, UiHost,
     UtilityWindowKind, WindowCorner, bind_global_keybindings, prompt_confirmation,
 };
 pub use mock::{HostCall, MockUiHost};
@@ -103,7 +102,7 @@ pub fn open_browser_window(
     let mut options = window::window_options(window::WindowSpec {
         bounds,
         class: window::WindowClass::Main,
-        title: "Ardia",
+        title: "Lucius",
         lights,
         min: size(
             px(ardia_theme::layout::MIN_WINDOW_WIDTH),
@@ -189,7 +188,7 @@ pub fn open_little_ardia_window(
         .with_context(|| format!("there is no window {}", target.window_id))?;
     anyhow::ensure!(
         little.kind == WindowKind::LittleArdia,
-        "window {} is not a Little Ardia window",
+        "window {} is not a Little Lucius window",
         target.window_id
     );
     let visible = cx
@@ -430,7 +429,7 @@ fn open_setup(
 ) -> anyhow::Result<AnyWindowHandle> {
     let mut options = utility_options(
         window::WindowClass::Main,
-        "Welcome to Ardia",
+        "Welcome to Lucius",
         UtilityPlacement::centered(onboarding::ONBOARDING_SIZE),
         [640.0, 480.0],
         true,

@@ -25,8 +25,8 @@ const SHOWN: &str = "That tab is shown in a window, so it can't go off-screen.";
 const WAS_SHOWN: &str = "That tab has been shown in a window, so it can't go off-screen.";
 const NOT_OPENED: &str = "The ardia command didn't open that tab.";
 const NO_PAGE: &str = "That tab has no page loaded.";
-const COULDNT: &str = "Ardia couldn't take that tab off-screen.";
-const CLOSED_IT: &str = "Ardia couldn't take that tab off-screen, and closed it.";
+const COULDNT: &str = "Lucius couldn't take that tab off-screen.";
+const CLOSED_IT: &str = "Lucius couldn't take that tab off-screen, and closed it.";
 
 #[derive(Default)]
 pub struct Offscreen {

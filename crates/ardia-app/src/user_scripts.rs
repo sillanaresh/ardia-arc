@@ -42,7 +42,7 @@ const FIRST_RETRY: Duration = Duration::from_millis(150);
 const MAX_RETRY: Duration = Duration::from_secs(2);
 const RETRIES: u32 = 8;
 const BLOCKED_MESSAGE: &str =
-    "Ardia Scripts can only hold content scripts, and the engine blocked this copy.";
+    "Lucius Scripts can only hold content scripts, and the engine blocked this copy.";
 const PROFILE_UNREADY_MESSAGE: &str = "This profile isn't loaded yet.";
 const PROFILE_MOVED_MESSAGE: &str =
     "This profile moved before the new copy could be kept disabled.";

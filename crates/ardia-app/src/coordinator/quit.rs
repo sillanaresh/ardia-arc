@@ -171,7 +171,7 @@ impl AppCoordinator {
         let (held_for, held) = self.bridge.lock().windows_installer.take()?;
         if committed != Some(held_for) {
             log::info!(
-                "[updater] Ardia is stopping without the quit the update asked for, so it won't install"
+                "[updater] Lucius is stopping without the quit the update asked for, so it won't install"
             );
             return None;
         }

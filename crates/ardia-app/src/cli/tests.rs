@@ -450,7 +450,7 @@ fn the_version_is_the_release_stamp_or_the_crate_version() {
         panic!("--version ran the app");
     };
     assert_eq!(code, 0);
-    assert_eq!(message, format!("Ardia {expected}"));
+    assert_eq!(message, format!("Lucius {expected}"));
 }
 
 #[test]

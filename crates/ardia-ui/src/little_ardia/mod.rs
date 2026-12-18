@@ -46,7 +46,7 @@ use small_chrome::{
     SMALL_INSET, SmallButton, TRAFFIC_LIGHT_PITCH, page_label, small_button,
 };
 
-pub(crate) const WINDOW_TITLE: &str = "Little Ardia";
+pub(crate) const WINDOW_TITLE: &str = "Little Lucius";
 pub const COPIED_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1400);
 pub const LITTLE_ARDIA_TOP_RADIUS: f32 = 6.0;
 
@@ -811,7 +811,7 @@ impl LittleArdiaWindowView {
             return;
         }
         if !handles_command_on(crate::platform::current(cx), id) {
-            log::debug!("{id} does nothing in Little Ardia");
+            log::debug!("{id} does nothing in Little Lucius");
             return;
         }
         self.history_menu.close_history();
@@ -1083,7 +1083,7 @@ impl LittleArdiaWindowView {
                 }
             }
             crate::site::SiteStep::Window(msg) => {
-                log::debug!("{msg:?} has no surface in Little Ardia");
+                log::debug!("{msg:?} has no surface in Little Lucius");
             }
         }
         cx.notify();
@@ -1227,7 +1227,7 @@ impl LittleArdiaWindowView {
         {
             self.find(crate::msg::FindMsg::Close, window, cx);
         } else if self.prompts_drawn {
-            log::debug!("Escape keeps Little Ardia open while a page prompt waits for an answer");
+            log::debug!("Escape keeps Little Lucius open while a page prompt waits for an answer");
         } else if self.state.fullscreen_tab(self.window_id.as_str()).is_none()
             && !window.is_fullscreen()
             && !self
@@ -1834,7 +1834,7 @@ fn little_bar(
         SmallButton {
             id: "little-open".into(),
             glyph: Icon::Expand,
-            tooltip: crate::content::find_bar::with_shortcut("Open in Ardia", open),
+            tooltip: crate::content::find_bar::with_shortcut("Open in Lucius", open),
             disabled: false,
             msg: Msg::Command(SharedString::new_static("littleArdia:promote")),
         },

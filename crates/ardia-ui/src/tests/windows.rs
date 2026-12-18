@@ -1349,7 +1349,7 @@ fn mac_settings_search_filters_shortcuts_lists_app_menu_and_reveals_rows(cx: &mu
     let ids: Vec<_> = s.read(|v| {
         shortcut_entries(v)
             .into_iter()
-            .filter(|e| e.menu == "Ardia")
+            .filter(|e| e.menu == "Lucius")
             .map(|e| e.id.to_string())
             .collect()
     });
@@ -1552,7 +1552,7 @@ fn little_ardia_window_title_follows_its_page(cx: &mut TestAppContext) {
     assert_eq!(
         v.window_title().as_deref(),
         Some(title),
-        "a Little Ardia window is titled by its page, like a main window"
+        "a Little Lucius window is titled by its page, like a main window"
     );
 }
 
@@ -2132,7 +2132,10 @@ fn onboarding_intro_search_and_theme_fade_work_end_to_end(cx: &mut TestAppContex
 #[gpui::test]
 fn the_plugins_step_installs_the_picked_plugins_then_continues(cx: &mut TestAppContext) {
     let _clock = SteppedClock::start();
-    let cli = official_cli("Drive Ardia from your terminal or an agent.", Some("0.7.0"));
+    let cli = official_cli(
+        "Drive Lucius from your terminal or an agent.",
+        Some("0.7.0"),
+    );
     let mut o = Win::onboarding(cx, |h| {
         h.set_official_plugins(Some(cli), Some("offline".into()))
     });
@@ -2161,7 +2164,10 @@ fn the_plugins_step_installs_the_picked_plugins_then_continues(cx: &mut TestAppC
 #[gpui::test]
 fn onboarding_at_outro_does_not_requery_official_plugins_on_every_redraw(cx: &mut TestAppContext) {
     let _clock = SteppedClock::start();
-    let mut cli = official_cli("Drive Ardia from your terminal or an agent.", Some("0.8.0"));
+    let mut cli = official_cli(
+        "Drive Lucius from your terminal or an agent.",
+        Some("0.8.0"),
+    );
     cli[0].state = crate::host::OfficialPluginState::Installed;
     let mut o = Win::onboarding(cx, |h| h.set_official_plugins(Some(cli), None));
     o.update(|v, _, cx| {
@@ -2179,7 +2185,10 @@ fn onboarding_at_outro_does_not_requery_official_plugins_on_every_redraw(cx: &mu
         0,
         "redraws at Outro must not re-query official_plugins"
     );
-    let updated = official_cli("Drive Ardia from your terminal or an agent.", Some("0.9.0"));
+    let updated = official_cli(
+        "Drive Lucius from your terminal or an agent.",
+        Some("0.9.0"),
+    );
     o.host.set_official_plugins(Some(updated), None);
     o.settle();
     assert_eq!(
@@ -2254,7 +2263,7 @@ fn settings_import_and_alerts_float_over_the_browser_on_linux_while_little_ardia
         assert_eq!(
             opened_kind(&mut little),
             gpui::WindowKind::Normal,
-            "Little Ardia is a regular window that Keep Window on Top pins, not a dialog of the browser window"
+            "Little Lucius is a regular window that Keep Window on Top pins, not a dialog of the browser window"
         );
     }
     {

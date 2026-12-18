@@ -175,10 +175,10 @@ const OLD: &[Old] = &[
     ),
     old(
         "ntp/Postcard.tsx",
-        "\"What's new in Ardia\"",
+        "\"What's new in Lucius\"",
         S::NtpExtras,
         Role::Button,
-        Exactly("What's new in Ardia"),
+        Exactly("What's new in Lucius"),
     ),
     old(
         "ntp/Postcard.tsx",
@@ -273,10 +273,10 @@ const OLD: &[Old] = &[
     ),
     old(
         "settings/panes/Advanced.tsx",
-        "\"Let programs control Ardia\"",
+        "\"Let programs control Lucius\"",
         S::Advanced,
         Role::Switch,
-        Exactly("Let programs control Ardia"),
+        Exactly("Let programs control Lucius"),
     ),
     old(
         "settings/panes/Appearance.tsx",
@@ -591,7 +591,7 @@ const OLD: &[Old] = &[
         "{controlLineText(line)}",
         S::ControlPill,
         Role::Alert,
-        Exactly("A program is controlling Ardia"),
+        Exactly("A program is controlling Lucius"),
     ),
     old(
         "window/NewTabNotice.tsx",
@@ -626,7 +626,7 @@ const OLD: &[Old] = &[
         "{WORDMARK}",
         S::OnboardingIntro,
         Role::Group,
-        Exactly("Ardia"),
+        Exactly("Lucius"),
     ),
     old(
         "onboarding/OptionCard.tsx",
@@ -759,7 +759,7 @@ const OLD: &[Old] = &[
         "{`Open ${APP} at login`}",
         S::GeneralFull,
         Role::Switch,
-        Exactly("Open Ardia at login"),
+        Exactly("Open Lucius at login"),
     ),
     old(
         "settings/panes/LinkRoutingSection.tsx",

@@ -542,9 +542,9 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
         }
         "tabs.openLinksInLittleArdia" if view.state.air_traffic.fallback.is_some() => Some("Link routing in Automations overrides this setting.".to_owned()),
         "tabs.openLinksInLittleArdia" => Some(if settings.open_links_in_little_ardia {
-            "A link from Discord, Slack or Mail opens in Little Ardia, a small window of its own. ⌘O moves it into Ardia; closing it throws it away.".to_owned()
+            "A link from Discord, Slack or Mail opens in Little Lucius, a small window of its own. ⌘O moves it into Lucius; closing it throws it away.".to_owned()
         } else {
-            "A link from Discord, Slack or Mail opens as a new tab in the Ardia window you used last.".to_owned()
+            "A link from Discord, Slack or Mail opens as a new tab in the Lucius window you used last.".to_owned()
         }),
         "tabs.autoHideTabs" => {
             if let Some(warning) = auto_hide_conflicts(view) {
@@ -671,11 +671,6 @@ fn version_details(view: &SettingsWindowView) -> AnyElement {
         .about()
         .and_then(|about| about.chromium_version)
         .unwrap_or_else(|| "…".to_owned());
-    let version = view
-        .host
-        .about()
-        .map(|about| about.app_version)
-        .unwrap_or_default();
     let link = |id: &'static str, label: &'static str, msg: Msg| {
         crate::primitives::controls::PushButton::sized_link(
             id,
@@ -706,10 +701,7 @@ fn version_details(view: &SettingsWindowView) -> AnyElement {
                 .child(link(
                     "version-source",
                     "Source code",
-                    open_page_owned(
-                        view,
-                        format!("https://github.com/ardia-browser/ardia/tree/v{version}"),
-                    ),
+                    open_page_owned(view, "https://github.com/sillanaresh/ardia-arc".to_owned()),
                 ))
                 .child(link(
                     "version-licenses",
@@ -1936,7 +1928,7 @@ fn build_menu_paths() -> MenuLayout {
         path.pop();
     }
     let bar = dia_menu_bar(&MenuContext {
-        app_name: "Ardia".to_owned(),
+        app_name: "Lucius".to_owned(),
         ..MenuContext::default()
     });
     let mut out = HashMap::new();
@@ -4286,7 +4278,7 @@ mod tests {
     #[test]
     fn shortcut_labels_keep_names_acronyms_and_profile_spelling() {
         for (title, expected) in [
-            ("New Little Ardia Window", "New Little Ardia window"),
+            ("New Little Lucius Window", "New Little Lucius window"),
             ("Back to Pinned URL", "Back to pinned URL"),
             ("Open Page in WebKit", "Open page in WebKit"),
             (

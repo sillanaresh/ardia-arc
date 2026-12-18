@@ -271,7 +271,7 @@ fn control_socket_recovers_on_demand_after_lock_clears_and_recreates_after_wake(
         .program_control_note()
         .expect("explain the unavailable socket");
     assert!(
-        note.contains("Another Ardia is serving this data folder"),
+        note.contains("Another Lucius is serving this data folder"),
         "{note}"
     );
     drop(held);

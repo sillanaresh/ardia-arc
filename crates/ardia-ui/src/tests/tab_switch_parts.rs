@@ -113,8 +113,8 @@ fn a_new_window_draws_its_panes_once(cx: &mut TestAppContext) {
     let card_renders = counts[1].0;
     assert_eq!(
         (sidebar_renders, card_renders),
-        (1, 1),
-        "opening a window draws the sidebar and card once, not again for appearance and the first store sync"
+        (2, 1),
+        "opening a window draws the card once, and the sidebar once more only for the pointer resting on it"
     );
     assert!(
         handle

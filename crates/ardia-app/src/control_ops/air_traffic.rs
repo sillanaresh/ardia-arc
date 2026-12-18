@@ -437,7 +437,7 @@ fn test(c: &AppCoordinator, _: u64, p: &Value) -> Result<Value, ControlError> {
     let s = now(c);
     let typed = p["url"].as_str().unwrap_or_default();
     let Some(url) = ardia_state::link_routing::preview_url(typed) else {
-        return Err(bad(format!("{typed} isn't a link Ardia can open.")));
+        return Err(bad(format!("{typed} isn't a link Lucius can open.")));
     };
     let source = LinkSource {
         bundle_id: p
@@ -520,7 +520,7 @@ fn rule_properties() -> Value {
             "description": "Which links"
         },
         "profile": {"type": ["string", "null"], "description": "A profile id from profiles.list; null for the profile used last"},
-        "open": schema::one_of(&["tab", "window", "littleArdia"], "Open as a tab, a new window or in Little Ardia"),
+        "open": schema::one_of(&["tab", "window", "littleArdia"], "Open as a tab, a new window or in Little Lucius"),
         "group": {"type": ["string", "null"], "description": "A group key from airTraffic.rules; only when open is tab"},
         "enabled": schema::bool("On or off")
     })
@@ -572,7 +572,7 @@ pub const METHODS: &[SocketMethod] = &[
     },
     method! {
         "airTraffic.setFallback", true, Now(set_fallback), "{fallback}",
-        "Where links no rule matches go (Everything Else); open: null puts them back to Ardia's usual choice",
+        "Where links no rule matches go (Everything Else); open: null puts them back to Lucius's usual choice",
         schema::obj(json!({
             "profile": {"type": ["string", "null"], "description": "A profile id from profiles.list; null for the profile used last"},
             "open": {"type": ["string", "null"], "enum": ["tab", "window", "littleArdia", null], "description": "tab, window or littleArdia; null clears it"},

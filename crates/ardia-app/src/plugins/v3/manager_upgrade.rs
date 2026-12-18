@@ -35,7 +35,7 @@ pub fn write_marker(data_dir: &Path, marker: &UpgradeMarker) -> Result<(), Strin
     serde_json::to_vec_pretty(marker)
         .map_err(std::io::Error::other)
         .and_then(|bytes| super::super::staging::write_atomic(&marker_path(data_dir), &bytes))
-        .map_err(|error| format!("Ardia couldn't record its plugin update progress ({error})"))
+        .map_err(|error| format!("Lucius couldn't record its plugin update progress ({error})"))
 }
 
 impl Manager {
@@ -57,7 +57,7 @@ impl Manager {
             && self.legacy_upgrades_due().is_empty();
         if current && marker.plugins_current_for != version {
             ardia_telemetry::counts::count(PLUGINS_CURRENT);
-            log::info!(target: "ardia_app::plugins::v3", "installed plugins are current for Ardia {version}");
+            log::info!(target: "ardia_app::plugins::v3", "installed plugins are current for Lucius {version}");
             marker.plugins_current_for = version.to_owned();
         }
         if marker != before

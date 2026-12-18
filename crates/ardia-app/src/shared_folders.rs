@@ -342,7 +342,7 @@ pub fn read(
     let mut budget = Budget::default();
     match level(&dir, 0, &mut budget, ubiquity) {
         Ok(_) if budget.exceeded() => Listing::Failed(format!(
-            "“{}” holds more than {MAX_ENTRIES} items or {} MB of links; Ardia syncs smaller folders.",
+            "“{}” holds more than {MAX_ENTRIES} items or {} MB of links; Lucius syncs smaller folders.",
             last_component(root),
             MAX_SCAN_BYTES / 1024 / 1024
         )),

@@ -674,7 +674,7 @@ fn a_little_ardia_toast_leaves_only_once_the_motion_clock_reaches_its_deadline(
     executor_only(&mut visual, 10_000);
     assert!(
         shown(&host) && leaving(&visual).is_none(),
-        "executor-only time leaves a Little Ardia toast in place while the motion clock holds"
+        "executor-only time leaves a Little Lucius toast in place while the motion clock holds"
     );
     pass(&mut visual, crate::popovers::toast::TOAST_MS as u64);
     assert!(
@@ -768,7 +768,7 @@ fn a_press_on_the_bar_leaves_keyboard_focus_on_the_page(cx: &mut TestAppContext)
     visual.run_until_parked();
     assert!(
         page_focused(cx),
-        "a press on Little Ardia's bar keeps page keys and full screen requests working"
+        "a press on Little Lucius's bar keeps page keys and full screen requests working"
     );
 }
 
@@ -846,7 +846,7 @@ fn clicking_the_address_drops_the_bar_down_from_the_field_as_the_old_little_ardi
     );
     assert!(
         visual.debug_bounds("command-site-controls").is_none(),
-        "Little Ardia omits the Site Controls button until it renders that popover"
+        "Little Lucius omits the Site Controls button until it renders that popover"
     );
     assert_eq!(taken(&sharing)("little_ardia_address_bar_opens"), 1);
 
@@ -917,7 +917,7 @@ fn clicking_a_suggestion_in_little_ardias_dropdown_navigates_and_closes(cx: &mut
     });
     assert!(
         navigated,
-        "picking a suggestion navigates Little Ardia's tab"
+        "picking a suggestion navigates Little Lucius's tab"
     );
 }
 
@@ -1161,7 +1161,7 @@ fn little_ardia_runs_the_shortcuts_a_linux_page_hands_it_and_ignores_new_tab(
     assert_eq!(
         host.calls().len(),
         before,
-        "Little Ardia has no new tab, so Ctrl+T must stay with its page"
+        "Little Lucius has no new tab, so Ctrl+T must stay with its page"
     );
     assert!(!crate::little_ardia::handles_command("newTab"));
     for id in ["openSettings", "closeTab"] {

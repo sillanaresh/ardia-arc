@@ -24,7 +24,7 @@ fn params() -> Value {
 fn probe(c: &AppCoordinator, _connection: u64, params: Value, done: Done) {
     if !crate::synthetic_input::enabled() {
         return done(Err(refused(
-            "test.pageWindowDrag is only available when Ardia starts with ARDIA_TEST_INPUT=1",
+            "test.pageWindowDrag is only available when Lucius starts with ARDIA_TEST_INPUT=1",
         )));
     }
     let Some(press) = crate::page_window_drag::press_now() else {

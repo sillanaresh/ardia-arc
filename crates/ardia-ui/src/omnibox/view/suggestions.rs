@@ -1,11 +1,11 @@
 use super::{
-    Chrome, CommandPanel, DROPDOWN_LIST_X, LIST_X, ROW_PITCH, Variant, list_below, list_height,
-    arc, list_room, snap, suggestion_row,
+    Chrome, CommandPanel, DROPDOWN_LIST_X, LIST_X, ROW_PITCH, Variant, arc, list_below,
+    list_height, list_room, snap, suggestion_row,
 };
-use ardia_state::omnibox::suggest::Suggestion;
 use crate::chrome_slots::{self, SlotId};
 use crate::primitives::a11y::Role;
 use crate::scale::px;
+use ardia_state::omnibox::suggest::Suggestion;
 use gpui::{AnyElement, div, prelude::*};
 
 pub(super) fn suggestion_list(

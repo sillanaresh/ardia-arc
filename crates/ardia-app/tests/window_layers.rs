@@ -329,38 +329,38 @@ mod macos {
         }
 
         let little = rig.open_little_ardia();
-        run.check("Little Ardia opens on screen", little.is_some());
+        run.check("Little Lucius opens on screen", little.is_some());
         if let Some(little) = little.as_deref() {
             run.check(
-                "Little Ardia floats above other apps' windows (NSFloatingWindowLevel, kCGWindowLayer 3)",
+                "Little Lucius floats above other apps' windows (NSFloatingWindowLevel, kCGWindowLayer 3)",
                 level(little) == FLOATING_LEVEL,
             );
             run.check(
-                "Little Ardia stays on screen when another app takes focus",
+                "Little Lucius stays on screen when another app takes focus",
                 !hides_on_deactivate(little),
             );
             run.check(
-                "Little Ardia answers AXFloatingWindow, which AeroSpace tracks instead of treating as a popup",
+                "Little Lucius answers AXFloatingWindow, which AeroSpace tracks instead of treating as a popup",
                 subrole(little).as_deref() == Some("AXFloatingWindow"),
             );
         }
 
         let settings = rig.open_settings();
         run.check(
-            "Settings opens on screen while Little Ardia floats",
+            "Settings opens on screen while Little Lucius floats",
             settings.is_some(),
         );
         if let (Some(settings), Some(little)) = (settings.as_deref(), little.as_deref()) {
             run.check(
-                "Settings opened while Little Ardia floats rises to the floating level",
+                "Settings opened while Little Lucius floats rises to the floating level",
                 level(settings) == FLOATING_LEVEL,
             );
             run.check(
-                "Settings opened while Little Ardia floats stands in front of it",
+                "Settings opened while Little Lucius floats stands in front of it",
                 in_front_of(settings, little),
             );
             run.check(
-                "Settings opened over Little Ardia keeps its normal hiding behavior",
+                "Settings opened over Little Lucius keeps its normal hiding behavior",
                 !hides_on_deactivate(settings),
             );
         }
@@ -370,15 +370,15 @@ mod macos {
             (settings.as_deref(), little.as_deref(), little_id)
         {
             run.check(
-                "Little Ardia closes",
+                "Little Lucius closes",
                 rig.close_browser_window(little_id.clone(), little),
             );
             run.check(
-                "Settings settles back to the normal level once Little Ardia closes",
+                "Settings settles back to the normal level once Little Lucius closes",
                 rig.settle_until(|| level(settings) == NORMAL_LEVEL),
             );
             run.check(
-                "a closed Little Ardia leaves no floating mark behind",
+                "a closed Little Lucius leaves no floating mark behind",
                 !ardia_ui::sidebar::strip_drag::window_floating(&little_id),
             );
             run.check("Settings reopens", rig.reopen_settings());
@@ -387,18 +387,18 @@ mod macos {
                 level(settings) == NORMAL_LEVEL,
             );
         } else {
-            run.check("Little Ardia has a state window to close", false);
+            run.check("Little Lucius has a state window to close", false);
         }
 
         let little_again = rig.open_little_ardia();
-        run.check("Little Ardia opens again", little_again.is_some());
+        run.check("Little Lucius opens again", little_again.is_some());
         if let (Some(settings), Some(little)) = (settings.as_deref(), little_again.as_deref()) {
             run.check(
-                "Settings already open rises to the floating level when Little Ardia opens",
+                "Settings already open rises to the floating level when Little Lucius opens",
                 level(settings) == FLOATING_LEVEL,
             );
             run.check(
-                "Little Ardia opened after Settings still floats",
+                "Little Lucius opened after Settings still floats",
                 level(little) == FLOATING_LEVEL,
             );
         }
@@ -409,9 +409,9 @@ mod macos {
                 .is_some_and(|intro| level(intro) == ardia_app::meadow::COVER_LEVEL)
         });
         if let (Some(settings), Some(little)) = (settings.as_deref(), little_again.as_deref()) {
-            run.check("Settings reopens over Little Ardia", rig.reopen_settings());
+            run.check("Settings reopens over Little Lucius", rig.reopen_settings());
             run.check(
-                "reopening the existing Settings while Little Ardia floats raises it again",
+                "reopening the existing Settings while Little Lucius floats raises it again",
                 level(settings) == FLOATING_LEVEL,
             );
             if let Some(intro) = intro.as_deref() {
@@ -421,7 +421,7 @@ mod macos {
                 );
             }
             run.check(
-                "Keep Window on Top turns off for Little Ardia",
+                "Keep Window on Top turns off for Little Lucius",
                 rig.toggle_keep_on_top() && rig.settle_until(|| level(little) == NORMAL_LEVEL),
             );
             run.check(

@@ -630,7 +630,7 @@ fn holding_option_in_the_profiles_menu_opens_a_profile_in_a_new_window(cx: &mut 
         little
             .iter()
             .all(|entry| matches!(entry, MenuEntry::Item(item) if item.alternate.is_none())),
-        "Little Ardia's profile menu has no new-window alternates, as before"
+        "Little Lucius's profile menu has no new-window alternates, as before"
     );
 }
 
@@ -1071,6 +1071,8 @@ fn go_to_tab_playing_sound_jumps_to_the_tab_making_noise(cx: &mut TestAppContext
     );
     run(cx);
     assert_eq!(browser.active(), music);
+}
+
 fn drawn_and_named_glyphs(
     entries: &[MenuEntry],
     out: &mut Vec<(String, Option<Icon>, Option<Icon>)>,

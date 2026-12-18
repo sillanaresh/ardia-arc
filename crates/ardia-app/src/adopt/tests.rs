@@ -1057,7 +1057,7 @@ fn dialog_copy_refusal_choices_early_partial_cleanup_and_hidden_start() {
         format!("{SKIP_TITLE}\n\n{SKIP_DETAIL}")
     );
     assert!(dialog.detail.starts_with(&format!(
-        "\u{201C}{}\u{201D} is 1099.5 GB, larger than the 250 MB Ardia can copy from one file.",
+        "\u{201C}{}\u{201D} is 1099.5 GB, larger than the 250 MB Lucius can copy from one file.",
         dir.join("sync-state.nns").display()
     )));
     assert!(dialog.detail.ends_with(SKIP_WARNING) && !dialog.detail.to_lowercase().contains("mac"));
@@ -1075,18 +1075,18 @@ fn dialog_copy_refusal_choices_early_partial_cleanup_and_hidden_start() {
                 folder: "/x/Chromium".into(),
                 limit: MAX_SCAN,
             },
-            "\u{201C}/x/Chromium\u{201D} holds more than 16384 items, too many for Ardia to look through.",
+            "\u{201C}/x/Chromium\u{201D} holds more than 16384 items, too many for Lucius to look through.",
         ),
         (
             Reason::Unreadable {
                 path: "/x/session.json".into(),
                 problem: "Permission denied".into(),
             },
-            "Ardia couldn't read \u{201C}/x/session.json\u{201D}: Permission denied.",
+            "Lucius couldn't read \u{201C}/x/session.json\u{201D}: Permission denied.",
         ),
         (
             too_large("/x/a.json".into(), 5, MAX_BACKUP, true),
-            "Your tabs and settings take up more than the 1 GB Ardia can copy. It reached that limit at \u{201C}/x/a.json\u{201D}.",
+            "Your tabs and settings take up more than the 1 GB Lucius can copy. It reached that limit at \u{201C}/x/a.json\u{201D}.",
         ),
     ];
     for (reason, expected) in reasons {

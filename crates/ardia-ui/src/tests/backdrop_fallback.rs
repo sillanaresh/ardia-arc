@@ -296,7 +296,7 @@ fn chrome_windows_ask_for_glass_only_where_the_platform_draws_it() {
     let options = crate::window::window_options(crate::window::WindowSpec {
         bounds: Bounds::default(),
         class: crate::window::WindowClass::Main,
-        title: "Ardia",
+        title: "Lucius",
         lights: point(px(18.), px(23.)),
         min: gpui::size(px(500.), px(400.)),
         background: false,
@@ -402,7 +402,7 @@ fn a_browser_window_with_native_materials_paints_no_fallback(cx: &mut TestAppCon
 fn little_ardia_paints_an_opaque_backdrop_without_native_materials(cx: &mut TestAppContext) {
     let handle = little_ardia(cx, |host| green_space(host, "light"));
     let painted = painted(handle, cx, little_driver);
-    let backdrop = assert_fallback_under_everything(&painted, "Little Ardia");
+    let backdrop = assert_fallback_under_everything(&painted, "Little Lucius");
     assert!(!backdrop.dark());
     assert!(!backdrop.gradients.is_empty());
 }
@@ -412,7 +412,7 @@ fn little_ardia_with_native_materials_paints_no_fallback(cx: &mut TestAppContext
     let handle = little_ardia(cx, |_| {});
     VisualTestContext::from_window(handle.into(), cx).set_composites_visual_effects(true);
     let painted = painted(handle, cx, little_driver);
-    assert_no_fallback(&painted, "Little Ardia on macOS");
+    assert_no_fallback(&painted, "Little Lucius on macOS");
 }
 
 #[gpui::test]

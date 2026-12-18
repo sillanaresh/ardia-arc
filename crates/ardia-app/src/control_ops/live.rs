@@ -297,7 +297,7 @@ fn query_for(kind: LiveFolderKind, value: &Value) -> Result<String, ControlError
     }
     PullRequestQuery::parse(query).map_err(|UnknownTerm(term)| {
         bad(format!(
-            "\"{term}\" isn't a filter Ardia knows. Use draft:, org:, user:, repo: and author:, with - in front to leave matches out."
+            "\"{term}\" isn't a filter Lucius knows. Use draft:, org:, user:, repo: and author:, with - in front to leave matches out."
         ))
     })?;
     Ok(query.to_owned())

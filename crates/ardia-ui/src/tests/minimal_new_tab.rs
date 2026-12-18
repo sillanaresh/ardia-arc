@@ -486,7 +486,7 @@ fn closing_an_article_restores_typing_on_an_extensions_new_tab_page(cx: &mut Tes
     });
     assert!(
         root_focused && !waiting,
-        "closing the article returns the keyboard to Ardia (native={native_focused})"
+        "closing the article returns the keyboard to Lucius (native={native_focused})"
     );
     browser.typed(cx, "h");
     assert_eq!(
@@ -528,7 +528,7 @@ fn back_and_forward_between_an_article_and_an_extensions_new_tab_page_keep_the_k
     let parked = browser.update(cx, |view, window, _cx| {
         view.focus.is_focused(window) && !view.waits_for_page_focus()
     });
-    assert!(parked, "Back parks the keyboard on Ardia");
+    assert!(parked, "Back parks the keyboard on Lucius");
     browser.typed(cx, "h");
     assert_eq!(
         browser.view(cx, |view| view.panel.typed().to_owned()),

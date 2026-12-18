@@ -16,7 +16,7 @@ fn engine_made_window(h: &Harness, profile: EngineProfileId) -> (EngineWindowId,
         .iter()
         .find(|id| h.app.engine_window(id) == Some(made))
         .cloned()
-        .expect("Ardia adopts the engine's window");
+        .expect("Lucius adopts the engine's window");
     (made, window)
 }
 
@@ -99,7 +99,7 @@ fn the_engine_closing_the_last_tab_of_an_ardia_window_still_keeps_the_window() {
     assert!(state.tab(page.as_str()).is_none());
     let window = state
         .window(main.as_str())
-        .expect("Ardia's own window stays");
+        .expect("Lucius's own window stays");
     assert_eq!(
         window.tab_ids.len(),
         1,

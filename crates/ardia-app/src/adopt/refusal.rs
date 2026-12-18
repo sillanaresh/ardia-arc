@@ -7,10 +7,10 @@ use super::{
     PendingCounts, QUIT_BUTTON, Refusal, SKIPPED_BACKUPS, TEST_REFUSAL_ANSWER_ENV, platform,
 };
 
-pub const RUNNING_TITLE: &str = "Ardia is already open";
+pub const RUNNING_TITLE: &str = "Lucius is already open";
 pub const RUNNING_DETAIL: &str =
-    "Another copy of Ardia is using your tabs and profiles. Quit it, then open Ardia again.";
-pub const BACKUP_TITLE: &str = "Ardia couldn't start";
+    "Another copy of Lucius is using your tabs and profiles. Quit it, then open Lucius again.";
+pub const BACKUP_TITLE: &str = "Lucius couldn't start";
 
 static START_FAILURE: std::sync::OnceLock<std::ffi::CString> = std::sync::OnceLock::new();
 
@@ -35,7 +35,7 @@ pub fn refuse_beside(pid: u32, background: bool) -> i32 {
     3
 }
 
-pub const ENGINE_TITLE: &str = "Ardia couldn't start";
+pub const ENGINE_TITLE: &str = "Lucius couldn't start";
 pub const ENGINE_DETAIL: &str = "Its browser engine is missing or doesn't match this version of Ardia. Nothing was changed. Download Ardia again from ardia.dev and install it over this copy.";
 pub const ENGINE_REFUSALS: &str = "gpui_refused_without_engine";
 
@@ -51,7 +51,7 @@ pub fn refuse_without_engine(problem: &str, background: bool) -> i32 {
 
 pub const FOREIGN_REFUSALS: &str = "gpui_refused_foreign_profile";
 
-pub const FOREIGN_DETAIL: &str = "Ardia's engine opened a different profile folder than Ardia's own, so Ardia stopped before using it. Nothing was changed. Quit any other copy of Ardia, then open Ardia again.";
+pub const FOREIGN_DETAIL: &str = "Lucius's engine opened a different profile folder than Lucius's own, so Lucius stopped before using it. Nothing was changed. Quit any other copy of Lucius, then open Lucius again.";
 
 pub fn refuse_foreign_profile(problem: &str, background: bool) -> i32 {
     log::error!("the engine took a profile this app didn't ask for, so not starting: {problem}");
@@ -63,9 +63,9 @@ pub fn refuse_foreign_profile(problem: &str, background: bool) -> i32 {
     6
 }
 
-pub const SKIP_TITLE: &str = "Ardia couldn't back up your tabs and settings.";
-pub const SKIP_DETAIL: &str = "Before its first start, this version of Ardia keeps a copy of the previous version's tabs and settings, so you can go back to it. Nothing was changed.";
-pub const SKIP_WARNING: &str = "If you continue without a backup, going back to the previous version of Ardia won't be possible.";
+pub const SKIP_TITLE: &str = "Lucius couldn't back up your tabs and settings.";
+pub const SKIP_DETAIL: &str = "Before its first start, this version of Lucius keeps a copy of the previous version's tabs and settings, so you can go back to it. Nothing was changed.";
+pub const SKIP_WARNING: &str = "If you continue without a backup, going back to the previous version of Lucius won't be possible.";
 pub const CONTINUE_BUTTON: &str = "Continue Without Backup";
 pub const COPY_BUTTON: &str = "Copy Details";
 
@@ -112,7 +112,7 @@ pub fn refusal_dialog(refusal: &Refusal) -> Dialog {
 pub fn refusal_details(refusal: &Refusal) -> String {
     [
         format!(
-            "Ardia {} couldn't back up the previous version's tabs and settings.",
+            "Lucius {} couldn't back up the previous version's tabs and settings.",
             crate::cli::current_app_version()
         ),
         format!("Reason: {}", refusal.reason.plain()),

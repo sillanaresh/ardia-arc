@@ -89,7 +89,7 @@ impl Inspection {
     pub async fn open(c: &AppCoordinator, tab: &ardia_state::TabId) -> Result<Self, ControlError> {
         let (Some(engine), Some(target)) = (c.engine(), engine_tab(c, tab)) else {
             return Err(failed(
-                "This Ardia can't open a DevTools inspection session on a tab yet.",
+                "This Lucius can't open a DevTools inspection session on a tab yet.",
             ));
         };
         let owner = inspect_owner();
@@ -368,7 +368,7 @@ pub const METHODS: &[SocketMethod] = &[
     },
     method! {
         "devtools.stackTrace", false, Now(stack_trace_method), "{chain:[{name, message, frames:[{functionName, url, line, column, async, original:{source, line, column, name}}]}], sourceMaps:{resolved, failed:[{url, reason}]}}",
-        "Resolve an error's stack through source maps, keeping its whole Error.cause chain. error is {name, message, stack, cause}, a list of those (what Runtime.callFunctionOn on the error with devtools.causeChainFunction returns), or {exceptionDetails}. Maps come only from what you pass: sourceMaps (a map, its JSON, or a data: URL) or scripts (a script's text, whose inline data: map is read). Ardia fetches nothing",
+        "Resolve an error's stack through source maps, keeping its whole Error.cause chain. error is {name, message, stack, cause}, a list of those (what Runtime.callFunctionOn on the error with devtools.causeChainFunction returns), or {exceptionDetails}. Maps come only from what you pass: sourceMaps (a map, its JSON, or a data: URL) or scripts (a script's text, whose inline data: map is read). Lucius fetches nothing",
         json!({ "type": "object", "properties": {
             "error": { "type": ["object", "array"], "description": "The error, its cause chain, or {exceptionDetails, causes}" },
             "sourceMaps": { "type": "object", "description": format!("Source maps by script address (a map, its JSON or a data: URL), at most {MAX_MAPS_PER_CALL}") },

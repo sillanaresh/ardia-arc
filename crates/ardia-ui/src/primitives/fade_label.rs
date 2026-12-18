@@ -186,8 +186,7 @@ impl Element for FadeLabel {
             *line = self.shape(window);
         }
         let room = f32::from(bounds.size.width - self.text_inset * 2.);
-        let overflowing =
-            |line: &ShapedLine| overflows(f32::from(line.width), room);
+        let overflowing = |line: &ShapedLine| overflows(f32::from(line.width), room);
         if arc_rows() && line.as_ref().is_some_and(overflowing) {
             let template = self.template(window);
             *line = Some(self.ellipsized(room, &template, window));

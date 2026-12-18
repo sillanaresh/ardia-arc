@@ -497,7 +497,7 @@ impl<D: DesktopUpdateDriver> DesktopSparkle<D> {
 
     fn begin(&self, fetch_package: bool, install_after: bool) -> Option<u64> {
         if D::installed_awaiting_relaunch() {
-            log::info!("[updater] an installed update waits for Ardia to relaunch");
+            log::info!("[updater] an installed update waits for Lucius to relaunch");
             note_later(SwitchEvent::finished(false, None));
             return None;
         }

@@ -131,7 +131,7 @@ mod tests {
         assert_eq!(current.0, "You're up to date on Nightly.");
         assert!(current.3);
         let found = notice(&state(SwitchPhase::Found, Some("0.2.53 Nightly 1"))).expect("a notice");
-        assert_eq!(found.0, "Ardia 0.2.53 Nightly 1 is available on Nightly.");
+        assert_eq!(found.0, "Lucius 0.2.53 Nightly 1 is available on Nightly.");
         assert!(found.3);
         let failed = notice(&state(SwitchPhase::Failed, None)).expect("a notice");
         assert_eq!(failed.1, ToastKind::Error);

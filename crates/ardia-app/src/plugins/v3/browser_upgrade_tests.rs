@@ -161,7 +161,7 @@ fn the_first_launch_after_a_browser_update_runs_the_earlier_copy_while_offline()
     assert_eq!(
         running_version(&bench.manager, "cli").as_deref(),
         Some("1.0.0"),
-        "the intact copy Ardia installed keeps running until its update lands"
+        "the intact copy Lucius installed keeps running until its update lands"
     );
     assert_eq!(
         update_shown(&bench.manager, "cli").as_deref(),

@@ -275,7 +275,7 @@ mod unix {
         std::fs::create_dir_all(trash.join("info")).expect("info");
         std::fs::set_permissions(&trash, std::fs::Permissions::from_mode(0o777)).expect("open");
         let moved = shell::os::trash_with(&item, Some(trash), "d", |_, _| {
-            panic!("gio must not run against a Trash Ardia refused")
+            panic!("gio must not run against a Trash Lucius refused")
         });
         assert_eq!(moved, shell::Trashed::NotMoved);
         assert_eq!(std::fs::read_to_string(&item).expect("kept"), "mine");

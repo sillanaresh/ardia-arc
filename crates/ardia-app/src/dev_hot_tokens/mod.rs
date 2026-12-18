@@ -68,7 +68,7 @@ pub fn start_relay(cx: &mut App) {
 pub fn on_app(job: impl FnOnce(&mut App) + Send + 'static) -> Result<(), String> {
     let relay = RELAY.lock();
     let Some(sender) = relay.as_ref() else {
-        return Err("hot reload hasn't started in this Ardia".to_owned());
+        return Err("hot reload hasn't started in this Lucius".to_owned());
     };
     let carried = crate::counted::carried();
     sender

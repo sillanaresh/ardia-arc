@@ -222,7 +222,7 @@ fn named_engine_dir(switch: &str) -> Option<PathBuf> {
 }
 
 pub const PIPE_REFUSAL: &str = "\
-Ardia opens a DevTools pipe (--remote-debugging-pipe) only on a scratch data folder, never on your own profile, so \
+Lucius opens a DevTools pipe (--remote-debugging-pipe) only on a scratch data folder, never on your own profile, so \
 Playwright's chromium.launch() and Puppeteer's pipe mode would wait forever here.
 Give the launch a scratch folder of its own:
   chromium.launch({ executablePath, env: { ...process.env, ARDIA_DATA_DIR: \"<scratch folder>\" } })
@@ -293,7 +293,7 @@ pub fn parse(
         match name.as_str() {
             "--" => engine_only = true,
             "-h" | "--help" => return exit(0, USAGE),
-            "--version" => return exit(0, format!("Ardia {}", current_app_version())),
+            "--version" => return exit(0, format!("Lucius {}", current_app_version())),
             "--data-dir" => match value("a folder") {
                 Ok(dir) => data_dir = Some(PathBuf::from(dir)),
                 Err(outcome) => return outcome,

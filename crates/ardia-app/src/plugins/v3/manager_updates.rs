@@ -12,7 +12,7 @@ use crate::plugins::official::{
 pub const AUTO_UPDATED: &str = "plugin_v3_official_auto_updated";
 pub const AUTO_UPDATE_FAILED: &str = "plugin_v3_official_auto_update_failed";
 pub const CHANGED_WHILE_UPDATING: &str =
-    "it changed or was removed while its update downloaded, so Ardia left it alone";
+    "it changed or was removed while its update downloaded, so Lucius left it alone";
 
 pub struct LocalDownload(pub PathBuf);
 

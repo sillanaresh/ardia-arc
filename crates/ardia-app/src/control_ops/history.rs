@@ -328,7 +328,7 @@ fn delete_in_engine(c: &AppCoordinator, groups: Vec<(ProfileId, Vec<String>)>, d
         for reply in replies {
             if let Err(problem) = reply.await {
                 return done(Err(failed(format!(
-                    "Ardia hid those pages, but the history database didn't delete them, so they may come back after a restart: {problem}"
+                    "Lucius hid those pages, but the history database didn't delete them, so they may come back after a restart: {problem}"
                 ))));
             }
         }

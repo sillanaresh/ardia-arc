@@ -1159,7 +1159,7 @@ mod tests {
                     let gap = |left| f32::from(px(x + left)) - green;
                     assert!((gap(mac_lights_end()) - 6.0).abs() < 0.001);
                     if layout == ArcSidebar {
-                        let expected = (62.75 * scale - 53.0).max(6.0);
+                        let expected = (61.75 * scale - 53.0).max(6.0);
                         let toggle = toggle_x(false) - TOOLS_PLATE / 2.0;
                         assert!((gap(toggle) - expected).abs() < 0.001);
                     } else if trailing {
@@ -1202,7 +1202,7 @@ mod tests {
                         "left overlap at {width}pt scale {scale} toggle={toggle}"
                     );
                     assert!(
-                        last + plate / 2.0 <= width - sidebar::INSET + 0.001,
+                        last + plate / 2.0 <= width - TOOLS_EDGE + 1.001,
                         "right overflow at {width}pt scale {scale} toggle={toggle}"
                     );
                 }

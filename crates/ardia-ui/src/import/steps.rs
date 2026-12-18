@@ -10,7 +10,7 @@ use crate::scale::px;
 
 use super::{ImportWindowView, title_block};
 
-pub const APP: &str = "Ardia";
+pub const APP: &str = "Lucius";
 pub const SAFARI_ICON: f32 = 40.0;
 pub const APP_ICON: f32 = 56.0;
 pub const STEP_BADGE: f32 = 20.0;
@@ -20,11 +20,11 @@ pub const ENCRYPTED_KINDS: [&str; 2] = ["passwords", "cookies"];
 pub const EXPORT_STEPS: [&str; 3] = [
     "Open Safari",
     "File menu › Export Browsing Data to File",
-    "Upload the .zip file to Ardia",
+    "Upload the .zip file to Lucius",
 ];
 pub const ACCESS_STEPS: [&str; 3] = [
     "Click “Open Full Disk Access Settings” below",
-    "Turn on Ardia in the list",
+    "Turn on Lucius in the list",
     "Come back here: we'll continue automatically",
 ];
 
@@ -251,7 +251,7 @@ pub fn safari_body(view: &ImportWindowView, access: bool, error: Option<&str>) -
             .debug_selector(|| "import-safari".into())
             .child(title_block(
                 "Import from Safari".into(),
-                Some("Ardia can read Safari directly. Bring your bookmarks, history, Reading List, open tabs and sign-ins into Ardia."),
+                Some("Lucius can read Safari directly. Bring your bookmarks, history, Reading List, open tabs and sign-ins into Lucius."),
                 false,
                 &p,
             ))
@@ -303,8 +303,8 @@ pub fn safari_body(view: &ImportWindowView, access: bool, error: Option<&str>) -
     div()
         .debug_selector(|| "import-safari-access".into())
         .child(title_block(
-            "Give Ardia access to Safari".into(),
-            Some("To import Safari's bookmarks, history and tabs directly, Ardia needs Full Disk Access."),
+            "Give Lucius access to Safari".into(),
+            Some("To import Safari's bookmarks, history and tabs directly, Lucius needs Full Disk Access."),
             false,
             &p,
         ))
@@ -355,7 +355,7 @@ pub fn unlock_body(
         .debug_selector(|| "import-unlock".into())
         .child(title_block(
             "Unlock your data for import".into(),
-            Some("Ardia can securely import logins, cookies and cards from your previous browser, so you stay signed in and don't have to enter your passwords again."),
+            Some("Lucius can securely import logins, cookies and cards from your previous browser, so you stay signed in and don't have to enter your passwords again."),
             false,
             &p,
         ))

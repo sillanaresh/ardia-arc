@@ -17,7 +17,7 @@ mod platform;
 pub use dialog_test::{read_pick, test_answer};
 
 pub const MIN_WINDOW_TABS: usize = 2;
-pub const QUIT_TITLE: &str = "Are you sure you want to quit Ardia?";
+pub const QUIT_TITLE: &str = "Are you sure you want to quit Lucius?";
 pub const QUIT_MESSAGE: &str = "Your windows and tabs will be restored the next time you open it.";
 pub const ASK_AGAIN: &str = "Don\u{2019}t ask me again";
 pub const QUIT_ASK_AGAIN: &str = "Don't ask again";

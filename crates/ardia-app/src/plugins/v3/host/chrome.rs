@@ -107,7 +107,7 @@ pub fn module(ctx: &Arc<PluginCtx>) -> HostModule {
     let commands_ctx = Arc::clone(ctx);
     let notify_ctx = Arc::clone(ctx);
     HostModule::new(MODULE)
-        .doc("Adds views to Ardia's chrome slots and dock rails, and shows notifications.")
+        .doc("Adds views to Lucius's chrome slots and dock rails, and shows notifications.")
         .sync_fn("actions", Signature::new().returns("string[]"), |_| {
             use ardia_ui::plugins::hooks;
             let commands = ardia_state::commands::COMMANDS.iter()

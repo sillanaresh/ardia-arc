@@ -187,7 +187,7 @@ pub(super) fn gio_landing(landed: Option<PathBuf>) -> Trashed {
             landed: Some(landed),
         },
         None => {
-            log::warn!("gio moved an item to the Trash where Ardia couldn't find it again");
+            log::warn!("gio moved an item to the Trash where Lucius couldn't find it again");
             Trashed::Moved { landed: None }
         }
     }

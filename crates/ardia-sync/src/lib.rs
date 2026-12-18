@@ -77,7 +77,7 @@ pub const RESEED_SCOPES: &str = "reseedScopes";
 pub const RESEED_CYCLE_OWED: &str = "reseedCycleOwed";
 pub const APP_SCOPE: &str = "app";
 pub const SETTING_EDITS_REFUSED: &str = "sync_setting_edits_refused";
-pub const SYNC_FOLDERS_UNSUPPORTED: &str = "Sync folders need Ardia on macOS or Linux for now.";
+pub const SYNC_FOLDERS_UNSUPPORTED: &str = "Sync folders need Lucius on macOS or Linux for now.";
 
 pub use policy::SyncPlatformPolicy;
 
@@ -1397,7 +1397,7 @@ impl SyncEngine {
             None => match problem {
                 TransportError::Unreadable(_) => self.publish_status(
                     SyncState::Offline,
-                    Some("The sync folder can’t be read. Check that it’s still there and that Ardia can open it.".to_owned()),
+                    Some("The sync folder can’t be read. Check that it’s still there and that Lucius can open it.".to_owned()),
                     None,
                 ),
                 problem => {

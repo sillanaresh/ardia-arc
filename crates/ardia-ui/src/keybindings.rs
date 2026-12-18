@@ -1154,7 +1154,7 @@ mod tests {
             assert_eq!(
                 in_little(keys),
                 None,
-                "{keys} stays with a Little Ardia page"
+                "{keys} stays with a Little Lucius page"
             );
         }
         assert!(!crate::little_ardia::handles_command("newTab"));
@@ -1176,12 +1176,12 @@ mod tests {
                     if let Some(id) = in_little(&keys) {
                         assert!(
                             crate::little_ardia::handles_command_on(Platform::Linux, &id),
-                            "{keys} ran {id}, which Little Ardia's handler ignores"
+                            "{keys} ran {id}, which Little Lucius's handler ignores"
                         );
                         assert!(
                             contexts_for(&id).contains(&LITTLE_CONTEXT)
                                 || contexts_for(&id).contains(&APP_CONTEXT),
-                            "{keys} ran {id}, which Little Ardia doesn't bind"
+                            "{keys} ran {id}, which Little Lucius doesn't bind"
                         );
                     }
                 }
@@ -1563,7 +1563,7 @@ mod tests {
         assert_eq!(
             command("ctrl-t", &full_screen_page).as_deref(),
             Some("newTab"),
-            "app-wide shortcuts stay Ardia's over a full-screen page"
+            "app-wide shortcuts stay Lucius's over a full-screen page"
         );
         assert_eq!(
             command("ctrl-t", &[]),
@@ -1654,12 +1654,12 @@ mod tests {
                     )
                     .as_deref(),
                     Some(id),
-                    "{keys} reaches Little Ardia when the page declines it on {platform:?}"
+                    "{keys} reaches Little Lucius when the page declines it on {platform:?}"
                 );
                 assert_eq!(
                     actions(keys, vec![little.clone()]),
                     vec![id.to_owned()],
-                    "{keys} runs {id} in Little Ardia on {platform:?}"
+                    "{keys} runs {id} in Little Lucius on {platform:?}"
                 );
                 assert_eq!(
                     actions(keys, vec![window.clone(), field.clone()]),

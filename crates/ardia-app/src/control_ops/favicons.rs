@@ -48,7 +48,7 @@ fn get(c: &AppCoordinator, _: u64, p: Value, done: Done) {
 
 pub const METHODS: &[SocketMethod] = &[method! {
     "favicons.get", false, Later(get), "{url, profile, found, mime, data}",
-    "A page's icon as Ardia keeps it: the image as base64, from the app's cache or the profile's icon database",
+    "A page's icon as Lucius keeps it: the image as base64, from the app's cache or the profile's icon database",
     schema::obj(json!({
         "url": schema::text("A page address like https://example.com/"),
         "profile": schema::profile()

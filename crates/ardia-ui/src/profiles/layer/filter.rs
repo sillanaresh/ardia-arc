@@ -100,7 +100,7 @@ impl PeopleLayer {
                 .line_height(px(line_height::body()))
                 .text_color(p.destructive)
                 .child(tf(
-                    "Ardia doesn't know the filter {term}.",
+                    "Lucius doesn't know the filter {term}.",
                     &[("term", term)],
                 ))
         });

@@ -6,7 +6,7 @@ use serde::Deserialize;
 use super::{ImportedTab, is_web_url};
 
 pub const BUNDLE_ID: &str = "company.thebrowser.dia";
-pub const LOCKED: &str = "macOS didn't allow Ardia to read Dia's tabs";
+pub const LOCKED: &str = "macOS didn't allow Lucius to read Dia's tabs";
 pub const NOT_RUNNING: &str = "Dia isn't running";
 pub const DIDNT_OPEN: &str = "Dia didn't open";
 pub const NOT_INSTALLED: &str = "Dia isn't installed";

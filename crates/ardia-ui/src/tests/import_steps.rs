@@ -741,7 +741,7 @@ fn a_refused_engine_offer_stays_answered_when_the_run_reports_more_progress(
             view.progress().and_then(crate::import::engine_line)
         })
     };
-    let failure = Some("Ardia couldn't switch to Bad. Enter a URL that starts with http:// or https://. Check Settings › Profiles.".to_owned());
+    let failure = Some("Lucius couldn't switch to Bad. Enter a URL that starts with http:// or https://. Check Settings › Profiles.".to_owned());
 
     send(cx, handle, "import:useEngine");
     assert_eq!(line(cx), failure);

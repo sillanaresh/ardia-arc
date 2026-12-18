@@ -427,7 +427,7 @@ fn linux_prompts_keep_the_callers_indices_and_actions_above_long_text(cx: &mut T
     let mut answer = visual.update(|window, cx| {
         window.prompt(
             PromptLevel::Warning,
-            "Allow this app to control Ardia?",
+            "Allow this app to control Lucius?",
             Some(&"A long description of the application.\n".repeat(80)),
             &[
                 PromptButton::new("Allow Once"),

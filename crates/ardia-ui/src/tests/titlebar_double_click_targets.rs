@@ -552,7 +552,7 @@ fn right_clicking_a_linux_titlebar_ardia_draws_opens_the_desktops_window_menu() 
     ));
     assert!(
         !desktop_owns_titlebar_menu(Platform::Linux, true, false, true),
-        "a desktop titlebar above Ardia already has its own menu"
+        "a desktop titlebar above Lucius already has its own menu"
     );
     assert!(
         !desktop_owns_titlebar_menu(Platform::Linux, false, true, true),

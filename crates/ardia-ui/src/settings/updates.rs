@@ -12,7 +12,7 @@ use crate::scale::px;
 use crate::settings::SettingsWindowView;
 
 pub const COMMAND: &str = "settings:updates:";
-pub const APP: &str = "Ardia";
+pub const APP: &str = "Lucius";
 pub const NOT_SET_UP: &str = "Updates aren't set up for this build.";
 pub const FOLLOW_EVERY: Duration = Duration::from_millis(400);
 pub const FOLLOW_FOR: Duration = Duration::from_secs(120);
@@ -720,7 +720,7 @@ mod tests {
         );
         assert_eq!(
             line(SwitchPhase::Found, Some("0.4.0")).as_deref(),
-            Some("Ardia 0.4.0 is available on Stable.")
+            Some("Lucius 0.4.0 is available on Stable.")
         );
         assert_eq!(
             line(SwitchPhase::Found, None).as_deref(),
@@ -733,7 +733,7 @@ mod tests {
         assert_eq!(
             line(SwitchPhase::NewerThanLatest, None).as_deref(),
             Some(
-                "0.3.0 is newer than the latest Stable, so Ardia stays on it until a newer Stable ships."
+                "0.3.0 is newer than the latest Stable, so Lucius stays on it until a newer Stable ships."
             )
         );
         assert_eq!(
@@ -742,7 +742,7 @@ mod tests {
         );
         assert_eq!(
             line(SwitchPhase::Ready, Some("0.4.0")).as_deref(),
-            Some("Ardia 0.4.0 is ready. Restart to finish updating.")
+            Some("Lucius 0.4.0 is ready. Restart to finish updating.")
         );
         assert_eq!(switch_check_line(Some(&state()), APP), None);
     }
@@ -832,15 +832,15 @@ mod tests {
                         status_line(Some(&state), Some(pending)).expect("a configured updater");
                     let case = format!("{phase:?} {can_check} {session_in_progress} {pending:?}");
                     let (title, installs, expected) = if !can_check && session_in_progress {
-                        ("Updating…", false, "Installing Ardia 0.4.0…")
+                        ("Updating…", false, "Installing Lucius 0.4.0…")
                     } else if pending.downloaded {
                         (
                             "Restart to Update",
                             true,
-                            "Ardia 0.4.0 is ready. Restart to finish updating.",
+                            "Lucius 0.4.0 is ready. Restart to finish updating.",
                         )
                     } else {
-                        ("Update Now", true, "Ardia 0.4.0 is available.")
+                        ("Update Now", true, "Lucius 0.4.0 is available.")
                     };
                     assert_eq!((button.title, button.installs), (title, installs), "{case}");
                     assert_eq!(line, expected, "{case}");
@@ -890,14 +890,14 @@ mod tests {
         );
         assert_eq!(
             status_line(Some(&state()), Some(&downloading)).as_deref(),
-            Some("Downloading Ardia 0.2.53… 42% (38.4 of 91.2 MB)")
+            Some("Downloading Lucius 0.2.53… 42% (38.4 of 91.2 MB)")
         );
         assert!(under_way(Some(&state()), Some(&downloading)));
 
         let indeterminate = PendingUpdate::downloading("0.2.53", 0, None);
         assert_eq!(
             status_line(Some(&state()), Some(&indeterminate)).as_deref(),
-            Some("Downloading Ardia 0.2.53…")
+            Some("Downloading Lucius 0.2.53…")
         );
 
         let extracting = PendingUpdate::extracting("0.2.53", Some(0.65));
@@ -908,7 +908,7 @@ mod tests {
         );
         assert_eq!(
             status_line(Some(&state()), Some(&extracting)).as_deref(),
-            Some("Preparing Ardia 0.2.53… 65%")
+            Some("Preparing Lucius 0.2.53… 65%")
         );
         assert!(under_way(Some(&state()), Some(&extracting)));
 

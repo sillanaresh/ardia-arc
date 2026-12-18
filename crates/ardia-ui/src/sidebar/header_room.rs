@@ -1,6 +1,7 @@
 use super::{
-    ARC_CONTROL_PITCH, ARC_CONTROL_RIGHT, FIELD_BORDER, FIELD_CONTROL_BOX, FIELD_CONTROL_INSET, FIELD_EMPTY_LEFT, FIELD_INCOGNITO_ICON,
-    FIELD_INCOGNITO_MARGIN, FIELD_TEXT_ALONE, FIELD_TEXT_GAP, FieldButtons, arc_field_buttons, field_load_width,
+    ARC_CONTROL_PITCH, ARC_CONTROL_RIGHT, FIELD_BORDER, FIELD_CONTROL_BOX, FIELD_CONTROL_INSET,
+    FIELD_EMPTY_LEFT, FIELD_INCOGNITO_ICON, FIELD_INCOGNITO_MARGIN, FIELD_TEXT_ALONE,
+    FIELD_TEXT_GAP, FieldButtons, arc_field_buttons, field_load_width,
 };
 use crate::primitives::tokens::{Curve, Tween, duration};
 use crate::sidebar::header::{
@@ -250,7 +251,7 @@ mod tests {
         assert_eq!(fit(250.0, hover, 10), 2);
         assert_eq!(fit(300.0, hover, 10), 3);
         assert_eq!(fit(190.0, None, 10), 2);
-        assert_eq!(field_accessory_room(188.0, always, false, false, 0.0), 23.0);
+        assert!((field_accessory_room(188.0, always, false, false, 0.0) - 22.44).abs() < 0.01);
         assert_eq!(
             field_accessory_room(188.0, always, false, false, 50.0),
             50.0
@@ -260,10 +261,10 @@ mod tests {
             ..=ardia_theme::layout::SIDEBAR_MAX_WIDTH as usize
         {
             for (buttons, bookmarks, chrome) in [
-                (None, false, 17.0),
-                (None, true, 41.0),
-                (hover, false, 63.0),
-                (always, false, 64.0),
+                (None, false, 18.0),
+                (None, true, 42.0),
+                (hover, false, 64.0),
+                (always, false, 66.0),
             ] {
                 let available = field_load_width(width as f32) - 2.0 * FIELD_BORDER - chrome;
                 for casting in [false, true] {

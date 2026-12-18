@@ -1773,7 +1773,7 @@
   "schema": {
    "type": "array",
    "maxItems": 32,
-   "description": "Address bar providers. With a keyword, typing it then Space or Tab enters that provider; without one, its rows join the list (global). rows: a static list. url: a template, {query} is what you type. suggest: an https endpoint answering OpenSearch suggestions or [{title, url}]. A suggest endpoint or a global provider only runs once approved in Ardia.",
+   "description": "Address bar providers. With a keyword, typing it then Space or Tab enters that provider; without one, its rows join the list (global). rows: a static list. url: a template, {query} is what you type. suggest: an https endpoint answering OpenSearch suggestions or [{title, url}]. A suggest endpoint or a global provider only runs once approved in Lucius.",
    "items": {
     "type": "object",
     "properties": {

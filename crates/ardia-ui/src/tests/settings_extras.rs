@@ -212,7 +212,7 @@ fn updates_rows_follow_the_old_unconfigured_build(cx: &mut TestAppContext) {
     assert!(shown(cx, handle.into(), "toggle:autoUpdate"));
     assert!(shown(cx, handle.into(), "choice:updateChannel"));
     let title = handle.read_view(cx, |view, _| crate::settings::updates::version_title(view));
-    assert_eq!(title.as_ref(), "Ardia 0.3.0 Nightly 2");
+    assert_eq!(title.as_ref(), "Lucius 0.3.0 Nightly 2");
     let detail = handle.read_view(cx, |view, _| {
         crate::settings::updates::header_detail(view, "Updates")
     });
@@ -317,7 +317,7 @@ fn the_status_line_names_the_update_the_button_installs(cx: &mut TestAppContext)
     assert!(shown(
         cx,
         window,
-        "updates-status:Ardia 0.3.0 Nightly 3 is ready. Restart to finish updating."
+        "updates-status:Lucius 0.3.0 Nightly 3 is ready. Restart to finish updating."
     ));
     host.set_pending_update(None);
     assert!(shown(cx, window, "updates-check-now:check"));
@@ -335,7 +335,7 @@ fn the_status_line_names_the_update_the_button_installs(cx: &mut TestAppContext)
     assert!(shown(
         cx,
         window,
-        "updates-status:Downloading Ardia 0.3.0 Nightly 3… 42% (38.4 of 91.2 MB)"
+        "updates-status:Downloading Lucius 0.3.0 Nightly 3… 42% (38.4 of 91.2 MB)"
     ));
     assert!(shown(cx, window, "updates-progress-bar"));
     host.set_pending_update(Some(PendingUpdate::extracting(
@@ -345,7 +345,7 @@ fn the_status_line_names_the_update_the_button_installs(cx: &mut TestAppContext)
     assert!(shown(
         cx,
         window,
-        "updates-status:Preparing Ardia 0.3.0 Nightly 3… 65%"
+        "updates-status:Preparing Lucius 0.3.0 Nightly 3… 65%"
     ));
     assert!(shown(cx, window, "updates-progress-bar"));
     host.set_pending_update(Some(PendingUpdate::available("0.3.0 Nightly 3")));
@@ -353,7 +353,7 @@ fn the_status_line_names_the_update_the_button_installs(cx: &mut TestAppContext)
     assert!(shown(
         cx,
         window,
-        "updates-status:Ardia 0.3.0 Nightly 3 is available."
+        "updates-status:Lucius 0.3.0 Nightly 3 is available."
     ));
     assert!(!shown(cx, window, "updates-progress-bar"));
 }
@@ -496,7 +496,7 @@ fn the_plugins_pane_lists_official_plugins_apart_from_yours(cx: &mut TestAppCont
         Some(vec![OfficialPlugin {
             name: "cli".into(),
             title: "Command Line".into(),
-            blurb: "Drive Ardia from your terminal or an agent.".into(),
+            blurb: "Drive Lucius from your terminal or an agent.".into(),
             icon: "terminal.fill".into(),
             state: OfficialPluginState::Installed,
             version: Some("0.6.0".into()),
@@ -562,7 +562,7 @@ fn installed_cli(example: Option<&str>) -> OfficialPlugin {
     OfficialPlugin {
         name: "cli".into(),
         title: "Command Line".into(),
-        blurb: "Drive Ardia from your terminal or an agent.".into(),
+        blurb: "Drive Lucius from your terminal or an agent.".into(),
         icon: "terminal.fill".into(),
         state: OfficialPluginState::Installed,
         version: Some("0.9.0".into()),
@@ -663,7 +663,7 @@ fn an_official_plugin_updating_on_its_own_reads_updating_then_its_new_version(
     let updating = cli_shown(cx, handle);
     assert_eq!(updating.status.as_deref(), Some("Updating…"));
     assert!(updating.busy && updating.installed);
-    assert_eq!(updating.action, None, "no Update… while Ardia updates it");
+    assert_eq!(updating.action, None, "no Update… while Lucius updates it");
     send(cx, handle, "settings:extras:open:cli");
     assert!(shown(cx, handle.into(), "plugin-official-status"));
     host.stage(|staged| staged.official_installing.clear());
@@ -775,7 +775,7 @@ fn what_it_gets_always_lists_the_plugins_access(cx: &mut TestAppContext) {
     listed[0].consent = vec![
         crate::host::PluginLine {
             icon: "terminal".into(),
-            text: "Ardia control: every tab".into(),
+            text: "Lucius control: every tab".into(),
         },
         crate::host::PluginLine {
             icon: "terminal".into(),

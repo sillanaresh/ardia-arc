@@ -299,7 +299,7 @@ fn default_preflight(platform: Platform, library: &EngineLibrary) -> Result<(), 
     if platform == Platform::Mac && library.set_event_sink().is_some() {
         Ok(())
     } else {
-        Err("it doesn't export the Ardia engine ABI".into())
+        Err("it doesn't export the Lucius engine ABI".into())
     }
 }
 

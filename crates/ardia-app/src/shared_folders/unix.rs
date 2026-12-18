@@ -171,12 +171,12 @@ pub fn resolve(path: &str) -> Result<Resolved, FolderError> {
     }
     let Some(identity) = identity_of(&real) else {
         return Err(FolderError::Failed(format!(
-            "“{name}” isn’t a folder Ardia can sync."
+            "“{name}” isn’t a folder Lucius can sync."
         )));
     };
     let Ok(real_c) = CString::new(real.as_str()) else {
         return Err(FolderError::Failed(format!(
-            "“{name}” isn’t a folder Ardia can sync."
+            "“{name}” isn’t a folder Lucius can sync."
         )));
     };
     if unsafe { libc::access(real_c.as_ptr(), libc::R_OK | libc::X_OK) } != 0 {
@@ -282,7 +282,7 @@ pub(super) fn open_root(root: &str, identity: Option<Identity>) -> Result<Dir, L
         Ok(dir) => {
             if identity.is_some_and(|expected| dir.identity() != Some(expected)) {
                 return Err(Listing::Failed(format!(
-                    "“{name}” isn’t the folder Ardia added any more."
+                    "“{name}” isn’t the folder Lucius added any more."
                 )));
             }
             Ok(dir)
@@ -291,7 +291,7 @@ pub(super) fn open_root(root: &str, identity: Option<Identity>) -> Result<Dir, L
             let link = std::fs::symlink_metadata(root).is_ok_and(|m| m.file_type().is_symlink());
             if identity.is_some() && (code == libc::ELOOP || code == libc::ENOTDIR) && link {
                 Err(Listing::Failed(format!(
-                    "“{name}” isn’t the folder Ardia added any more."
+                    "“{name}” isn’t the folder Lucius added any more."
                 )))
             } else if code == libc::ENOENT || code == libc::ENOTDIR {
                 Err(Listing::Missing)

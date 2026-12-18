@@ -82,7 +82,7 @@ pub(super) fn take_lock(socket: &Path) -> io::Result<FileLock> {
         ardia_telemetry::counts::count("cli_socket_lock_refusals");
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "The socket's lock file isn't yours alone, so Ardia won't serve this data folder.",
+            "The socket's lock file isn't yours alone, so Lucius won't serve this data folder.",
         ));
     }
     match FileLock::try_acquire(lock) {
@@ -91,7 +91,7 @@ pub(super) fn take_lock(socket: &Path) -> io::Result<FileLock> {
             ardia_telemetry::counts::count("cli_socket_lock_refusals");
             Err(io::Error::new(
                 io::ErrorKind::AddrInUse,
-                "Another Ardia is serving this data folder.",
+                "Another Lucius is serving this data folder.",
             ))
         }
     }
@@ -120,13 +120,13 @@ fn claim_locked(path: &Path) -> io::Result<UnixListener> {
         if UnixStream::connect(path).is_ok() {
             return Err(io::Error::new(
                 io::ErrorKind::AddrInUse,
-                "another Ardia already answers on this control socket",
+                "another Lucius already answers on this control socket",
             ));
         }
         if identity(path) != stale {
             return Err(io::Error::new(
                 io::ErrorKind::AlreadyExists,
-                "the control socket changed while Ardia checked it, so it stays",
+                "the control socket changed while Lucius checked it, so it stays",
             ));
         }
         std::fs::remove_file(path)?;

@@ -43,7 +43,7 @@ pub(crate) fn receive(app: &AppCoordinator, connection: u64, params: Value, done
         if connection != 0 && !app.control_connection_instance(connection) {
             return Err(ControlError::new(
                 "refused",
-                "Only another Ardia can continue a launch.",
+                "Only another Lucius can continue a launch.",
             ));
         }
         if let Some(error) = crate::control_methods::params_problem(

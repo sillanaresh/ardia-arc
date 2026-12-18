@@ -121,7 +121,7 @@ async fn run_on_coordinator(
                     LiveErrorKind::Other,
                     made_error
                         .into_inner()
-                        .unwrap_or_else(|| "Ardia couldn't make an off-screen window".to_owned()),
+                        .unwrap_or_else(|| "Lucius couldn't make an off-screen window".to_owned()),
                 )
             })?
     };

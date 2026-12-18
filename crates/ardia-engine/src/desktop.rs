@@ -2726,7 +2726,7 @@ impl<T: DesktopTransport> BrowserEngine for DesktopEngine<T> {
             0,
             Box::new(move |result| {
                 if let Err(error) = result {
-                    log::warn!("desktop host app.quit failed, so Ardia stays open: {error}");
+                    log::warn!("desktop host app.quit failed, so Lucius stays open: {error}");
                     bus.publish(EngineEvent::QuitCancelled);
                 }
             }),

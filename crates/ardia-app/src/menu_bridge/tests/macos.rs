@@ -39,7 +39,7 @@ fn every_menu_item_is_a_command_or_one_the_app_runs_itself() {
     use ardia_engine::macos::menu::MenuContext;
     use ardia_ui::window::command_home::APP_MENU_COMMANDS;
     let bar = native::menu_bar(&MenuContext {
-        app_name: "Ardia".into(),
+        app_name: "Lucius".into(),
         ..MenuContext::default()
     });
     let app = routed_app();

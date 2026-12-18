@@ -56,15 +56,15 @@ fn wait_for_hide(browser: &Browser, cx: &mut TestAppContext) -> Duration {
     waited
 }
 
-fn hidden_arc_sidebar(cx: &mut TestAppContext) -> Browser {
+fn hidden_sidebar(cx: &mut TestAppContext) -> Browser {
     let browser = Browser::open(cx);
-    browser.patch(cx, SettingsPatch::new().set("addressBar", "sidebar"));
+    browser.patch(cx, SettingsPatch::new().set("addressBar", "toolbar"));
     browser.keys(cx, "cmd-s");
     browser.update(cx, |view, _, _| view.snap_dock(0.0));
     browser.redraw(cx);
     assert_eq!(
         browser.state().effective_layout(browser.window.as_str()),
-        EffectiveLayout::ArcSidebar
+        EffectiveLayout::Sidebar
     );
     browser
 }
@@ -72,7 +72,7 @@ fn hidden_arc_sidebar(cx: &mut TestAppContext) -> Browser {
 #[gpui::test]
 fn the_floating_sidebar_hides_at_the_speed_and_curve_it_reveals(cx: &mut TestAppContext) {
     let _clock = SteppedClock::start();
-    let browser = hidden_arc_sidebar(cx);
+    let browser = hidden_sidebar(cx);
     hover_edge(&browser, cx, true);
     assert_eq!(peek(&browser, cx).1, 1.0, "the edge reveals the sidebar");
     let reveal = samples(&browser, cx);
@@ -99,7 +99,7 @@ fn the_floating_sidebar_hides_at_the_speed_and_curve_it_reveals(cx: &mut TestApp
 #[gpui::test]
 fn reentering_the_edge_mid_hide_turns_the_sidebar_back_from_where_it_is(cx: &mut TestAppContext) {
     let _clock = SteppedClock::start();
-    let browser = hidden_arc_sidebar(cx);
+    let browser = hidden_sidebar(cx);
     hover_edge(&browser, cx, true);
     samples(&browser, cx);
     hover_edge(&browser, cx, false);

@@ -23,8 +23,8 @@ pub use relaunch::{OPEN, RelaunchTarget, absolute_in, bundle_of, relaunch, waite
 pub const TITLE: &str = "Graphics acceleration is off";
 pub const CRASHED_BODY: &str = "The graphics process kept crashing, so pages and video now draw on the CPU and use more power.";
 pub const OFF_BODY: &str = "Pages and video now draw on the CPU and use more power.";
-pub const RELAUNCH_ASK: &str = "Relaunch Ardia to turn it back on.";
-pub const REOPEN_ASK: &str = "Quit and reopen Ardia to turn it back on.";
+pub const RELAUNCH_ASK: &str = "Relaunch Lucius to turn it back on.";
+pub const REOPEN_ASK: &str = "Quit and reopen Lucius to turn it back on.";
 pub const ICON: &str = "exclamationmark.triangle";
 const SETTLE: Duration = Duration::from_secs(5);
 const RETRY: Duration = Duration::from_secs(60);

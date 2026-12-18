@@ -327,7 +327,7 @@ fn testing_a_link_reads_like_the_old_preview(cx: &mut TestAppContext) {
     assert!(
         preview
             .detail
-            .starts_with("Ardia's usual routing. Opens in ")
+            .starts_with("Lucius's usual routing. Opens in ")
     );
     assert!(preview.detail.contains("(used last)"));
 }
@@ -358,7 +358,7 @@ fn tested(
         app_name: from.map(str::to_owned),
     };
     let landed = super::landing::preview(&host.store().snapshot(), hooks, typed, &source)
-        .expect("a link Ardia can open");
+        .expect("a link Lucius can open");
     (landed.title, landed.detail)
 }
 
@@ -397,7 +397,7 @@ fn testing_a_link_follows_active_hooks_without_running_them() {
         at("slack.test", Some("Slack")),
         (
             "Rule from hooks.json: Slack only".to_owned(),
-            format!("Opens in {profile} (used last) \u{b7} Little Ardia")
+            format!("Opens in {profile} (used last) \u{b7} Little Lucius")
         )
     );
     assert_eq!(
@@ -622,7 +622,7 @@ fn calendar_rows_read_like_the_old_section() {
     let mut view = CalendarView::default();
     assert_eq!(access_line(&view), CONNECT_REASON);
     view.access = CalendarAccess::Denied;
-    assert!(access_line(&view).starts_with("Ardia isn't allowed"));
+    assert!(access_line(&view).starts_with("Lucius isn't allowed"));
     view.access = CalendarAccess::FullAccess;
     view.calendars = vec![Default::default()];
     assert_eq!(access_line(&view), "Connected \u{b7} 1 calendar");

@@ -120,7 +120,7 @@ impl AppCoordinator {
         if let Action::CloseWindow { window } = &action {
             crate::window_frames::flush(window);
             if self.is_shutting_down() {
-                log::debug!("{window} stays in the session while Ardia quits");
+                log::debug!("{window} stays in the session while Lucius quits");
                 return Ok(Outcome::default());
             }
             crate::little_handoff::close_asked(self, window);

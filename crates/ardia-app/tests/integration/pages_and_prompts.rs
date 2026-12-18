@@ -792,7 +792,7 @@ fn open_in_app_sends_the_pwa_window_command() {
     h.pump();
     assert!(
         h.state().tab(tab.as_str()).is_none(),
-        "a reparented tab leaves Ardia's tab strip"
+        "a reparented tab leaves Lucius's tab strip"
     );
     assert!(
         h.app.engine_tab(&tab).is_none(),

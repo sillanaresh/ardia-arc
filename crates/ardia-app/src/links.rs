@@ -564,7 +564,7 @@ mod tests {
                     ..
                 }
             ),
-            "links from other apps open in Little Ardia by default"
+            "links from other apps open in Little Lucius by default"
         );
         links_in_main_window(&mut s);
         assert_eq!(
@@ -718,7 +718,7 @@ mod tests {
                     ..
                 }
             ),
-            "a rule still sends every link of a batch to Little Ardia"
+            "a rule still sends every link of a batch to Little Lucius"
         );
     }
 
@@ -827,7 +827,7 @@ mod tests {
                     profile: private_profile.clone(),
                     group: None
                 },
-                "neither Little Ardia nor Everything Else takes a link from an Incognito front window"
+                "neither Little Lucius nor Everything Else takes a link from an Incognito front window"
             );
         }
         focus(&mut s, &main);

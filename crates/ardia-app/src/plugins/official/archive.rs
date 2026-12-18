@@ -350,7 +350,7 @@ pub(super) fn walk(
             }
             let body = read_exactly(tar, padded, &mut position).ok_or("the archive is damaged")?;
             let path = pax_path(&body[..entry.size as usize])
-                .ok_or("the archive has an extended header Ardia doesn't accept")?;
+                .ok_or("the archive has an extended header Lucius doesn't accept")?;
             next_path = Some(path.unwrap_or_default());
             continue;
         }
@@ -369,7 +369,7 @@ pub(super) fn walk(
                 .first()
                 .is_some_and(|p| RESERVED.contains(&folded(p).as_str()))
         {
-            return Err(format!("{path} is a name Ardia keeps for itself"));
+            return Err(format!("{path} is a name Lucius keeps for itself"));
         }
         let joined = relative.join("/");
         if !seen.insert(joined.clone()) {

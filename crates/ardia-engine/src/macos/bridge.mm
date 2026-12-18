@@ -1303,7 +1303,7 @@ void StyleBrowserWindow(NSWindow *window) {
   if (!NSEqualRects(window.frame, frame)) [window setFrame:frame display:NO];
   window.titlebarAppearsTransparent = YES;
   window.titleVisibility = NSWindowTitleHidden;
-  window.title = @"Ardia";
+  window.title = @"Lucius";
   window.contentMinSize = NSMakeSize(500, 460);
   window.releasedWhenClosed = NO;
   window.restorable = NO;

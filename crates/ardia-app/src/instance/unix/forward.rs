@@ -22,7 +22,7 @@ pub(in crate::instance) fn window(
                 return Ok(code);
             }
             return Err(format!(
-                "Couldn't ask the running Ardia to open a window: {problem}"
+                "Couldn't ask the running Lucius to open a window: {problem}"
             ));
         }
     };
@@ -67,7 +67,7 @@ fn send(app: &mut RunningArdia, private: bool, urls: &[String]) -> Result<(), St
         }
         let progress = || {
             format!(
-                "Ardia confirmed {accepted} of {} links before this request",
+                "Lucius confirmed {accepted} of {} links before this request",
                 urls.len()
             )
         };
@@ -79,7 +79,7 @@ fn send(app: &mut RunningArdia, private: bool, urls: &[String]) -> Result<(), St
                         && message.starts_with("open_window: This method takes no more ")) =>
             {
                 return Err(format!(
-                    "{}. The running version of Ardia does not support launch handoff. Restart Ardia with the updated build.",
+                    "{}. The running version of Lucius does not support launch handoff. Restart Lucius with the updated build.",
                     progress()
                 ));
             }
@@ -122,7 +122,7 @@ fn send(app: &mut RunningArdia, private: bool, urls: &[String]) -> Result<(), St
             .filter(|s| !s.is_empty() && s.len() <= 64)
             .ok_or_else(|| {
                 format!(
-                    "Ardia confirmed {accepted} of {} links but provided no valid continuation.",
+                    "Lucius confirmed {accepted} of {} links but provided no valid continuation.",
                     urls.len()
                 )
             })?;
@@ -130,7 +130,7 @@ fn send(app: &mut RunningArdia, private: bool, urls: &[String]) -> Result<(), St
     }
     if !skipped.is_empty() {
         return Err(format!(
-            "Ardia accepted {accepted} of {} links. Skipped positions: {skipped:?}",
+            "Lucius accepted {accepted} of {} links. Skipped positions: {skipped:?}",
             urls.len()
         ));
     }

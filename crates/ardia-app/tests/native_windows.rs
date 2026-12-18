@@ -423,7 +423,7 @@ mod macos {
         name(little, "Little page");
         name(other, "DevTools");
         run.check(
-            "a Chromium window answers Ardia to window switchers whatever its title",
+            "a Chromium window answers Lucius to window switchers whatever its title",
             reads(first, "Ardia") && reads(second, "Ardia"),
         );
         describe_browser_window(handle(first), WindowKind::Main);
@@ -434,7 +434,7 @@ mod macos {
             reads(first, "First page") && reads(second, "Second page"),
         );
         run.check(
-            "Little Ardia answers both its title and its floating subrole",
+            "Little Lucius answers both its title and its floating subrole",
             reads(little, "Little page")
                 && subrole_of(handle(little)).as_deref() == Some("AXFloatingWindow"),
         );
@@ -449,7 +449,7 @@ mod macos {
             reads(first, "Ardia"),
         );
         run.check(
-            "a Chromium window Ardia didn't open keeps its own answer",
+            "a Chromium window Lucius didn't open keeps its own answer",
             reads(other, "Ardia"),
         );
         let plain = shown(window(0.0, 0.0, 700.0, 500.0, TITLED));
@@ -494,7 +494,7 @@ mod macos {
             browser_role(WindowKind::LittleArdia).unwrap_or(WindowRole::Floating),
         );
         run.check(
-            "Little Ardia answers AXFloatingWindow even when its window class answers the subrole itself",
+            "Little Lucius answers AXFloatingWindow even when its window class answers the subrole itself",
             subrole_of(handle(little)).as_deref() == Some("AXFloatingWindow"),
         );
         run.check(

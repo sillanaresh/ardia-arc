@@ -59,7 +59,7 @@ fn the_prompt_copy_matches_the_old_doorbell() {
     let mut bell = Doorbell::default();
     let p = peer("com.example.agent");
     let q = asked(bell.ring(1, &p, p.approval_key(), token(7), 0.0));
-    assert_eq!(TITLE, "A program wants to control Ardia");
+    assert_eq!(TITLE, "A program wants to control Lucius");
     assert_eq!(
         q.message(),
         "“com.example.agent”: Signed by Dev (T1)\n/opt/com.example.agent\n\nIt could open, read and change your tabs and pages, with your logins, as the ardia command can."
@@ -170,7 +170,7 @@ fn denying_refuses_and_keeps_the_program_quiet_for_30_seconds() {
     ));
     assert_eq!(
         refusal(Outcome::Quiet),
-        "You chose Don't Allow when Ardia asked whether this program may control it."
+        "You chose Don't Allow when Lucius asked whether this program may control it."
     );
 }
 
@@ -221,7 +221,7 @@ fn at_most_eight_programs_wait_and_stop_refuses_them_all() {
     assert!(ended.iter().all(|e| e.outcome == Outcome::Stopped));
     assert_eq!(
         refusal(Outcome::Unshown),
-        "Ardia has to ask before this program may control it, and nobody can see the question (no Ardia window is on screen, or Ardia runs in the background)."
+        "Lucius has to ask before this program may control it, and nobody can see the question (no Lucius window is on screen, or Lucius runs in the background)."
     );
 }
 

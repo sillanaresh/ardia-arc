@@ -53,7 +53,7 @@ pub fn entry(bytes: &[u8], legacy: Option<LegacySpec>) -> PinEntry {
         sha256: sha(bytes),
         trusted: Vec::new(),
         preselected: true,
-        blurb: "Drive Ardia from your terminal.".into(),
+        blurb: "Drive Lucius from your terminal.".into(),
         file: Some("cli.tar.gz".into()),
         url: Some("https://example.invalid/cli.tar.gz".into()),
         reserved_programs: vec!["ardia".into()],

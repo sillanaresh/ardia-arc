@@ -1255,7 +1255,7 @@ fn linux_windows_draw_their_own_frame_unless_the_window_buttons_are_hidden(
     let windows = [
         ("browser", browser.handle.into()),
         ("Settings", settings),
-        ("Little Ardia", little),
+        ("Little Lucius", little),
     ];
     for (style, wanted) in [
         ("native", own),
@@ -1471,6 +1471,7 @@ fn assert_centered_light_marks(
                 .filter(|sprite| {
                     let b = sprite.bounds;
                     sprite.color.a > 0.5
+                        && b.size.width.0 <= right - left
                         && b.center().x.0 >= left
                         && b.center().x.0 <= right
                         && b.center().y.0 >= top
@@ -1536,6 +1537,7 @@ fn assert_centered_light_marks(
                     .filter(|sprite| {
                         let b = sprite.bounds;
                         sprite.color.a > 0.01
+                            && b.size.width.0 <= right - left
                             && b.center().x.0 >= left
                             && b.center().x.0 <= right
                             && b.center().y.0 >= top
@@ -1661,7 +1663,7 @@ fn linux_traffic_light_marks_center_in_settings_and_little_ardia(cx: &mut TestAp
         .expect("little ardia opens");
     cx.run_until_parked();
     assert_centered_light_marks(settings, cx, lights::SETTINGS_CENTER, "Settings");
-    assert_centered_light_marks(little, cx, lights::LITTLE_ARDIA_CENTER, "Little Ardia");
+    assert_centered_light_marks(little, cx, lights::LITTLE_ARDIA_CENTER, "Little Lucius");
 }
 
 #[gpui::test]

@@ -81,7 +81,7 @@ fn osascript(script: &str, timeout: Duration) -> Result<String, DiaError> {
     let err = stderr.and_then(|t| t.join().ok()).unwrap_or_default();
     if out.len() as u64 > SCRIPT_OUTPUT_BYTES {
         return Err(DiaError::Unreadable(
-            "Dia listed more tabs than Ardia can read".into(),
+            "Dia listed more tabs than Lucius can read".into(),
         ));
     }
     if status.success() {

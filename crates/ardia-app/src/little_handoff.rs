@@ -255,7 +255,7 @@ impl crate::coordinator::AppCoordinator {
         if !little || closing {
             return;
         }
-        log::info!("a page in Little Ardia opened another app, so its window closes");
+        log::info!("a page in Little Lucius opened another app, so its window closes");
         ardia_telemetry::counts::count("little_ardia_app_link_closes");
         ardia_ui::UiHost::request_window_close(self, window.clone());
     }
@@ -349,7 +349,7 @@ mod tests {
         assert_eq!(
             returns.closed(&id("w1"), t0()),
             Closed::Kept,
-            "Open in Ardia moved its tab"
+            "Open in Lucius moved its tab"
         );
         assert!(!returns.has_return(&id("w1")));
     }
@@ -494,7 +494,7 @@ mod tests {
         app.pump();
         assert!(
             app.store().snapshot().window(little.as_str()).is_none(),
-            "Little Ardia closes when its page hands off to another app"
+            "Little Lucius closes when its page hands off to another app"
         );
     }
 }

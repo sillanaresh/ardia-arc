@@ -298,7 +298,7 @@ impl AppCoordinator {
                 }
             }
             LinkRoute::InPlace => {
-                log::info!("Little Ardia opens a new-tab link from {opener} in place");
+                log::info!("Little Lucius opens a new-tab link from {opener} in place");
                 self.bridge.lock().closing_tabs.insert(engine_tab);
                 if let Some(engine) = self.engine() {
                     let _ = engine.close_now(engine_tab);
@@ -338,7 +338,7 @@ impl AppCoordinator {
                 else {
                     return false;
                 };
-                log::info!("a new-tab link from {opener} opens in Little Ardia");
+                log::info!("a new-tab link from {opener} opens in Little Lucius");
                 match late {
                     Some((_, _, container)) => self.keep_clicked_container(&placeholder, container),
                     None => self.give_opener_container(&placeholder, Some(opener)),

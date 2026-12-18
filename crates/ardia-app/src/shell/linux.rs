@@ -51,7 +51,7 @@ impl Shell {
         crate::updater::present_notice(cx, notice, carried, palette, move |url| {
             coordinator
                 .upgrade()
-                .ok_or_else(|| "Ardia is quitting".to_owned())?
+                .ok_or_else(|| "Lucius is quitting".to_owned())?
                 .open_in_tab_of(None, url)
         });
     }

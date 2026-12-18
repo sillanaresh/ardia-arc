@@ -1,0 +1,47 @@
+{
+  "blue": {
+    "sun": "#f6b729",
+    "back": "#709dbc",
+    "front": "#1f4258"
+  },
+  "green": {
+    "sun": "#f6b729",
+    "back": "#78924e",
+    "front": "#153f31"
+  },
+  "neutral": {
+    "sun": "#f6b729",
+    "back": "#9c9c9c",
+    "front": "#414141"
+  },
+  "orange": {
+    "sun": "#eecd6d",
+    "back": "#c88b72",
+    "front": "#623421"
+  },
+  "pink": {
+    "sun": "#f6b729",
+    "back": "#c5909a",
+    "front": "#60383f"
+  },
+  "plum": {
+    "sun": "#f6b729",
+    "back": "#ba8fa2",
+    "front": "#573745"
+  },
+  "purple": {
+    "sun": "#f6b729",
+    "back": "#8e8baf",
+    "front": "#36344f"
+  },
+  "red": {
+    "sun": "#f6b729",
+    "back": "#ba7a7d",
+    "front": "#57272a"
+  },
+  "yellow": {
+    "sun": "#eee3c5",
+    "back": "#cfae67",
+    "front": "#674e19"
+  }
+}

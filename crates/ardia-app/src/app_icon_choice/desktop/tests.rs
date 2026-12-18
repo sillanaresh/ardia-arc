@@ -118,7 +118,7 @@ fn the_window_icon_is_prepared_off_the_ui_thread_and_skipped_once_the_desktop_re
     assert!(super::record(shown(), Some(false)));
     assert_eq!(
         note(),
-        Some("Ardia can't change its window icon on this desktop yet.")
+        Some("Lucius can't change its window icon on this desktop yet.")
     );
     set("mono-flat", true);
     assert!(matches!(super::next_step(shown()), Step::Nothing));

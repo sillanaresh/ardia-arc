@@ -421,7 +421,7 @@ fn your_own_plugin_gets_a_row_one_switch_grants_what_it_declares_and_remove_take
     );
     let identity = route
         .removal_identity("notes")
-        .expect("Ardia can remove it");
+        .expect("Lucius can remove it");
     assert!(!identity.official);
     assert!(route.remove("notes", &identity).removed);
     assert!(route.detail("notes").is_none());
@@ -479,7 +479,7 @@ fn removing_your_plugin_checks_the_plugin_json_on_disk_not_the_one_read_before()
     };
     let asked = route
         .removal_identity("notes")
-        .expect("Ardia can remove it");
+        .expect("Lucius can remove it");
     std::fs::write(
         dir.join("plugin.json"),
         manifest("notes", json!({ "process": ["git"] })).to_string(),
@@ -511,7 +511,7 @@ fn removing_your_plugin_refuses_when_its_version_or_main_changed_while_asking() 
         };
         let asked = route
             .removal_identity("notes")
-            .expect("Ardia can remove it");
+            .expect("Lucius can remove it");
         let mut edited = first;
         edited[field] = changed;
         std::fs::write(dir.join("plugin.json"), edited.to_string()).unwrap();
@@ -2219,7 +2219,7 @@ fn restore_layout_lands_in_a_main_window_when_a_little_ardia_window_has_focus() 
             url: Some("https://little.example/".into()),
             frame: None,
         })
-        .expect("a Little Ardia window")
+        .expect("a Little Lucius window")
         .window
         .expect("its id");
     store

@@ -759,7 +759,7 @@ fn arc_left_room(c: &Chrome, fit: crate::sidebar::update_button::Fit) -> f32 {
     let gap = crate::sidebar::update_button::GAP;
     let update = in_footer_update(c);
     let archive = if update { 0.0 } else { DOWNLOADS_SIZE + gap };
-    let shelf = if has_downloads(c) && downloads_in_footer(c) {
+    let shelf = if reserve_downloads_space(c) && downloads_in_footer(c) {
         DOWNLOADS_SIZE + gap
     } else {
         0.0

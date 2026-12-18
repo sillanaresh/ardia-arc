@@ -117,7 +117,7 @@ impl Gallery {
             Msg::Command(key) if key.as_ref() == "copyUrl" => "Copy clean link",
             Msg::Command(key) if key.as_ref() == "manageExtensions" => "Manage extensions",
             Msg::Command(key) if key.as_ref() == "addExtension" => "Add extension",
-            Msg::Command(key) if key.as_ref() == "gallery" => "Little Ardia navigation",
+            Msg::Command(key) if key.as_ref() == "gallery" => "Little Lucius navigation",
             Msg::Menu(_) => "Site menu",
             Msg::SettingsTo(_) | Msg::SettingsAt(_) => "Site settings",
             _ => "Site action",
@@ -144,7 +144,7 @@ impl Gallery {
                 "https://ardia.dev",
                 0,
             );
-            tab.title = "Ardia".into();
+            tab.title = "Lucius".into();
             let mut state = ardia_state::BrowserState::default();
             Arc::make_mut(&mut state.tabs).insert(tab.id.clone(), Arc::new(tab));
             Box::new(Preview {
@@ -185,7 +185,7 @@ impl Gallery {
                     ("Back", Icon::ChevronLeft, false),
                     ("Forward", Icon::ChevronRight, true),
                     ("Reload", Icon::Reload, false),
-                    ("Open in Ardia", Icon::ArrowRight, false),
+                    ("Open in Lucius", Icon::ArrowRight, false),
                 ]
                 .map(|(title, glyph, disabled)| {
                     small_button(
@@ -206,7 +206,7 @@ impl Gallery {
                 .child(self.toolbar_example(look, cx))
                 .child(group(
                     p,
-                    "Little Ardia",
+                    "Little Lucius",
                     format!("{} pt", SMALL_BAR_BUTTON),
                     nav,
                 ))

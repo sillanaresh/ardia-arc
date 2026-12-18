@@ -80,7 +80,7 @@ fn hand_over(c: &AppCoordinator, connection: u64, params: Value, done: Done) {
     let tab = or_done!(tab_of(&state, params.get("tab")), done);
     if c.config.background && !c.control_policy().handoff_in_background {
         return done(Err(refused(
-            "A handoff needs the person in front of Ardia, and a background instance has no window to show it in.",
+            "A handoff needs the person in front of Lucius, and a background instance has no window to show it in.",
         )));
     }
     let Some(reason) = one_line(params.get("reason")) else {
@@ -102,12 +102,12 @@ fn hand_over(c: &AppCoordinator, connection: u64, params: Value, done: Done) {
         .is_none_or(|shown| shown.kind != WindowKind::Main)
     {
         return done(Err(refused(
-            "A handoff needs a tab in a browser window; Little Ardia and other windows can't show the card.",
+            "A handoff needs a tab in a browser window; Little Lucius and other windows can't show the card.",
         )));
     }
     if window_root_replaced(&window) {
         return done(Err(refused(
-            "A plugin replaced this window's layout, so Ardia has nowhere to show the handoff card.",
+            "A plugin replaced this window's layout, so Lucius has nowhere to show the handoff card.",
         )));
     }
     if let Err(problem) = c.handoff_room(&tab) {
@@ -213,7 +213,7 @@ fn hand_over(c: &AppCoordinator, connection: u64, params: Value, done: Done) {
 
 pub const METHODS: &[SocketMethod] = &[method! {
     "tabs.handoff", true, Later(handoff) wait Some(crate::handoff::HANDOFF_WAIT), "{tab, outcome, waitedMs, url, title}",
-    "Hand a tab to the person for a step only they can do (a CAPTCHA, a passkey, a one-time code, a site's sign-in approval), then wait: Ardia shows the tab, brings its window forward and puts a card over the page with the reason, Cancel and Done. Ardia asks the person to finish it; the reply comes when they press Done (done) or Cancel (cancelled), when seconds run out (timeout), or when the tab closes or the connection ends (closed). url and title are the tab's at the end, null when it closed",
+    "Hand a tab to the person for a step only they can do (a CAPTCHA, a passkey, a one-time code, a site's sign-in approval), then wait: Lucius shows the tab, brings its window forward and puts a card over the page with the reason, Cancel and Done. Lucius asks the person to finish it; the reply comes when they press Done (done) or Cancel (cancelled), when seconds run out (timeout), or when the tab closes or the connection ends (closed). url and title are the tab's at the end, null when it closed",
     json!({ "type": "object", "properties": {
         "tab": { "type": "string", "description": "A tab id from windows or tabs.list" },
         "reason": { "type": "string", "description": "One short sentence on what the person needs to do, shown on the card" },

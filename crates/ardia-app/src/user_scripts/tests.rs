@@ -43,7 +43,7 @@ fn write_generation(data_dir: &Path, generation: i64, script_body: &str) {
     std::fs::write(ext.join("script.js"), script_body).unwrap();
     let manifest = json!({
         "manifest_version": 3,
-        "name": "Ardia Scripts",
+        "name": "Lucius Scripts",
         "version": format!("0.0.{generation}"),
         "content_scripts": [
             {
@@ -63,7 +63,7 @@ fn write_generation(data_dir: &Path, generation: i64, script_body: &str) {
 fn copy(path: &str, enabled: bool) -> Value {
     json!({
         "id": "scripts-ext-id",
-        "name": "Ardia Scripts",
+        "name": "Lucius Scripts",
         "path": path,
         "enabled": enabled,
         "state": if enabled { "ENABLED" } else { "DISABLED" },
@@ -259,7 +259,7 @@ fn manifest_validation_rejects_extra_keys_and_symlinks() {
     let ext = scripts_dir(dir.path()).join(EXTENSION_DIR);
     let bad = json!({
         "manifest_version": 3,
-        "name": "Ardia Scripts",
+        "name": "Lucius Scripts",
         "version": "1",
         "permissions": ["tabs"],
         "content_scripts": []

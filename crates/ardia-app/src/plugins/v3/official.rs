@@ -20,8 +20,8 @@ pub const MAX_RECEIPTS_BYTES: u64 = 64 * 1024;
 pub const NOT_IN_CATALOG: &str = "Ardia's catalog has no official plugin by that name";
 pub const NOT_FOR_PLATFORM: &str = "Ardia's catalog has no download of it for this computer";
 pub const FOLDER_TAKEN: &str = "a plugin folder by that name is already there and isn't Ardia's official copy, so it was left alone";
-pub const TAMPERED_OFFICIAL: &str = "its official copy changed after Ardia installed it, so it won't run; reinstall it from Settings › Plugins";
-pub const NOT_OURS: &str = "isn't an official plugin Ardia installed";
+pub const TAMPERED_OFFICIAL: &str = "its official copy changed after Lucius installed it, so it won't run; reinstall it from Settings › Plugins";
+pub const NOT_OURS: &str = "isn't an official plugin Lucius installed";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -57,7 +57,7 @@ fn load_receipts(data_dir: &Path) -> Result<BTreeMap<String, Receipt>, String> {
     ) {
         Ok(text) => text,
         Err(crate::plugins::folders::ReadProblem::Missing) => return Ok(BTreeMap::new()),
-        Err(_) => return Err("Ardia couldn't read its official plugin receipts".to_owned()),
+        Err(_) => return Err("Lucius couldn't read its official plugin receipts".to_owned()),
     };
     let stored: Stored = serde_json::from_str(&text)
         .map_err(|error| format!("Ardia's official plugin receipts are unreadable ({error})"))?;
@@ -92,7 +92,7 @@ fn write_receipts(data_dir: &Path, plugins: BTreeMap<String, Receipt>) -> Result
                         })
                 })
         })
-        .map_err(|error| format!("Ardia couldn't record its official plugin copy ({error})"))
+        .map_err(|error| format!("Lucius couldn't record its official plugin copy ({error})"))
 }
 
 pub fn forget_receipt(data_dir: &Path, name: &str) -> Result<bool, String> {

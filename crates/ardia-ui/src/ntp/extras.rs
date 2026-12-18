@@ -562,7 +562,7 @@ fn postcard(
             .child(
                 PushButton::surface(
                     "ntp-postcard-card",
-                    "What's new in Ardia",
+                    "What's new in Lucius",
                     move |_, window, cx| open(window, cx),
                 )
                 .w(px(card.w))

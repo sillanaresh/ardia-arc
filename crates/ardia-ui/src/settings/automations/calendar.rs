@@ -28,7 +28,7 @@ pub const CONNECT_REASON: &str =
     "Connect for meeting alerts, a countdown and a preview of your day.";
 pub const GROUPS_WITHOUT_CALENDAR: &str =
     "Joining a call puts its tabs in a group, even without calendar access.";
-pub const DEFAULT_DENIED: &str = "Ardia isn't allowed to read your calendars. Allow it in System Settings \u{203a} Privacy & Security \u{203a} Calendars.";
+pub const DEFAULT_DENIED: &str = "Lucius isn't allowed to read your calendars. Allow it in System Settings \u{203a} Privacy & Security \u{203a} Calendars.";
 
 pub fn access_line(calendar: &CalendarView) -> String {
     let count = calendar.calendars.len();

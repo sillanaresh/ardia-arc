@@ -26,7 +26,7 @@ pub const USUAL: &str = "usual";
 pub const FALLBACK_GROUP_CLOSED: &str =
     "That tab group isn't open, so these links open as a plain tab in this profile. Pick another.";
 pub const FALLBACK_PROFILE_GONE: &str =
-    "Its profile is gone, so these links use Ardia's usual routing. Pick another.";
+    "Its profile is gone, so these links use Lucius's usual routing. Pick another.";
 pub const NO_FALLBACK: &str = "Uses Tabs › Links in the last profile you used.";
 
 pub fn pick_test_app(
@@ -292,7 +292,7 @@ fn fallback_group(view: &SettingsWindowView) -> AnyElement {
             .map_or_else(String::new, |id| id.as_str().to_owned()),
     };
     let mut items = vec![Choice::new(
-        "Ardia's usual routing",
+        "Lucius's usual routing",
         value == USUAL,
         command("fallback", USUAL),
     )];

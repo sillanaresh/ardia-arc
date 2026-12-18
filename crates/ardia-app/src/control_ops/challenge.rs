@@ -27,7 +27,7 @@ const MAX_FRAMES: usize = 16;
 const MAX_FRAME_TEXT: usize = 512;
 const WORLD: &str = "ardia-challenge";
 const POLICY_OFF: &str = "DevTools is turned off for this tab by your administrator";
-const OWN_PAGE: &str = "Ardia's own and chrome:// pages can't be read";
+const OWN_PAGE: &str = "Lucius's own and chrome:// pages can't be read";
 const OWN_SCHEMES: &[&str] = &[
     "chrome:",
     "chrome-untrusted:",
@@ -1333,7 +1333,7 @@ fn challenge(c: &AppCoordinator, connection: u64, params: Value, done: Done) {
 
 pub const METHODS: &[SocketMethod] = &[method! {
     "tabs.challenge", false, Later(challenge) wait Some(Duration::from_secs(10)), "{tab, present, provider, kind, state, frame, box, frames, skipped, stale, reason, tookMs}",
-    "Whether a known bot challenge is on a tab: reCAPTCHA, hCaptcha, Cloudflare Turnstile, Cloudflare's managed interstitial, GeeTest or Arkose, in the page or its iframes. Ardia looks in an isolated world the page can't see and changes nothing; it never solves one. present: false when none is known, with reason policy when an administrator turned DevTools off, webui for Ardia's own and chrome:// pages, nopage for a tab with no page, closed when the tab closed, timeout or failed. stale: true with reason navigated when the tab navigated while Ardia looked. state is open, or solved once the provider's answer token is filled. Hand an open one to the person with tabs.handoff",
+    "Whether a known bot challenge is on a tab: reCAPTCHA, hCaptcha, Cloudflare Turnstile, Cloudflare's managed interstitial, GeeTest or Arkose, in the page or its iframes. Lucius looks in an isolated world the page can't see and changes nothing; it never solves one. present: false when none is known, with reason policy when an administrator turned DevTools off, webui for Lucius's own and chrome:// pages, nopage for a tab with no page, closed when the tab closed, timeout or failed. stale: true with reason navigated when the tab navigated while Lucius looked. state is open, or solved once the provider's answer token is filled. Hand an open one to the person with tabs.handoff",
     json!({ "type": "object", "properties": {
         "tab": { "type": "string", "description": "A tab id from windows or tabs.list" }
     }, "required": ["tab"], "additionalProperties": false })

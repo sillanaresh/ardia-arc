@@ -435,7 +435,7 @@ mod tests {
             })
             .ok()
             .and_then(|outcome| outcome.window)
-            .expect("Little Ardia");
+            .expect("Little Lucius");
         app.dispatch_action(Action::FocusWindow {
             window: little.clone(),
         })

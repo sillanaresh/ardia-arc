@@ -21,11 +21,11 @@ pub const QR_SCALE: f64 = 8.0;
 
 pub const INTRO: &str = "If you don’t have access to the Mac on which you first turned on sync, you can still get your synced data on another Mac:";
 pub const STEPS: [&str; 3] = [
-    "Open Ardia › Settings › General › Sync, and choose the same sync folder.",
+    "Open Lucius › Settings › General › Sync, and choose the same sync folder.",
     "Click Enter Recovery Phrase.",
     "Paste the 24 words below.",
 ];
-pub const WARNING: &str = "Keep this kit somewhere safe, like a password manager or a printed copy. Anyone with these words and your sync folder can read your synced data. Ardia can’t recover the words for you: there’s no server and no other copy.";
+pub const WARNING: &str = "Keep this kit somewhere safe, like a password manager or a printed copy. Anyone with these words and your sync folder can read your synced data. Lucius can’t recover the words for you: there’s no server and no other copy.";
 pub const MOVING_TITLE: &str = "Moving to a new Mac?";
 pub const MOVING_TEXT: &str = "Scan this code with your iPhone’s camera to copy the words, then paste them on the new Mac with Universal Clipboard.";
 
@@ -156,7 +156,7 @@ mod tests {
         assert_eq!(lines[3], intro_on(PLATFORM));
         assert_eq!(
             lines[5],
-            "1. Open Ardia › Settings › General › Sync, and choose the same sync folder."
+            "1. Open Lucius › Settings › General › Sync, and choose the same sync folder."
         );
         assert_eq!(lines[9], "Recovery phrase:");
         assert_eq!(lines[11], " 1. w1");
@@ -257,11 +257,11 @@ mod tests {
             1,
             "one kit belongs to another copy that is still open"
         );
-        assert!(theirs.exists(), "a kit a running copy of Ardia made stays");
+        assert!(theirs.exists(), "a kit a running copy of Lucius made stays");
         assert!(mine.exists(), "a kit made this session stays");
         assert!(
             !left.exists(),
-            "a kit a closed copy of Ardia left behind goes"
+            "a kit a closed copy of Lucius left behind goes"
         );
         remove_kits_in(root.path(), std::process::id(), false);
         assert!(

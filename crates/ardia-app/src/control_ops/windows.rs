@@ -28,7 +28,7 @@ const FULL_SCREEN_LIMIT: Duration = Duration::from_secs(6);
 const CLOSE_WAIT: Duration = Duration::from_secs(100);
 const POLL: Duration = Duration::from_millis(50);
 const COORDINATE: f64 = 100_000.0;
-const UNSEEN: &str = "Ardia would have to ask first, and nobody can see that question here (its window isn't on screen, or Ardia runs in the background)";
+const UNSEEN: &str = "Lucius would have to ask first, and nobody can see that question here (its window isn't on screen, or Lucius runs in the background)";
 
 static FULL_SCREEN_TURNS: PerScope<HashSet<String>> = PerScope::new();
 static CLOSING: PerScope<HashSet<String>> = PerScope::new();
@@ -276,7 +276,7 @@ fn open_little(
     let id = outcome
         .window
         .filter(|id| eligible_kind(&after, id.as_str()) == Some("little"));
-    expect(id.is_some(), "Little Ardia didn't open.")?;
+    expect(id.is_some(), "Little Lucius didn't open.")?;
     Ok(window_row(
         &after,
         id.map(|w| w.to_string()).unwrap_or_default().as_str(),
@@ -393,7 +393,7 @@ fn close_in(
                     "the client left or control was turned off before anyone answered"
                 };
             let took = if taken_away {
-                ", so Ardia took the question away"
+                ", so Lucius took the question away"
             } else {
                 ""
             };
@@ -449,7 +449,7 @@ fn watch_close(c: &AppCoordinator, window: WindowId, serving: Serving, done: Don
     c.spawn(async move {
         loop {
             let Some(coordinator) = serving.coordinator() else {
-                return done(Err(ControlError::new("failed", "Ardia is shutting down.")));
+                return done(Err(ControlError::new("failed", "Lucius is shutting down.")));
             };
             if coordinator
                 .store()
@@ -651,7 +651,7 @@ fn set_full_screen(c: &AppCoordinator, connection: u64, params: Value, done: Don
                 return done(Err(ControlError::new(
                     "failed",
                     format!(
-                        "Timed out: macOS hadn't finished window {w}'s full-screen change after {} s; Ardia takes no other full-screen change for it until that one ends.",
+                        "Timed out: macOS hadn't finished window {w}'s full-screen change after {} s; Lucius takes no other full-screen change for it until that one ends.",
                         FULL_SCREEN_LIMIT.as_secs()
                     ),
                 )));
@@ -728,7 +728,7 @@ pub const METHODS: &[SocketMethod] = &[
     },
     method! {
         "windows.close", true, Later(close_window) wait Some(super::table::A_PERSON_ANSWERS), "{ok}",
-        "Close a window as its close button does: Ardia asks first when the user set it to (refused when nobody can see the question), and the last window is kept to reopen (its tabs go to recently closed)",
+        "Close a window as its close button does: Lucius asks first when the user set it to (refused when nobody can see the question), and the last window is kept to reopen (its tabs go to recently closed)",
         window_schema()
     },
     method! {
@@ -760,7 +760,7 @@ pub const METHODS: &[SocketMethod] = &[
     },
     method! {
         "littleArdia.open", true, Now(open_little), "window",
-        "Open a Little Ardia window",
+        "Open a Little Lucius window",
         json!({ "type": "object", "properties": {
             "url": { "type": "string", "description": "Its page; a New Tab when left out" },
             "profile": profile_param()
@@ -768,12 +768,12 @@ pub const METHODS: &[SocketMethod] = &[
     },
     method! {
         "littleArdia.close", true, Later(close_little) wait Some(Duration::from_secs(110)), "{ok}",
-        "Close a Little Ardia window; the reply comes once it's closed",
+        "Close a Little Lucius window; the reply comes once it's closed",
         window_schema()
     },
     method! {
         "littleArdia.toMain", true, Now(little_to_main), "{tab, window}",
-        "Move a Little Ardia's page into a main window as a tab",
+        "Move a Little Lucius's page into a main window as a tab",
         window_schema()
     },
     method! {

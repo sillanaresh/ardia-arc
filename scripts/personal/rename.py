@@ -17,6 +17,7 @@ KEEP = re.compile(
     r"|[/\\]Ardia|Ardia[-/.:]\S|Ardia\\(?!n)|Ardia copy\.app|Ardia Nightly"
     r"|Ardia (Safe Storage|Helper|Sync|Tab History|GPUI|Browser|Recovery Kit|Bookmarks|put back)"
     r"|Ardia (Connected Accounts|Plugins|Shared|Share Staging|Translate|Notifications\.lnk|secret$)"
+    r"|^Ardia $|^Ardia _"
     r"|report server|liking Ardia|approve Ardia|opened today|Ardia's (catalog|signed list|official|repository|rpm)"
     r"|official Ardia|Official Ardia|\.rpm|Ardia service",
 )
@@ -26,11 +27,14 @@ BARE = {
     "crates/ardia-app/src/menu_bridge.rs",
     "crates/ardia-app/src/shell.rs",
     "crates/ardia-app/src/shell/utility.rs",
-    "crates/ardia-app/src/undo_reopen.rs",
+    "crates/ardia-app/src/menu_bridge/macos/mod.rs",
+    "crates/ardia-app/src/menu_bridge/tests/macos.rs",
+    "crates/ardia-app/src/shell/menu.rs",
+    "crates/ardia-app/src/undo_reopen/macos.rs",
     "crates/ardia-app/tests/hosted_input.rs",
     "crates/ardia-engine/src/macos/menu.rs",
     "crates/ardia-engine/tests/appkit_main_thread.rs",
-    "crates/ardia-webkit/src/downloads.rs",
+    "crates/ardia-webkit/src/downloads/macos/destination.rs",
 }
 BARE_EXCEPT = {"crates/ardia-ui/src/omnibox/labels.rs"}
 

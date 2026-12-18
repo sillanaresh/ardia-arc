@@ -474,7 +474,7 @@ pub fn gpui_menus(bar: &ardia_engine::macos::menu::MenuBar) -> Vec<gpui::Menu> {
 pub(super) fn bind_menu_keys(cx: &mut App) {
     use crate::menu_bridge::native;
     let bar = native::menu_bar(&ardia_engine::macos::menu::MenuContext {
-        app_name: "Ardia".into(),
+        app_name: "Lucius".into(),
         ..Default::default()
     });
     let mut bindings = Vec::new();

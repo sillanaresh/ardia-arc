@@ -155,7 +155,7 @@ fn same_space(s: &BrowserState, given: &[Value]) -> Result<Vec<TabId>, ControlEr
     };
     if eligible_kind(s, first.window_id.as_str()) != Some("normal") {
         return Err(bad(
-            "Tile folders are in a main window's sidebar, not in Little Ardia.",
+            "Tile folders are in a main window's sidebar, not in Little Lucius.",
         ));
     }
     if tabs

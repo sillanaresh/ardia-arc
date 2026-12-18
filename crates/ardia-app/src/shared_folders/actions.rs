@@ -268,7 +268,7 @@ pub fn reveal_group_folder(engine: &ActionContext, group: &GroupId) -> SyncAnswe
     SyncAnswer::Done
 }
 
-pub const SAVE_FAILED: &str = "Ardia couldn’t save that change to your shared folders. Try again.";
+pub const SAVE_FAILED: &str = "Lucius couldn’t save that change to your shared folders. Try again.";
 
 pub fn stop_syncing_group(engine: &ActionContext, group: &GroupId) -> SyncAnswer {
     let Some(folders) = folders_of(engine) else {
@@ -295,7 +295,7 @@ pub fn removal_question(
     Some(ardia_ui::Confirmation {
         title: format!("Remove “{name}” from the Sidebar?"),
         message: format!(
-            "The folder stays in {}, with every link in it, and the people you shared it with keep it. Ardia only stops syncing it on this Mac.",
+            "The folder stays in {}, with every link in it, and the people you shared it with keep it. Lucius only stops syncing it on this Mac.",
             folder_label(&folder.path)
         ),
         confirm: "Remove".into(),

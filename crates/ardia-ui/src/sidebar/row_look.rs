@@ -786,7 +786,9 @@ mod tests {
                 let row = row_fill_for(look.ink(), false, true, false);
                 assert_eq!(row.rest, stock.rest);
                 assert_eq!(row.border, None);
-                assert!(selected_glow_for(look.ink(), &state.settings, false).is_empty());
+                let shadows = selected_glow_for(look.ink(), &state.settings, false);
+                assert_eq!(shadows.len(), usize::from(appearance == Light));
+                assert!(shadows.iter().all(|shadow| shadow.inset));
 
                 let mut gradient = look.ink().clone();
                 gradient.p.tab_selected_border_bottom = bottom;

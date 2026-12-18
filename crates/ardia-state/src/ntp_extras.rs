@@ -24,7 +24,7 @@ pub const CHECK_IN_DONE_FIELD: &str = "defaultBrowserCheckInDoneAt";
 
 pub const CHECK_IN_TITLE: &str = "How are you liking Ardia?";
 pub const CHECK_IN_ACTION: &str = "Leave us feedback";
-pub const ASK_TITLE: &str = "Help fix Ardia?";
+pub const ASK_TITLE: &str = "Help fix Lucius?";
 pub const ASK_BODY: &str =
     "Share anonymous crash reports and usage stats. No sites, searches or typing. Ever.";
 pub const ASK_SHARE: &str = "Share";
@@ -51,7 +51,7 @@ const fn item(title: &'static str, body: &'static str) -> ReleaseNoteItem {
 
 pub const RELEASE_NOTES: &[ReleaseNotes] = &[ReleaseNotes {
     version: "1.0",
-    title: "Hello, Ardia",
+    title: "Hello, Lucius",
     summary: "The first release: a calm, fast browser that keeps your tabs, your pages and your focus in one place.",
     items: &[
         item(

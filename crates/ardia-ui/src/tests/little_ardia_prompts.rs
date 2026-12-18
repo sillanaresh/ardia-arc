@@ -193,7 +193,7 @@ impl Little {
 
     fn drawn(&self, cx: &mut TestAppContext, selector: &'static str) -> Bounds<Pixels> {
         self.bounds(cx, selector)
-            .unwrap_or_else(|| panic!("{selector} is on screen in Little Ardia"))
+            .unwrap_or_else(|| panic!("{selector} is on screen in Little Lucius"))
     }
 
     fn click(&self, cx: &mut TestAppContext, selector: &'static str) {
@@ -237,7 +237,7 @@ fn little_ardia_shows_the_open_in_app_prompt_below_its_bar_and_answers_it(cx: &m
     let gap = |from: Pixels, to: Pixels| f32::from(to - from);
     assert!(
         (gap(card.top(), prompt.top()) - POPOVER_MARGIN).abs() < 0.5,
-        "the prompt sits {POPOVER_MARGIN} pt below Little Ardia's bar, not {} pt",
+        "the prompt sits {POPOVER_MARGIN} pt below Little Lucius's bar, not {} pt",
         gap(card.top(), prompt.top())
     );
     assert!(
@@ -305,7 +305,7 @@ fn escape_leaves_little_ardia_open_while_a_prompt_waits_and_closes_it_after(
     assert_eq!(
         closes(&little),
         1,
-        "with the prompt answered, Escape closes Little Ardia again"
+        "with the prompt answered, Escape closes Little Lucius again"
     );
 }
 
@@ -330,7 +330,7 @@ fn little_ardia_draws_every_page_prompt_the_browser_window_draws(cx: &mut TestAp
     let in_little = shown(|selector| little.bounds(cx, selector));
     assert_eq!(
         in_little, in_browser,
-        "Little Ardia draws every tab prompt the browser window draws"
+        "Little Lucius draws every tab prompt the browser window draws"
     );
     let card = little.drawn(cx, "little-ardia-card");
     for selector in PAGE_PROMPTS {
@@ -457,7 +457,7 @@ fn window_prompt_actions_fit_a_narrow_window_at_maximum_scale(cx: &mut TestAppCo
         use gpui::PromptButton;
         window.prompt(
             gpui::PromptLevel::Warning,
-            "A program wants to control Ardia",
+            "A program wants to control Lucius",
             Some(&"Application details.\n".repeat(20)),
             &[
                 PromptButton::new("Allow Once"),

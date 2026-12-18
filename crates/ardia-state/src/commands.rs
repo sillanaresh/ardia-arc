@@ -414,12 +414,12 @@ pub const COMMANDS: &[CommandSpec] = &[
     spec(Command::NewIncognitoWindow, "New Incognito Window")
         .symbol("eyeglasses")
         .keys(&["⇧⌘N"]),
-    spec(Command::NewLittleArdia, "New Little Ardia Window").keys(&["⌥⌘N"]),
+    spec(Command::NewLittleArdia, "New Little Lucius Window").keys(&["⌥⌘N"]),
     spec(
         Command::ToggleOpenLinksInLittleArdia,
         "Open Links from Other Apps in Main Window",
     ),
-    spec(Command::SearchWithLittleArdia, "Search with Little Ardia"),
+    spec(Command::SearchWithLittleArdia, "Search with Little Lucius"),
     spec(Command::ReopenClosedTab, "Reopen Closed Tab")
         .symbol("arrow.uturn.backward")
         .keys(&["⇧⌘T"])
@@ -821,8 +821,8 @@ pub const COMMANDS: &[CommandSpec] = &[
         .window_off(),
     spec(Command::ClosePeek, "Close Peek").window_off(),
     spec(Command::UndoClearTabs, "Undo Clear").window_off(),
-    spec(Command::Quit, "Quit Ardia").keys(&["⌘Q"]),
-    spec(Command::Hide, "Hide Ardia").keys(&["⌘H"]),
+    spec(Command::Quit, "Quit Lucius").keys(&["⌘Q"]),
+    spec(Command::Hide, "Hide Lucius").keys(&["⌘H"]),
     spec(Command::HideOthers, "Hide Others").keys(&["⌥⌘H"]),
     spec(Command::ShowAll, "Show All"),
     spec(Command::CloseWindow, "Close Window").keys(&["⇧⌘W"]),

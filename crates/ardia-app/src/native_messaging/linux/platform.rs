@@ -17,7 +17,7 @@ impl TargetDirectory {
     ) -> Result<Self, Probe> {
         use std::os::fd::AsRawFd;
         let dir_fd = open_private_folder(target_dir).map_err(|error| {
-            log::warn!("Couldn't open Ardia's native messaging directory: {error}");
+            log::warn!("Couldn't open Lucius's native messaging directory: {error}");
             Probe {
                 found: hosts.len(),
                 missing: hosts.len(),

@@ -358,7 +358,7 @@ fn peeks_answer_like_the_old_socket() {
         rig.error("peek.toTab", json!({ "window": window.as_str() })),
         err(
             "failed",
-            &format!("Ardia didn't do that: window {window} has no peek shown.")
+            &format!("Lucius didn't do that: window {window} has no peek shown.")
         )
     );
     let opened = rig.result(
@@ -442,7 +442,7 @@ fn settings_answer_like_the_old_socket() {
         ),
         err(
             "bad_request",
-            "settings.set: newTabUrl: a New Tab page is an http or https address, about:blank, an extension page or an Ardia page"
+            "settings.set: newTabUrl: a New Tab page is an http or https address, about:blank, an extension page or a Lucius page"
         )
     );
 }
@@ -789,7 +789,7 @@ fn sync_refuses_like_the_old_socket_while_it_is_off() {
     let (code, message) = rig.error("sync.devices", json!({}));
     assert_eq!(code, "refused");
     assert!(
-        message == "Sync isn't available in this build of Ardia."
+        message == "Sync isn't available in this build of Lucius."
             || message == "Sync is off; turn it on in Settings › General before listing devices.",
         "{message}"
     );
@@ -951,7 +951,7 @@ fn adding_and_removing_a_profile_from_other_devices_take_a_sync_id_and_refuse_wh
         let (code, message) = rig.error(name, json!({ "syncId": "work" }));
         assert_eq!(code, "refused", "{name}");
         assert!(
-            message == "Sync isn't available in this build of Ardia."
+            message == "Sync isn't available in this build of Lucius."
                 || message
                     == format!("Sync is off; turn it on in Settings › General before {doing}."),
             "{name}: {message}"
@@ -1315,7 +1315,7 @@ fn files_arm_upload_answers_only_the_armed_tabs_own_document() {
         panic!("the armed tab's own document is answered");
     };
     assert_eq!(picked.len(), 1);
-    assert_ne!(picked[0], text(&report), "the page gets Ardia's copy");
+    assert_ne!(picked[0], text(&report), "the page gets Lucius's copy");
     assert!(picked[0].starts_with(&text(&rig.arm_copies(&armed))));
     assert!(picked[0].ends_with("/0/report.pdf"));
     assert_eq!(std::fs::read_to_string(&picked[0]).expect("copy"), "pdf");

@@ -763,19 +763,19 @@ impl WindowStackModel {
             }
             if window.kind == WindowKind::LittleArdia {
                 if records_last_frame(window.kind) {
-                    return Err("Little Ardia must not record last main frame".into());
+                    return Err("Little Lucius must not record last main frame".into());
                 }
                 if window.visible && window.floating {
                     if window.level != FLOATING_WINDOW_LEVEL {
                         return Err(format!(
-                            "visible floating Little Ardia {} has level {}, expected {}",
+                            "visible floating Little Lucius {} has level {}, expected {}",
                             window.id, window.level, FLOATING_WINDOW_LEVEL
                         ));
                     }
                     let hosted_snapshot = window.shown_snapshot(false);
                     if !floats_over_the_app(&hosted_snapshot) {
                         return Err(format!(
-                            "visible floating Little Ardia {} did not satisfy floats_over_the_app",
+                            "visible floating Little Lucius {} did not satisfy floats_over_the_app",
                             window.id
                         ));
                     }
@@ -941,13 +941,13 @@ impl WindowStackModel {
                 let little_level = max_little_level.unwrap_or(FLOATING_WINDOW_LEVEL);
                 if util.level <= little_level {
                     return Err(format!(
-                        "utility {:?} level {} is not strictly above floating Little Ardia level {}",
+                        "utility {:?} level {} is not strictly above floating Little Lucius level {}",
                         util.kind, util.level, little_level
                     ));
                 }
             } else if util.level != NORMAL_WINDOW_LEVEL {
                 return Err(format!(
-                    "utility {:?} failed to demote to normal level {} after Little Ardia hid/closed (got {})",
+                    "utility {:?} failed to demote to normal level {} after Little Lucius hid/closed (got {})",
                     util.kind, NORMAL_WINDOW_LEVEL, util.level
                 ));
             }
@@ -1335,9 +1335,9 @@ fn negative_sanity_catches_missing_utility_promotion_demotion_and_intro_reuse() 
     settings.level = NORMAL_WINDOW_LEVEL;
     let err = model
         .check_invariants()
-        .expect_err("must reject Settings sitting below floating Little Ardia");
+        .expect_err("must reject Settings sitting below floating Little Lucius");
     assert!(
-        err.contains("strictly above floating Little Ardia"),
+        err.contains("strictly above floating Little Lucius"),
         "{err}"
     );
 
@@ -1353,7 +1353,7 @@ fn negative_sanity_catches_missing_utility_promotion_demotion_and_intro_reuse() 
     settings.level = PROMOTED_UTILITY_LEVEL;
     let err = demotion_model
         .check_invariants()
-        .expect_err("must reject Settings stuck at promoted level after Little Ardia closes");
+        .expect_err("must reject Settings stuck at promoted level after Little Lucius closes");
     assert!(err.contains("failed to demote"), "{err}");
 
     let mut intro_model = WindowStackModel::new();

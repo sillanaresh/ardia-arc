@@ -294,7 +294,7 @@ fn little_ardia_beside_a_work_profile(lab: &Lab, path: &str) -> (WindowId, Profi
             url: Some(format!("{}/{path}", lab.origin("little"))),
             frame: None,
         })
-        .expect("a Little Ardia")
+        .expect("a Little Lucius")
         .window
         .expect("its window");
     lab.settle();

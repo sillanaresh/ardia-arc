@@ -21,7 +21,7 @@ mod tests {
 
     #[test]
     fn dpapi_binds_a_secret_to_its_entropy_and_this_user() {
-        let sealed = protect(b"token", Some(b"purpose/a"), "Ardia test").unwrap();
+        let sealed = protect(b"token", Some(b"purpose/a"), "Lucius test").unwrap();
         assert_ne!(sealed.as_slice(), b"token");
         assert_eq!(
             unprotect(&sealed, Some(b"purpose/a")).unwrap().as_slice(),
@@ -31,7 +31,7 @@ mod tests {
         assert!(unprotect(&sealed, None).is_none());
         assert!(unprotect(b"not sealed", None).is_none());
         assert!(unprotect(&[], None).is_none());
-        let unbound = protect(b"key", None, "Ardia test").unwrap();
+        let unbound = protect(b"key", None, "Lucius test").unwrap();
         assert_eq!(unprotect(&unbound, None).unwrap().as_slice(), b"key");
     }
 }

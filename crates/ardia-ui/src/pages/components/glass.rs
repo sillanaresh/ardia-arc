@@ -312,7 +312,7 @@ impl Gallery {
                 ),
             ),
             (
-                "Ardia",
+                "Lucius",
                 "Clear · 50% strength",
                 stateful_glass(look, radius, GlassStates::TILE, GlassBacking::Native)
                     .into_any_element(),

@@ -213,7 +213,7 @@ fn a_profile_switch_behind_another_window_rings_the_theme_bell() {
 fn a_little_ardia_profile_switch_rings_the_theme_bell() {
     assert!(
         rings_on_switch(WindowKind::LittleArdia),
-        "Little Ardia switched profile in place without a ring"
+        "Little Lucius switched profile in place without a ring"
     );
 }
 

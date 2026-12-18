@@ -166,7 +166,7 @@ mod tests {
         stuck.opened_full(id("only"));
         stuck.arm(vec![id("only")], None, now);
         assert_eq!(
-            stuck.step(&id("only"), false, now + ENTER_WAIT),
+            stuck.step(&id("only"), false, now + ENTER_TIMEOUT),
             Turn::GiveUp(id("only"))
         );
         let mut other = FullScreenRestore::default();

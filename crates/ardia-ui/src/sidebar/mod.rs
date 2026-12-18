@@ -704,7 +704,12 @@ fn field_control(
     tip: SharedString,
     msg: Msg,
 ) -> AnyElement {
-    press_field_control(c, field_control_button(c, id, glyph, active, tip), active, msg)
+    press_field_control(
+        c,
+        field_control_button(c, id, glyph, active, tip),
+        active,
+        msg,
+    )
 }
 
 fn arc_field_control(

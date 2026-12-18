@@ -67,30 +67,30 @@ impl Reason {
                 limit,
                 whole_copy: false,
             } => format!(
-                "{} is {}, larger than the {} Ardia can copy from one file.",
+                "{} is {}, larger than the {} Lucius can copy from one file.",
                 quoted(path),
                 shown_size(*size),
                 shown_size(*limit)
             ),
             Reason::TooLarge { path, limit, .. } => format!(
-                "Your tabs and settings take up more than the {} Ardia can copy. It reached that limit at {}.",
+                "Your tabs and settings take up more than the {} Lucius can copy. It reached that limit at {}.",
                 shown_size(*limit),
                 quoted(path)
             ),
             Reason::Grew { path, limit } => format!(
-                "{} kept growing while Ardia copied it, past the {} Ardia can copy from one file.",
+                "{} kept growing while Lucius copied it, past the {} Lucius can copy from one file.",
                 quoted(path),
                 shown_size(*limit)
             ),
             Reason::TooMany { folder, limit } => format!(
-                "{} holds more than {limit} items, too many for Ardia to look through.",
+                "{} holds more than {limit} items, too many for Lucius to look through.",
                 quoted(folder)
             ),
             Reason::Unreadable { path, problem } => {
-                format!("Ardia couldn't read {}: {problem}.", quoted(path))
+                format!("Lucius couldn't read {}: {problem}.", quoted(path))
             }
             Reason::NotSaved { problem } => format!(
-                "Ardia couldn't save the copy: {problem}. Check that your disk has free space."
+                "Lucius couldn't save the copy: {problem}. Check that your disk has free space."
             ),
         }
     }

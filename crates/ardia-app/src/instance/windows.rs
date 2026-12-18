@@ -53,7 +53,7 @@ fn write_pid_beside(lock: &Path) {
         .and_then(|_| std::fs::rename(&staged, &beside));
     if let Err(problem) = written {
         let _ = std::fs::remove_file(&staged);
-        log::warn!("a second launch won't see this Ardia's pid: {problem}");
+        log::warn!("a second launch won't see this Lucius's pid: {problem}");
     }
 }
 
@@ -122,7 +122,7 @@ fn connect_pipe_patiently(
                     }
                     io::Error::new(
                         io::ErrorKind::PermissionDenied,
-                        "the control pipe doesn't belong to the data folder's running Ardia",
+                        "the control pipe doesn't belong to the data folder's running Lucius",
                     )
                 }
                 Err(problem) => problem,
@@ -203,7 +203,7 @@ pub(crate) fn forward_pipe_links(
         pipe = match connect(retry_deadline) {
             Ok(pipe) => pipe,
             Err(problem) => {
-                log::warn!("the running Ardia didn't free a control slot: {problem}");
+                log::warn!("the running Lucius didn't free a control slot: {problem}");
                 return Ok(());
             }
         };

@@ -154,7 +154,7 @@ impl AppCoordinator {
         }) {
             Ok(outcome) => outcome.window,
             Err(problem) => {
-                log::warn!("the Little Ardia shortcut didn't open it: {problem}");
+                log::warn!("the Little Lucius shortcut didn't open it: {problem}");
                 return;
             }
         };
@@ -178,7 +178,7 @@ impl AppCoordinator {
         }
         let keyed = self.platform_focus_window().as_ref() == Some(window);
         if !landed(keyed, platform::app_in_front()) {
-            log::info!("the summoned Little Ardia window isn't in front with the keyboard");
+            log::info!("the summoned Little Lucius window isn't in front with the keyboard");
             ardia_telemetry::counts::count(behind);
         }
     }
@@ -404,7 +404,7 @@ mod tests {
             .shortcut_map(Platform::current())
             .primary(COMMAND)
             .and_then(|shortcut| chord(shortcut, &us()));
-        assert!(expected.is_some(), "Little Ardia has a default shortcut");
+        assert!(expected.is_some(), "Little Lucius has a default shortcut");
         assert_eq!(wanted(&state, false, us), expected);
         assert_eq!(wanted(&state, true, us), None);
         let moved = state
@@ -442,7 +442,7 @@ mod tests {
         let _ = ardia_telemetry::counts::take(consent.as_ref());
         app.open_little_ardia_from_shortcut();
         app.pump();
-        assert_eq!(littles(&app), 1, "the press opens Little Ardia");
+        assert_eq!(littles(&app), 1, "the press opens Little Lucius");
         let counts = ardia_telemetry::counts::take(consent.as_ref());
         assert_eq!(
             counts

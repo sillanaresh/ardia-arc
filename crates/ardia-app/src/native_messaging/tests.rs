@@ -336,7 +336,7 @@ fn a_fifo_where_a_file_should_be_never_blocks_the_sync() {
     let probe = finished
         .recv_timeout(std::time::Duration::from_secs(5))
         .expect("the sync finishes");
-    assert_eq!(probe.kept_theirs, 1, "a fifo isn't Ardia's to replace");
+    assert_eq!(probe.kept_theirs, 1, "a fifo isn't Lucius's to replace");
 }
 
 #[test]
@@ -376,7 +376,7 @@ fn a_manifest_updated_whose_ledger_save_failed_stays_ardias() {
     FAILING_DIGEST_SAVES.with(|plan| plan.borrow_mut().clear());
     assert_eq!(manifest(&s, "com.vault.one"), Some(system));
     let probe = sync_hosts(&s.data, &s.places);
-    assert_eq!(probe.registered, 1, "still Ardia's after the failed save");
+    assert_eq!(probe.registered, 1, "still Lucius's after the failed save");
     std::fs::remove_dir_all(s.apps.join("One.app")).unwrap();
     std::fs::remove_file(s.places.system_dir.join("com.vault.one.json")).unwrap();
     sync_hosts(&s.data, &s.places);
@@ -453,7 +453,7 @@ fn a_manifest_that_couldnt_be_removed_is_tried_again() {
     assert_eq!(
         managed(&s),
         json!(["com.vault.one"]),
-        "still listed as Ardia's"
+        "still listed as Lucius's"
     );
     sync_hosts(&s.data, &s.places);
     assert_eq!(manifest(&s, "com.vault.one"), None, "removed on the retry");

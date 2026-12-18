@@ -127,7 +127,7 @@ impl SidebarState {
                 "Release notes",
                 "https://ardia.dev/releases",
             ),
-            _ => ("Sleeping tab", "Ardia", "https://ardia.dev"),
+            _ => ("Sleeping tab", "Lucius", "https://ardia.dev"),
         };
         let mut actions = vec![Action::Pin, Action::Bookmark];
         if index == 1 {
@@ -484,7 +484,7 @@ impl Gallery {
                     .child(
                         animated_hover_card(p, HoverCardLayout::Column, 1., 1.)
                             .child("Share usage data")
-                            .child(caption(p, "Help improve Ardia")),
+                            .child(caption(p, "Help improve Lucius")),
                     )
             }))
             .child(titled(

@@ -84,7 +84,7 @@ pub(crate) fn held_for_quit(
     match held {
         Ok(held) => {
             log::info!(
-                "[updater] build {} is verified and held; it installs once Ardia has quit",
+                "[updater] build {} is verified and held; it installs once Lucius has quit",
                 held.ready().offer.build
             );
             let kept = attached_coordinator().upgrade().is_some_and(|coordinator| {
@@ -190,7 +190,7 @@ impl DesktopUpdateDriver for WindowsDriver {
         if let Some(build) = default_string(INSTALL_FAILED_KEY) {
             with_prefs(|prefs| prefs.set(INSTALL_FAILED_KEY, Value::Null));
             log::info!(
-                "[updater] the installer for build {build} didn't start when Ardia last quit"
+                "[updater] the installer for build {build} didn't start when Lucius last quit"
             );
             if !coordinator.show_update_notice(updates::install_failure_notice()) {
                 log::info!("[updater] no window to tell about the failed update");

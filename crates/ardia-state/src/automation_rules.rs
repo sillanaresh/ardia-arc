@@ -758,7 +758,7 @@ pub fn launch_action_approval(entry: &str) -> Option<ApprovalRule> {
         key: format!("launchAction:{}", &sha256_hex(entry)[..32]),
         kind: "launchAction".into(),
         name: format!("launchActions: {entry}"),
-        summary: format!("Runs {entry} each time Ardia starts"),
+        summary: format!("Runs {entry} each time Lucius starts"),
     })
 }
 
@@ -1028,7 +1028,7 @@ mod tests {
         assert_eq!(rule.name, "launchActions: openUrl:https://a.com");
         assert_eq!(
             rule.summary,
-            "Runs openUrl:https://a.com each time Ardia starts"
+            "Runs openUrl:https://a.com each time Lucius starts"
         );
         let provider = provider_rule(
             "omnibox-provider:ab",

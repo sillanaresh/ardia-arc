@@ -641,7 +641,7 @@ fn profile_icons_stay_put_when_only_one_profile_has_downloads(cx: &mut TestAppCo
     browser.patch(
         cx,
         SettingsPatch::new()
-            .set("sidebarWidth", 230.0)
+            .set("sidebarWidth", 300.0)
             .set("addressBar", "sidebar"),
     );
     let order = browser.state().profile_order.clone();
@@ -1211,13 +1211,13 @@ fn the_app_icon_picker_says_so_when_the_desktop_keeps_its_own_window_icon(cx: &m
             .expect("a11y tree");
         let read_out = tree.nodes.iter().any(|(_, node)| {
             node.role() == Role::Label
-                && node.label() == Some("Ardia can't change its window icon on this desktop yet.")
+                && node.label() == Some("Lucius can't change its window icon on this desktop yet.")
         });
         (drawn.0, drawn.1, read_out)
     };
     assert_eq!(note_shown(cx), (true, false, false));
     host.stage(|staged| {
-        staged.app_icon_note = Some("Ardia can't change its window icon on this desktop yet.");
+        staged.app_icon_note = Some("Lucius can't change its window icon on this desktop yet.");
     });
     assert_eq!(note_shown(cx), (true, true, true));
 }

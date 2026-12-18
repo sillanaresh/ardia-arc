@@ -139,7 +139,7 @@ fn downloads_wait_for_their_owner_while_little_ardia_is_key(cx: &mut TestAppCont
             ardia_state::windows::WindowKind::LittleArdia,
             Some("https://example.com/"),
         )
-        .expect("Little Ardia");
+        .expect("Little Lucius");
     browser.visual(cx).deactivate_window();
     browser.act(cx, ardia_state::Action::FocusWindow { window: little });
     browser.set_popover(cx, Some(Popover::Downloads));

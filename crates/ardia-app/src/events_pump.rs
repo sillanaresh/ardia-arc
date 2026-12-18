@@ -2089,7 +2089,7 @@ impl AppCoordinator {
             return;
         }
         let Some(state_window) = self.state_window(window) else {
-            log::debug!("{tab} arrived in {window}, which has no Ardia window");
+            log::debug!("{tab} arrived in {window}, which has no Lucius window");
             return;
         };
         if let Some(known) = self.state_tab(tab) {
@@ -3896,7 +3896,7 @@ mod close_trim_tests {
         assert!(trims_after_close(false, false));
         assert!(
             !trims_after_close(true, false),
-            "Ardia's own close already scheduled the trim"
+            "Lucius's own close already scheduled the trim"
         );
         assert!(
             !trims_after_close(false, true),

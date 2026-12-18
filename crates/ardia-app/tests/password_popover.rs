@@ -232,7 +232,7 @@ mod mac {
             );
         }
         eprintln!(
-            "password_popover: the save password popover opens only when Ardia keeps passwords"
+            "password_popover: the save password popover opens only when Lucius keeps passwords"
         );
     }
 }

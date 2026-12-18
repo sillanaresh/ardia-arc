@@ -98,24 +98,27 @@ pub fn tip(update: &PendingUpdate) -> String {
         } if total > 0 => {
             let pct = (update.progress().unwrap_or(0.0) * 100.0).round() as u8;
             let transfer = format_update_transfer(received, total, "/");
-            format!("Downloading Ardia {} ({pct}% · {transfer})", update.version)
+            format!(
+                "Downloading Lucius {} ({pct}% · {transfer})",
+                update.version
+            )
         }
         UpdateStage::Downloading { received, .. } if received > 0 => {
             format!(
-                "Downloading Ardia {} ({})",
+                "Downloading Lucius {} ({})",
                 update.version,
                 format_update_bytes(received)
             )
         }
-        UpdateStage::Downloading { .. } => format!("Downloading Ardia {}…", update.version),
+        UpdateStage::Downloading { .. } => format!("Downloading Lucius {}…", update.version),
         UpdateStage::Extracting {
             progress: Some(progress),
         } => {
             let pct = (progress.clamp(0.0, 1.0) * 100.0).round() as u8;
-            format!("Preparing Ardia {} ({pct}%)", update.version)
+            format!("Preparing Lucius {} ({pct}%)", update.version)
         }
         UpdateStage::Extracting { progress: None } => {
-            format!("Preparing Ardia {}…", update.version)
+            format!("Preparing Lucius {}…", update.version)
         }
         UpdateStage::Ready => format!("Relaunch to update to {}", update.version),
         UpdateStage::Available if update.downloaded => {
@@ -274,14 +277,14 @@ mod tests {
         let downloading = PendingUpdate::downloading("0.2.53", 38_400_000, Some(91_200_000));
         assert_eq!(
             tip(&downloading),
-            "Downloading Ardia 0.2.53 (42% · 38.4 / 91.2 MB)"
+            "Downloading Lucius 0.2.53 (42% · 38.4 / 91.2 MB)"
         );
         assert_eq!(label_text(&downloading), LABEL);
         let unknown = PendingUpdate::downloading("0.2.53", 0, None);
-        assert_eq!(tip(&unknown), "Downloading Ardia 0.2.53…");
+        assert_eq!(tip(&unknown), "Downloading Lucius 0.2.53…");
         assert_eq!(label_text(&unknown), LABEL);
         let extracting = PendingUpdate::extracting("0.2.53", Some(0.65));
-        assert_eq!(tip(&extracting), "Preparing Ardia 0.2.53 (65%)");
+        assert_eq!(tip(&extracting), "Preparing Lucius 0.2.53 (65%)");
         assert_eq!(label_text(&extracting), LABEL);
     }
 

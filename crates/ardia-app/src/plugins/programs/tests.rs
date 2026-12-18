@@ -410,7 +410,7 @@ fn reserved_names_and_changed_manifests_in_a_plugin_are_refused() {
     )
     .err()
     .unwrap();
-    assert_eq!(error, ".leases is reserved for Ardia");
+    assert_eq!(error, ".leases is reserved for Lucius");
     std::fs::remove_dir(folder.join(LEASES)).unwrap();
     let error = install(
         "kit",
@@ -595,7 +595,7 @@ fn an_official_copy_whose_program_was_rewritten_after_its_check_is_never_copied_
         panic!("a rewritten official program is refused");
     };
     assert!(
-        error.contains("doesn't match the download this Ardia trusts"),
+        error.contains("doesn't match the download this Lucius trusts"),
         "{error}"
     );
     assert!(!tampered.places.bin_dir.join("kit").exists());

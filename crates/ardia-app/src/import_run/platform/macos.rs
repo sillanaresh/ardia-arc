@@ -5,7 +5,7 @@ pub fn dia_tabs_from_dia() -> Option<Result<DiaTabsResult, String>> {
     crate::app_icons::browser_app_path("dia")?;
     Some(dia_tabs::read_from_dia().map_err(|problem| {
         let reason = match &problem {
-            dia_tabs::DiaError::Locked(_) => "macOS didn't allow Ardia to ask Dia for them. Allow it in System Settings › Privacy & Security › Automation, then import again.".to_owned(),
+            dia_tabs::DiaError::Locked(_) => "macOS didn't allow Lucius to ask Dia for them. Allow it in System Settings › Privacy & Security › Automation, then import again.".to_owned(),
             dia_tabs::DiaError::NotRunning(_) => "Dia didn't open.".to_owned(),
             _ => "Dia didn't answer.".to_owned(),
         };

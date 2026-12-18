@@ -19,7 +19,7 @@ pub fn current() -> &'static str {
 pub const CHOICE_FILE: &str = "app-icon.json";
 const MAX_CHOICE_BYTES: usize = 1024;
 const WINDOW_ICON_PIXELS: u32 = 128;
-const REFUSED_NOTE: &str = "Ardia can't change its window icon on this desktop yet.";
+const REFUSED_NOTE: &str = "Lucius can't change its window icon on this desktop yet.";
 
 #[derive(Default)]
 struct Store {

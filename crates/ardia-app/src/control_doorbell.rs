@@ -30,10 +30,10 @@ pub const MAX_WAITING: usize = 8;
 pub const QUIET_AFTER_REFUSAL: f64 = 30.0;
 pub const TICK: Duration = Duration::from_secs(1);
 pub const APPROVALS_RECHECK: Duration = Duration::from_secs(15);
-pub const TITLE: &str = "A program wants to control Ardia";
+pub const TITLE: &str = "A program wants to control Lucius";
 pub const WHAT_IT_CAN_DO: &str = "It could open, read and change your tabs and pages, with your logins, as the ardia command can.";
 pub const ONLY_ONCE: &str =
-    "Ardia can't recognize this program next time, so it can only be allowed once.";
+    "Lucius can't recognize this program next time, so it can only be allowed once.";
 pub const REMEMBER_CHOICES: &[(&str, Outcome)] = &[
     ("Allow Once", Outcome::Once),
     ("Allow for 30 Minutes", Outcome::HalfHour),
@@ -79,19 +79,19 @@ pub fn doorbell_outcome_field(outcome: Outcome) -> Option<&'static str> {
 pub fn refusal(outcome: Outcome) -> &'static str {
     match outcome {
         Outcome::Deny | Outcome::Quiet => {
-            "You chose Don't Allow when Ardia asked whether this program may control it."
+            "You chose Don't Allow when Lucius asked whether this program may control it."
         }
         Outcome::Timeout => {
-            "Ardia asked whether this program may control it, and nobody answered in time."
+            "Lucius asked whether this program may control it, and nobody answered in time."
         }
         Outcome::Unshown => {
-            "Ardia has to ask before this program may control it, and nobody can see the question (no Ardia window is on screen, or Ardia runs in the background)."
+            "Lucius has to ask before this program may control it, and nobody can see the question (no Lucius window is on screen, or Lucius runs in the background)."
         }
         Outcome::Full => {
-            "Too many programs are connected to Ardia or waiting to be let in. Try again in a minute."
+            "Too many programs are connected to Lucius or waiting to be let in. Try again in a minute."
         }
         Outcome::Stopped => "Control was turned off before anyone answered.",
-        _ => "Ardia didn't let this program control it.",
+        _ => "Lucius didn't let this program control it.",
     }
 }
 

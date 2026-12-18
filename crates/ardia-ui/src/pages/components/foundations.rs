@@ -23,7 +23,7 @@ impl Gallery {
     pub(super) fn typography(&self, p: &Palette) -> Div {
         let roles = TextRole::ALL.map(|role| {
             let example = match role {
-                TextRole::Hero => "Welcome to Ardia",
+                TextRole::Hero => "Welcome to Lucius",
                 TextRole::Display => "Settings",
                 TextRole::Heading => "Privacy and security",
                 TextRole::Title => "Site permissions",

@@ -341,7 +341,7 @@ mod tests {
         assert!(has(
             "(Created November 26, 2026 on Ann's \\(Work\\) PC\\\\) Tj"
         ));
-        assert!(has("(1.  Open Ardia > Settings > General > Sync,"));
+        assert!(has("(1.  Open Lucius > Settings > General > Sync,"));
         assert!(words.iter().all(|w| has(&format!("({w}) Tj"))));
         let tail = String::from_utf8_lossy(&pdf[pdf.len() - 64..]);
         let xref: usize = tail

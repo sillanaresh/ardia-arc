@@ -64,7 +64,7 @@ pub const fn app_icon_places(platform: Platform) -> &'static str {
     match platform {
         Platform::Mac => "Shown in the Dock and the app switcher.",
         Platform::Windows | Platform::Linux => {
-            "Shown on Ardia's windows, in the taskbar and the app switcher."
+            "Shown on Lucius's windows, in the taskbar and the app switcher."
         }
     }
 }
@@ -79,7 +79,7 @@ pub const fn auto_update_title(platform: Platform) -> &'static str {
 pub const fn auto_update_explains(platform: Platform) -> &'static str {
     match platform {
         Platform::Linux => {
-            "Downloads updates in the background where Ardia can install them itself."
+            "Downloads updates in the background where Lucius can install them itself."
         }
         Platform::Mac | Platform::Windows => "Installs updates on the next restart.",
     }

@@ -617,7 +617,7 @@ fn typing_ardia_settings_urls_opens_settings_without_changing_tabs(cx: &mut Test
     assert_eq!(
         settings.read_with(cx, |v, _| v.pane()).expect("open"),
         Pane::Shortcuts,
-        "chrome://settings stays in the browser tab instead of opening Ardia Settings"
+        "chrome://settings stays in the browser tab instead of opening Lucius Settings"
     );
     assert_eq!(
         browser

@@ -115,7 +115,7 @@ pub fn menu_context(
     let current_profile = focused_window.map(|w| w.profile_id.clone());
     let in_private = focused_window.is_some_and(|w| w.kind == WindowKind::Incognito);
     MenuContext {
-        app_name: "Ardia".into(),
+        app_name: "Lucius".into(),
         profiles: ardia_ui::primitives::pop_up_menu::profile_menu_rows(state)
             .map(|row| ProfileEntry {
                 id: row.id.to_string(),
