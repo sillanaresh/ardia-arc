@@ -505,6 +505,13 @@ mod tests {
             })
             .expect("the profile takes a color");
         store
+            .dispatch(ardia_state::Action::UpdateSettings {
+                patch: ardia_state::settings::SettingsPatch::new()
+                    .set("appIconTintWithTheme", true),
+                from_sync: false,
+            })
+            .expect("the tint turns on");
+        store
             .dispatch(ardia_state::Action::OpenWindow {
                 kind: ardia_state::windows::WindowKind::Main,
                 profile: None,
