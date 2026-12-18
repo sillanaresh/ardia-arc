@@ -350,8 +350,18 @@ pub fn mac_data_folder(bundle_id: Option<&str>) -> String {
         .map_or_else(|| DEV_DATA_FOLDER.to_owned(), str::to_owned)
 }
 
-#[cfg(target_os = "macos")]
+pub const ACTS_AS_KEY: &str = "ArdiaActsAs";
+
+pub fn acting_bundle_id(own: Option<String>, acts_as: Option<String>) -> Option<String> {
+    acts_as.filter(|id| id == RELEASE_BUNDLE_ID).or(own)
+}
+
 pub fn main_bundle_id() -> Option<String> {
+    acting_bundle_id(own_bundle_id(), main_bundle_string(ACTS_AS_KEY))
+}
+
+#[cfg(target_os = "macos")]
+fn own_bundle_id() -> Option<String> {
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;
     use objc2::{class, msg_send};
@@ -362,7 +372,7 @@ pub fn main_bundle_id() -> Option<String> {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn main_bundle_id() -> Option<String> {
+fn own_bundle_id() -> Option<String> {
     None
 }
 
@@ -769,6 +779,26 @@ mod tests {
             Some("YES")
         ));
         assert!(!opts_into_the_login_keychain(None, Some("YES")));
+    }
+
+    #[test]
+    fn a_bundle_with_its_own_id_acts_as_the_release_app_only_when_marked() {
+        let own = || Some("io.example.ardia".to_owned());
+        let acting = acting_bundle_id(own(), Some(RELEASE_BUNDLE_ID.to_owned()));
+        assert_eq!(acting.as_deref(), Some(RELEASE_BUNDLE_ID));
+        assert_eq!(
+            mac_data_folder(acting.as_deref()),
+            RELEASE_BUNDLE_ID,
+            "it keeps the release app's data folder"
+        );
+        assert!(opts_into_the_login_keychain(acting.as_deref(), Some("YES")));
+        assert_eq!(acting_bundle_id(own(), None), own());
+        assert_eq!(
+            acting_bundle_id(own(), Some("com.example.other".to_owned())),
+            own(),
+            "only the release app can be taken on"
+        );
+        assert_eq!(acting_bundle_id(None, None), None);
     }
 
     #[test]
