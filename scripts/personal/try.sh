@@ -13,7 +13,7 @@ usage() {
 Runs a hidden copy of the built Lucius with its own empty profile.
 
   try.sh start [address ...]   copy, sign and open it behind everything, with the Arc look
-  try.sh shot <file.png>       save a picture of its window
+  try.sh shot <file.png>       print its window's size and save a picture of it
   try.sh ask '<json>'          send one control request, such as {"method":"workspace"}
   try.sh stop                  quit it and delete the copy and its profile
 
@@ -76,8 +76,12 @@ SWIFT
 shot() {
   local id width height
   read -r id width height < <(window)
-  screencapture -x -o -l"$id" "$1"
-  echo "window ${width}x${height} saved to $1"
+  echo "window ${width}x${height}"
+  if ! screencapture -x -o -l"$id" "$1" 2>/dev/null; then
+    echo "No picture: macOS can't capture windows while the screen is locked or asleep." >&2
+    exit 1
+  fi
+  echo "saved to $1"
 }
 
 ask() {
