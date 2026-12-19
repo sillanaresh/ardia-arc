@@ -99,6 +99,7 @@ Changing any of these loses data or signs the owner out:
 | --- | --- |
 | Stay on Ardia instead of moving to another Arc-style browser | It has the closest base and frequent Chromium updates, and the Arc work is already in it |
 | Arc parts are switches in the theme file | Ardia's own look keeps working, so merges and tests stay manageable |
+| The floating sidebar is 84% the space's colour and 16% the blurred page behind it, in light themes with no transparency | Measured from Arc. The docked sidebar is solid in both |
 | Ardia's updater is removed from the app | An update from Ardia would replace Lucius |
 | `ArdiaLoginKeychain` is set in the app's `Info.plist` | Without it a personal build can't read saved passwords and signs the owner out everywhere |
 | New lists in the command bar show open tabs, not history | Arc does this, and the owner noticed sites they had never opened |

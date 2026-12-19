@@ -1,11 +1,12 @@
-use ardia_theme::WindowTreatment;
+use ardia_theme::{RgbaColor, WindowTreatment};
 use gpui::{
     App, BackdropAppearance, BackdropGradient, BackdropGradients, Bounds, BoxShadow, Div,
-    GrainLayer, IntoElement, Pixels, RenderOnce, Styled, VisualEffectLayers, VisualEffectMaterial,
-    Window, div, prelude::*,
+    GrainLayer, IntoElement, Pixels, RenderOnce, Styled, VisualEffectBlending, VisualEffectLayers,
+    VisualEffectMaterial, Window, div, prelude::*,
 };
 
 use crate::look::Look;
+use crate::primitives::fade_label::arc_rows;
 use crate::primitives::theme_bridge::{
     backdrop_gradients, backdrop_spec_sized, hsla, themed_fill, vibrancy_under,
 };
@@ -19,6 +20,8 @@ pub const ARC_PEEK_SHADOW_BLUR: f32 = 4.0;
 pub const ARC_PEEK_SHADOW_OPACITY: f32 = 0.2;
 pub const ARC_PEEK_RIM: f32 = 1.0;
 pub const ARC_PEEK_RIM_OPACITY: f32 = 0.3;
+pub const ARC_PEEK_PAGE_SHARE: f32 = 0.16;
+pub const ARC_PEEK_PLAIN_PAGE: RgbaColor = RgbaColor::new(0.992, 0.882, 0.973, 1.0);
 
 #[derive(IntoElement)]
 pub struct SidebarBackdrop {
@@ -30,6 +33,7 @@ pub struct SidebarBackdrop {
     radius: f32,
     keep_active: bool,
     painted: Option<PanelFallback>,
+    page_through: Option<WindowTreatment>,
 }
 
 impl SidebarBackdrop {
@@ -44,6 +48,7 @@ impl SidebarBackdrop {
             radius,
             keep_active: false,
             painted: None,
+            page_through: None,
         }
     }
 
@@ -51,6 +56,11 @@ impl SidebarBackdrop {
         if glass {
             self.treatment.base_tint.a = crate::primitives::glass::GlassRole::Sidebar.opacity();
         }
+        self
+    }
+
+    fn page_through(mut self) -> Self {
+        self.page_through = arc_rows().then(|| page_through(&self.treatment)).flatten();
         self
     }
 
@@ -68,7 +78,8 @@ impl SidebarBackdrop {
 impl RenderOnce for SidebarBackdrop {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let active = crate::window::looks_active_in(window, cx);
-        let backdrop = peek_backdrop(&self.treatment, active, self.window, self.panel);
+        let seen = self.page_through.as_ref().unwrap_or(&self.treatment);
+        let backdrop = peek_backdrop(seen, active, self.window, self.panel);
         let fallback = themed_fill(&self.treatment, self.window, vibrancy_under(self.dark));
         let id = self.id;
         let radius = self.radius;
@@ -81,8 +92,31 @@ impl RenderOnce for SidebarBackdrop {
             backdrop.layers,
             fallback.under,
         )
+        .when(self.page_through.is_some(), |panel| {
+            panel.blending(VisualEffectBlending::WithinWindow)
+        })
         .children(self.painted.map(|painted| panel_element(painted, radius)))
     }
+}
+
+pub fn page_through(treatment: &WindowTreatment) -> Option<WindowTreatment> {
+    let solid = treatment.custom.as_ref()?.opacity >= 1.0;
+    if treatment.dark || !solid {
+        return None;
+    }
+    let mut seen = treatment.clone();
+    seen.base_tint.a = 0.0;
+    let custom = seen.custom.as_mut()?;
+    let kept = 1.0 - ARC_PEEK_PAGE_SHARE;
+    let lift =
+        |color: f32, page: f32| ((color - ARC_PEEK_PAGE_SHARE * page) / kept).clamp(0.0, 1.0);
+    custom.opacity = kept;
+    for color in &mut custom.colors {
+        color.r = lift(color.r, ARC_PEEK_PLAIN_PAGE.r);
+        color.g = lift(color.g, ARC_PEEK_PLAIN_PAGE.g);
+        color.b = lift(color.b, ARC_PEEK_PLAIN_PAGE.b);
+    }
+    Some(seen)
 }
 
 pub fn panel_shadow(look: &Look) -> Vec<BoxShadow> {
@@ -199,6 +233,7 @@ pub fn floating_card(
             div().absolute().inset_0().opacity(elevation).child(
                 SidebarBackdrop::new(backdrop_id, look, window, rect, radius)
                     .sidebar_tint(look.glass)
+                    .page_through()
                     .keep_active(keep_active)
                     .painted(painted),
             ),
@@ -460,5 +495,32 @@ mod tests {
             assert!(backdrop.layers.tint.is_some());
             assert!(!backdrop.layers.gradients.is_empty());
         }
+    }
+
+    #[test]
+    fn a_solid_light_theme_keeps_its_colour_over_a_plain_page_and_darkens_over_a_dark_one() {
+        let first = RgbaColor::new(0.874, 0.872, 0.987, 1.0);
+        let custom = ardia_theme::CustomBackdrop {
+            colors: vec![first, RgbaColor::new(0.993, 0.925, 0.931, 1.0)],
+            opacity: 1.0,
+            base_alpha: 0.4,
+            grain: 0.0,
+            texture: Default::default(),
+            appearance: Default::default(),
+            angle: 132.0,
+        };
+        let light = WindowTreatment::custom(custom.clone(), false);
+        let seen = page_through(&light).expect("a solid light theme shows the page");
+        assert_eq!(seen.base_tint.a, 0.0);
+        let shown = seen.custom.expect("the theme stays custom");
+        let over = |page: f32| shown.colors[0].g * shown.opacity + page * (1.0 - shown.opacity);
+        assert!((over(ARC_PEEK_PLAIN_PAGE.g) - first.g).abs() < 1e-3);
+        assert!(over(0.45) < first.g - 0.05);
+        let faint = ardia_theme::CustomBackdrop {
+            opacity: 0.5,
+            ..custom.clone()
+        };
+        assert!(page_through(&WindowTreatment::custom(faint, false)).is_none());
+        assert!(page_through(&WindowTreatment::custom(custom, true)).is_none());
     }
 }
