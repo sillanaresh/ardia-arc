@@ -18,7 +18,7 @@ use gpui::{
 
 use crate::msg::{MenuTarget, Msg, RenameTarget};
 use crate::primitives::controls::{IconButton, spinner, tooltip};
-use crate::primitives::fade_label::fade_label;
+use crate::primitives::fade_label::{arc_rows, fade_label};
 use crate::primitives::favicon::{Favicon, render_favicon};
 use crate::primitives::hairline::gradient_hairline;
 use crate::primitives::hover_fill::pressed_scale;
@@ -35,7 +35,7 @@ use crate::sidebar::row_look::{self, RowFill};
 use crate::window::chrome::{Chrome, TabDrag, tab_title};
 
 pub const ROW_GROUP: &str = "tab-row";
-pub const TITLE_GAP: f32 = 10.5;
+pub const TITLE_GAP: f32 = 10.0;
 pub const STATUS_GAP: f32 = ardia_theme::tokens::space::S;
 pub const STATUS_GLYPH_FRAME: (f32, f32) = (18.0, 16.0);
 
@@ -732,10 +732,7 @@ pub fn close_control(c: &Chrome, tab: &Tab) -> CloseControl {
         }
     } else {
         CloseControl {
-            glyph: unload_glyph(
-                crate::primitives::fade_label::arc_rows(),
-                c.is_active(&tab.id),
-            ),
+            glyph: unload_glyph(arc_rows(), c.is_active(&tab.id)),
             tooltip: shortcut("Unload Tab"),
         }
     }
@@ -1050,7 +1047,7 @@ pub fn row_in_motion(c: &Chrome, key: &TabId) -> bool {
 }
 
 pub fn new_tab_row_selected(c: &Chrome) -> bool {
-    c.ui.new_tab_bar_open && crate::primitives::fade_label::arc_rows()
+    c.ui.new_tab_bar_open && arc_rows()
 }
 
 pub fn selected_tile(c: &Chrome) -> gpui::Div {
@@ -1207,6 +1204,7 @@ pub const PANE_INSET: f32 = ardia_theme::tokens::space::XS;
 pub const PANE_GAP: f32 = ardia_theme::tokens::space::XS;
 pub const GROUP_RING_WIDTH: f32 = 1.5;
 pub const GROUP_GLYPH: f32 = 13.0;
+pub const ARC_NEW_TAB_DROP: f32 = 0.5;
 pub const NEW_TAB_PLUS: f32 = 14.0;
 pub const NEW_TAB_PLUS_WEIGHT: crate::icon_picker::symbols::SymbolWeight =
     crate::icon_picker::symbols::SymbolWeight::Medium;
@@ -2181,7 +2179,7 @@ pub fn new_tab_row(c: &Chrome, at_list_end: bool) -> AnyElement {
         sidebar::row_height(),
         row_look::chrome_radius(),
         &p,
-        quiet,
+        quiet || arc_rows(),
     );
     let plus = if quiet {
         c.points(icon_size::S)
@@ -2340,6 +2338,9 @@ pub fn new_tab_row(c: &Chrome, at_list_end: bool) -> AnyElement {
                             div()
                                 .flex_1()
                                 .min_w_0()
+                                .when(arc_rows(), |label| {
+                                    label.relative().top(px(ARC_NEW_TAB_DROP))
+                                })
                                 .text_size(px(row_look::title_size(c)))
                                 .text_color(label_ink)
                                 .group_hover("new-tab-row", move |s| s.text_color(hover_ink))

@@ -73,7 +73,9 @@ fn sidebar_folder_ajar(
             .items_center()
             .justify_center()
             .child(
-                folder_art(id, open, look.icon_points(super::ARC_FOLDER_ART), palette).ajar(ajar),
+                folder_art(id, open, look.icon_points(super::ARC_FOLDER_ART), palette)
+                    .outline(super::ARC_FOLDER_OUTLINE)
+                    .ajar(ajar),
             )
             .into_any_element();
     }

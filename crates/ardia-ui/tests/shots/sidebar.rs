@@ -474,7 +474,7 @@ fn arc_tab(host: &MockUiHost, window: &WindowId, url: &str, title: &str) -> TabI
     tab
 }
 
-fn arc_tabs(host: &MockUiHost, window: &WindowId) {
+fn arc_tabs(host: &MockUiHost, window: &WindowId) -> (TabId, TabId) {
     let gmail = arc_tab(host, window, "https://mail.google.com/", "Gmail");
     let models = arc_tab(
         host,
@@ -486,7 +486,7 @@ fn arc_tabs(host: &MockUiHost, window: &WindowId) {
     arc_tab(host, window, "https://timeout.example/", "Timeout");
     let google = arc_tab(host, window, "https://www.google.com/", "Google");
     host.dispatch(Action::PinTabs {
-        tabs: vec![gmail, models],
+        tabs: vec![gmail.clone(), models],
         pin: Some(ardia_state::model::TabPin::Row),
     });
     host.dispatch(Action::GroupTabs {
@@ -508,7 +508,10 @@ fn arc_tabs(host: &MockUiHost, window: &WindowId) {
             },
         });
     }
-    host.dispatch(Action::ActivateTab { tab: google });
+    host.dispatch(Action::ActivateTab {
+        tab: google.clone(),
+    });
+    (gmail, google)
 }
 
 fn arc_space(host: &MockUiHost) {
@@ -541,6 +544,7 @@ pub(super) fn shoot_the_arc_peek() {
     assert!(parsed.problems.is_empty(), "{:?}", parsed.problems);
     ardia_theme::theme_file::set_base_theme(parsed.roles.clone());
     ardia_theme::theme_look::set_active_look(parsed.look);
+    let mut tabs = None;
     let mut shot = Shot::open(|host, window| {
         host.dispatch(Action::UpdateSettings {
             patch: SettingsPatch::new()
@@ -559,8 +563,9 @@ pub(super) fn shoot_the_arc_peek() {
             from_sync: false,
         });
         arc_space(host);
-        arc_tabs(host, window);
+        tabs = Some(arc_tabs(host, window));
     });
+    let (gmail, google) = tabs.expect("the tabs open");
     shot.cx
         .update_window(shot.handle, |_, window, _| window.toggle_fullscreen())
         .expect("the window goes full screen");
@@ -570,6 +575,10 @@ pub(super) fn shoot_the_arc_peek() {
     let space = bounds_of(&mut shot, "space-row");
     hover_and_rest(&mut shot, space.center());
     shot.film_frame("arc-space-hover", 0, 360, 600);
+    shot.act(Action::ActivateTab { tab: gmail });
+    shot.settle();
+    shot.film_frame("arc-pinned-active", 0, 360, 600);
+    shot.act(Action::ActivateTab { tab: google });
     let window = shot.window.clone();
     shot.act(Action::ToggleSidebar { window });
     shot.pointer(Point {

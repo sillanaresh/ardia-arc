@@ -61,6 +61,7 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use crate::content::toolbar::{sidebar_field_accessories, sidebar_field_extensions_shown};
+use crate::icon_picker::symbols::SymbolWeight;
 use crate::scale::px;
 use crate::window::place_at::PlaceAt;
 use ardia_state::ProfileId;
@@ -123,8 +124,9 @@ pub const ARC_CONTROL_GAP: f32 = 7.0;
 pub const ARC_CONTROL_PITCH: f32 = ARC_CONTROL_BOX + ARC_CONTROL_GAP;
 pub const ARC_EXTENSION_GAP: f32 = ARC_CONTROL_PITCH - (FIELD_CONTROL_BOX + ARC_CONTROL_BOX) / 2.0;
 pub const ARC_CONTROL_RIGHT: f32 = 8.0;
-pub const ARC_LINK_GLYPH: f32 = 14.5;
-pub const ARC_SITE_GLYPH: f32 = 17.5;
+pub const ARC_LINK_GLYPH: (f32, SymbolWeight) = (14.0, SymbolWeight::Medium);
+pub const ARC_LINK_RISE: f32 = 0.5;
+pub const ARC_SITE_GLYPH: (f32, SymbolWeight) = (17.5, SymbolWeight::Regular);
 
 pub fn arc_field_buttons() -> bool {
     ardia_theme::theme_look::shows(ARC_FIELD_PART)
@@ -715,7 +717,7 @@ fn field_control(
 fn arc_field_control(
     c: &Chrome,
     id: &'static str,
-    (glyph, glyph_size): (Icon, f32),
+    (glyph, (glyph_size, weight)): (Icon, (f32, SymbolWeight)),
     active: bool,
     tip: SharedString,
     msg: Msg,
@@ -726,7 +728,8 @@ fn arc_field_control(
             ARC_CONTROL_BOX,
             row_look::concentric(row_look::chrome_radius(), inset),
         )
-        .glyph(glyph_size);
+        .glyph(glyph_size)
+        .weight(weight);
     press_field_control(c, button, active, msg)
 }
 
@@ -881,17 +884,24 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
         );
     }
     if arc && shown.page {
-        trailing.push(arc_field_control(
-            c,
-            "field-copy",
-            (Icon::Link, ARC_LINK_GLYPH),
-            false,
-            crate::content::find_bar::with_shortcut(
-                "Copy URL",
-                crate::keybindings::hint(c.state, "copyUrl"),
-            ),
-            Msg::command("copyUrl"),
-        ));
+        trailing.push(
+            div()
+                .flex_none()
+                .relative()
+                .top(px(-ARC_LINK_RISE))
+                .child(arc_field_control(
+                    c,
+                    "field-copy",
+                    (Icon::Link, ARC_LINK_GLYPH),
+                    false,
+                    crate::content::find_bar::with_shortcut(
+                        "Copy URL",
+                        crate::keybindings::hint(c.state, "copyUrl"),
+                    ),
+                    Msg::command("copyUrl"),
+                ))
+                .into_any_element(),
+        );
     }
     if shown.page && !arc {
         let action = crate::content::toolbar::page_action(c, tab);

@@ -217,7 +217,9 @@ pub(crate) fn arc_folders() -> bool {
 pub const ARC_FOLDER_TITLE: f32 = 14.0;
 pub const ARC_FOLDER_TITLE_LINE: f32 = 19.0;
 pub const ARC_FOLDER_TITLE_GAP: f32 = TITLE_BOX_GAP + 3.0;
-pub const ARC_FOLDER_ART: f32 = 19.0;
+pub const ARC_FOLDER_ART: f32 = 19.8;
+pub const ARC_FOLDER_OUTLINE: f32 = 6.25;
+pub const ARC_FOLDER_RISE: f32 = 0.5;
 
 pub(crate) fn group_title(label: SharedString, color: Hsla, size: f32, height: f32) -> gpui::Div {
     weighted_group_title(
@@ -277,7 +279,7 @@ fn title(c: &Chrome, group: &TabGroup, label: SharedString) -> AnyElement {
             color,
             c.points(ARC_FOLDER_TITLE),
             c.points(ARC_FOLDER_TITLE_LINE),
-            FontWeight::BOLD,
+            FontWeight::SEMIBOLD,
             ARC_FOLDER_TITLE_GAP,
         )
     } else {
@@ -705,6 +707,7 @@ fn header(c: &Chrome, group: &Arc<TabGroup>, state: HeaderState) -> AnyElement {
             }
         })
         .when(into_now, |this| this.bg(p.tab_pressed))
+        .when(arc_folders(), |this| this.pb(px(ARC_FOLDER_RISE * 2.0)))
         .child(folder_or_icon_ajar(
             c,
             group.id.as_str(),

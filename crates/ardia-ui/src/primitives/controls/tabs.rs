@@ -52,9 +52,9 @@ impl TabControl {
         height: f32,
         corner: f32,
         p: &Palette,
-        quiet: bool,
+        bare: bool,
     ) -> Stateful<Div> {
-        Self::frame(id, height, corner).when(!quiet, |button| {
+        Self::frame(id, height, corner).when(!bare, |button| {
             button.bg(p
                 .pinned_resting
                 .opacity(ardia_theme::profile_theme::NEW_TAB_FILL_OPACITY))

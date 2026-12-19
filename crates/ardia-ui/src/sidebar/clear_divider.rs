@@ -3,9 +3,11 @@ use gpui::{
     AnyElement, FontWeight, Hsla, IntoElement, MouseButton, ParentElement, Styled, div, prelude::*,
 };
 
+use crate::icon_picker::symbols::SymbolWeight;
 use crate::look::Palette;
 use crate::msg::{MenuTarget, Msg};
 use crate::primitives::controls::{PushButton, QuietLinkSize, tooltip};
+use crate::primitives::fade_label::arc_rows;
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::tokens::icon_size;
 use crate::window::chrome::Chrome;
@@ -81,19 +83,36 @@ fn clear_button(c: &Chrome, glyph_shown: bool) -> AnyElement {
     let id = "clear-unpinned";
     divider_action(c, id, "Clear unpinned tabs", Msg::ClearUnpinned)
         .pl(px(ACTION_GAP))
+        .when(arc_rows(), |button| {
+            button
+                .font_weight(FontWeight::BOLD)
+                .relative()
+                .top(px(-ARC_CLEAR_SHIFT.1))
+                .left(px(ARC_CLEAR_SHIFT.0))
+        })
         .child(
-            reveal_when(div().flex_none(), glyph_shown).child(hover_glyph(
-                c,
-                Icon::ArrowDown,
-                icon_size::XS,
-                (8., 11.),
-                id,
-            )),
+            reveal_when(div().flex_none(), glyph_shown)
+                .when(glyph_shown && arc_rows(), |slot| {
+                    slot.ml(px(-ARC_ARROW_TUCK.0)).mr(px(-ARC_ARROW_TUCK.1))
+                })
+                .child(clear_arrow(c, id)),
         )
         .child("Clear")
         .into_any_element()
 }
 
+fn clear_arrow(c: &Chrome, group: &'static str) -> AnyElement {
+    let (size, weight) = if arc_rows() {
+        (icon_size::S, SymbolWeight::Bold)
+    } else {
+        (icon_size::XS, SymbolWeight::Regular)
+    };
+    weighted_hover_glyph(c, Icon::ArrowDown, size, weight, (8., 11.), group)
+}
+
+pub const ARC_CLEAR_SHIFT: (f32, f32) = (0.5, 1.0);
+pub const ARC_LINE_RISE: f32 = 0.5;
+pub const ARC_ARROW_TUCK: (f32, f32) = (3.0, 1.0);
 pub const LINE: f32 = 0.5;
 pub const LINE_GAP: f32 = 12.0;
 pub const ARC_LINE_OPACITY: f32 = 0.18;
@@ -117,8 +136,19 @@ pub fn hover_glyph(
     frame: (f32, f32),
     group: &'static str,
 ) -> AnyElement {
+    weighted_hover_glyph(c, glyph, size, SymbolWeight::Regular, frame, group)
+}
+
+fn weighted_hover_glyph(
+    c: &Chrome,
+    glyph: Icon,
+    size: f32,
+    weight: SymbolWeight,
+    frame: (f32, f32),
+    group: &'static str,
+) -> AnyElement {
     PushButton::quiet_link_glyph(group, frame, &label_palette(c), |ink| {
-        icon(glyph, size, ink).into_any_element()
+        icon(glyph, size, ink).weight(weight).into_any_element()
     })
     .into_any_element()
 }
@@ -212,8 +242,7 @@ pub fn clear_divider(c: &Chrome, profile: &ardia_state::ProfileId, clearable: us
     let key = c.window.id.as_str().to_owned();
     let redraw = crate::window::panes::redraw_part();
     let hovered = crate::sidebar::row_look::is_hovered(&key, DIVIDER_GROUP);
-    let arrow_shown = (hovered || sidebar_hovered(&key))
-        && !(crate::primitives::fade_label::arc_rows() && active_is_unpinned(c));
+    let arrow_shown = (hovered || sidebar_hovered(&key)) && !(arc_rows() && active_is_unpinned(c));
     div()
         .id("clear-divider")
         .on_hover(move |hovered, window, cx| {
@@ -242,7 +271,13 @@ pub fn clear_divider(c: &Chrome, profile: &ardia_state::ProfileId, clearable: us
                     .child(fold_button(c, collapsed)),
             )
         })
-        .child(div().flex_1().h(px(LINE)).bg(line_color(c)))
+        .child(
+            div()
+                .flex_1()
+                .h(px(LINE))
+                .bg(line_color(c))
+                .when(arc_rows(), |line| line.relative().top(px(-ARC_LINE_RISE))),
+        )
         .when(tidy, |this| {
             this.child(
                 reveal_when(div().flex_none(), hovered)

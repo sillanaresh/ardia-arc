@@ -48,7 +48,8 @@ git push mine HEAD:main
 - `try.sh` sets `ARDIA_FRAME_TAP`. Without it, a hidden window that is fully covered stops drawing, and captures show an empty command bar or old popovers. That looks like a bug and isn't one.
 - A hidden copy can't show full screen, menus, alerts or anything that needs focus. Only the owner can confirm those, so ask them to look.
 - The Arc look comes from the theme file, not from code defaults. A copy without `arc.json` shows Ardia's look.
-- For a picture without a running app, draw the window with `gpui::HeadlessAppContext`. `crates/ardia-app/tests/password_popover.rs` is a working example.
+- `scripts/personal/arc-shot.sh <label>` draws the Arc sidebar, command bar and menus without a running app, into `.context/shots`. Its sizes match a real Arc screenshot to the pixel, so measure there before changing a size.
+- For any other picture without a running app, draw the window with `gpui::HeadlessAppContext`. `crates/ardia-app/tests/password_popover.rs` is a working example.
 
 ## Bringing in Ardia's latest code
 
@@ -59,7 +60,8 @@ git push mine HEAD:main
 5. Bring the name back. Cherry-pick the reverted commit without committing, then run `python3 scripts/personal/rename.py`, which also renames Ardia's new text. Read its diff. New file paths may need a line in `BARE`, and new technical names may need a rule in `KEEP`.
 6. If the engine changed, `engine/engine-key.sh --platform macos` prints a new key. When `packages/ardiacore/prebuilt-engines.tsv` has no row for it, find the matching `engine-<first 12 characters>` release on Ardia's GitHub and add a row. Check that the checksum matches both GitHub's digest and the published `.sha256` file. Never build Chromium for this.
 7. Run the tests for the crates you merged. Many new Ardia tests expect Ardia's own sizes or timing. Change those numbers only after you have confirmed that the Lucius behaviour is the intended one.
-8. Build, try the Arc layout, install, push, and tell the owner the Chromium version and anything that now behaves differently.
+8. Draw the Arc sidebar with `scripts/personal/arc-shot.sh <label>` and compare `arc-pinned-active` with the drawing from before the merge. Tests don't notice a lost Arc detail: the Chromium 159 update quietly gave the New Tab row a fill that Arc doesn't have, and the owner found it.
+9. Build, try the Arc layout, install, push, and tell the owner the Chromium version and anything that now behaves differently.
 
 Look at changed defaults as well: `git diff lucius-before-update HEAD -- crates/ardia-state/src/settings.rs`. Tell the owner about any they would notice.
 

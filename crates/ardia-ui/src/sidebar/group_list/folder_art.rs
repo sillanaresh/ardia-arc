@@ -444,6 +444,7 @@ pub struct FolderArt {
     id: ElementId,
     open: bool,
     ajar: bool,
+    outline: f32,
     side: f32,
     palette: FolderPalette,
 }
@@ -458,12 +459,18 @@ pub fn folder_art(
         id: id.into(),
         open,
         ajar: false,
+        outline: STROKE_WIDTH,
         side,
         palette,
     }
 }
 
 impl FolderArt {
+    pub fn outline(mut self, units: f32) -> Self {
+        self.outline = units;
+        self
+    }
+
     pub fn ajar(mut self, ajar: bool) -> Self {
         self.ajar = ajar;
         self
@@ -554,9 +561,10 @@ impl Element for FolderArt {
         let u = smoothstep(*progress);
         let rear = blend(&REAR_CLOSED, &REAR_OPEN, u);
         let front = blend(&FRONT_CLOSED, &FRONT_OPEN, u);
+        let outline = self.outline;
         let stroke_style = || {
             PathStyle::Stroke(StrokeOptions {
-                line_width: STROKE_WIDTH * unit,
+                line_width: outline * unit,
                 line_join: LineJoin::Round,
                 ..StrokeOptions::default()
             })
