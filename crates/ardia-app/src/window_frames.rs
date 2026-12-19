@@ -19,6 +19,7 @@ pub const FRAME_REPORT_DELAY: Duration = Duration::from_millis(250);
 pub const AUX_FRAME_SAVE_DELAY: Duration = Duration::from_millis(300);
 pub const LAST_FRAME_KEY: &str = "ArdiaLastWindowFrame";
 pub const LITTLE_ARDIA_MAX_SHARE: f64 = 0.8;
+pub const NEW_WINDOW_SIZE: [f64; 2] = [1360.0, 860.0];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrameChange {
@@ -43,6 +44,10 @@ pub fn reportable(full_screen: bool, has_parent: bool) -> bool {
 
 pub fn fitted(placed: Option<[f64; 2]>, size: [f64; 2]) -> bool {
     placed == Some(size)
+}
+
+pub fn never_resized(size: [f64; 2]) -> bool {
+    size == NEW_WINDOW_SIZE
 }
 
 pub fn records_last_frame(kind: WindowKind) -> bool {

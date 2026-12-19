@@ -24,6 +24,7 @@ pub struct FullScreenRestore {
     focus: Option<WindowId>,
     toggled: bool,
     opened_full: Option<WindowId>,
+    retries: bool,
 }
 
 impl gpui::Global for FullScreenRestore {}
@@ -63,6 +64,7 @@ impl FullScreenRestore {
         self.turn_since = Some(now);
         self.focus = focus;
         self.toggled = self.entering.is_some();
+        self.retries = self.toggled;
     }
 
     pub fn retain(&mut self, alive: impl Fn(&WindowId) -> bool, now: Instant) {
@@ -106,6 +108,10 @@ impl FullScreenRestore {
                     Turn::Enter
                 }
                 Some(at) if now.saturating_duration_since(at) >= ENTER_TIMEOUT => {
+                    if std::mem::take(&mut self.retries) {
+                        self.entering = Some(now);
+                        return Turn::Enter;
+                    }
                     self.next_turn(now);
                     Turn::GiveUp(front)
                 }
@@ -153,7 +159,7 @@ mod tests {
     }
 
     #[test]
-    fn a_window_opened_in_full_screen_is_waited_for_and_never_toggled_again() {
+    fn a_window_opened_in_full_screen_is_waited_for_and_asked_once_more_if_it_never_gets_there() {
         let now = Instant::now();
         let mut restore = FullScreenRestore::default();
         restore.opened_full(id("only"));
@@ -165,10 +171,18 @@ mod tests {
         let mut stuck = FullScreenRestore::default();
         stuck.opened_full(id("only"));
         stuck.arm(vec![id("only")], None, now);
+        let retried = now + ENTER_TIMEOUT;
+        assert_eq!(stuck.step(&id("only"), false, retried), Turn::Enter);
+        assert_eq!(stuck.step(&id("only"), false, retried), Turn::Hold);
         assert_eq!(
-            stuck.step(&id("only"), false, now + ENTER_TIMEOUT),
+            stuck.step(&id("only"), false, retried + ENTER_TIMEOUT),
             Turn::GiveUp(id("only"))
         );
+        let mut late = FullScreenRestore::default();
+        late.opened_full(id("only"));
+        late.arm(vec![id("only")], None, now);
+        assert_eq!(late.step(&id("only"), false, retried), Turn::Enter);
+        assert_eq!(late.step(&id("only"), true, retried), Turn::Record);
         let mut other = FullScreenRestore::default();
         other.opened_full(id("elsewhere"));
         other.arm(vec![id("only")], None, now);

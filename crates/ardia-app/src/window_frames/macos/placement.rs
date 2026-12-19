@@ -200,10 +200,29 @@ unsafe fn place_main(window: *mut AnyObject, frame: Option<Frame>, display: Opti
             let top_left = NSPoint::new(from.origin.x, from.origin.y + from.size.height);
             let next: NSPoint = msg_send![window, cascadeTopLeftFromPoint: top_left];
             let _: () = msg_send![window, setFrameTopLeftPoint: next];
+            return;
         } else if let Some(last) = saved_string(window_frames::LAST_FRAME_KEY) {
             let _: () = msg_send![window, setFrameFromString: &*last];
         } else {
             let _: () = msg_send![window, center];
+        }
+        fill_screen_if_never_resized(window);
+    }
+}
+
+unsafe fn fill_screen_if_never_resized(window: *mut AnyObject) {
+    unsafe {
+        let now: NSRect = msg_send![window, frame];
+        if !window_frames::never_resized([now.size.width, now.size.height]) {
+            return;
+        }
+        let mut screen: *mut AnyObject = msg_send![window, screen];
+        if screen.is_null() {
+            screen = main_screen();
+        }
+        if !screen.is_null() {
+            let visible: NSRect = msg_send![screen, visibleFrame];
+            let _: () = msg_send![window, setFrame: visible, display: false];
         }
     }
 }

@@ -540,6 +540,35 @@ mod macos {
         drain_main_queue();
     }
 
+    fn never_resized_windows_fill_the_screen(run: &mut Run) {
+        let untouched = window(0.0, 0.0, 1360.0, 860.0, TITLED);
+        let placed = |target, frame| {
+            ardia_app::window_frames::place(
+                handle(target),
+                &ardia_app::window_frames::Placement {
+                    frame: Some(frame),
+                    ..main_placement()
+                },
+            );
+        };
+        placed(untouched, Frame::new(76.0, 82.0, 1360.0, 860.0));
+        let filled = frame(untouched).size;
+        run.check(
+            "a window still at the size new windows get opens as large as the screen",
+            visible_room(untouched)
+                .is_none_or(|[width, height]| filled.width == width && filled.height == height),
+        );
+        close(untouched);
+        let chosen = window(0.0, 0.0, 1360.0, 860.0, TITLED);
+        placed(chosen, Frame::new(120.0, 120.0, 900.0, 600.0));
+        let kept = frame(chosen).size;
+        run.check(
+            "a window someone resized opens at that size",
+            kept.width == 900.0 && kept.height == 600.0,
+        );
+        close(chosen);
+    }
+
     fn utility_windows(run: &mut Run) {
         use ardia_app::window_frames::{place_utility, rescale_utility};
         use ardia_ui::UtilityWindowKind;
@@ -1116,6 +1145,7 @@ mod macos {
         close(native);
         drain_main_queue();
 
+        never_resized_windows_fill_the_screen(&mut run);
         utility_windows(&mut run);
         restore_minimized_destination(&mut run);
         window_manager_roles(&mut run);

@@ -88,7 +88,12 @@ impl Default for CoordinatorConfig {
             hosts_native_windows: false,
             background: false,
             onboarding: false,
-            default_frame: Rect::new(0.0, 0.0, 1360.0, 860.0),
+            default_frame: Rect::new(
+                0.0,
+                0.0,
+                crate::window_frames::NEW_WINDOW_SIZE[0],
+                crate::window_frames::NEW_WINDOW_SIZE[1],
+            ),
             data_dir: None,
             scratch: false,
             data_dir_from_env: false,
