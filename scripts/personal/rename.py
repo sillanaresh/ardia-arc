@@ -19,7 +19,7 @@ KEEP = re.compile(
     r"|Ardia (Connected Accounts|Plugins|Shared|Share Staging|Translate|Notifications\.lnk|secret$)"
     r"|^Ardia $|^Ardia _"
     r"|report server|liking Ardia|approve Ardia|opened today|Ardia's (catalog|signed list|official|repository|rpm)"
-    r"|official Ardia|Official Ardia|\.rpm|Ardia service",
+    r"|official Ardia|Official Ardia|update from Ardia|\.rpm|Ardia service",
 )
 
 BARE = {

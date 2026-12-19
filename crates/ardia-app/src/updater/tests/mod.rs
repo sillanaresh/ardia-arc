@@ -687,3 +687,10 @@ fn transfer_install_when_ready_moves_only_matching_session_request() {
     assert!(take_install_when_ready_for(Some(2)));
     assert!(!install_when_ready());
 }
+
+#[test]
+fn a_press_on_check_for_updates_warns_what_an_ardia_update_would_undo() {
+    assert!(NOT_SET_UP_DETAIL.contains("An update from Ardia would replace Lucius"));
+    assert!(NOT_SET_UP_DETAIL.contains("lose all the changes"));
+    assert!(NOT_SET_UP_DETAIL.contains("say “update Lucius”"));
+}

@@ -14,6 +14,8 @@ use crate::settings::SettingsWindowView;
 pub const COMMAND: &str = "settings:updates:";
 pub const APP: &str = "Lucius";
 pub const NOT_SET_UP: &str = "Updates aren't set up for this build.";
+pub const UPDATED_BY_AGENT: &str =
+    "To update, open the Lucius project in your coding agent and say “update Lucius”.";
 pub const FOLLOW_EVERY: Duration = Duration::from_millis(400);
 pub const FOLLOW_FOR: Duration = Duration::from_secs(120);
 pub const FOLLOW_UPDATE_EVERY: Duration = Duration::from_millis(2_000);
@@ -354,7 +356,7 @@ pub fn header_detail(view: &SettingsWindowView, title: &str) -> Option<&'static 
     if title != "Updates" {
         return None;
     }
-    not_set_up(view.host.updater().as_ref())
+    not_set_up(view.host.updater().as_ref()).map(|_| UPDATED_BY_AGENT)
 }
 
 pub fn not_set_up(state: Option<&UpdaterState>) -> Option<&'static str> {

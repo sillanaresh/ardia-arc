@@ -56,7 +56,8 @@ pub const SHOWN_DEFAULTS_KEY: &str = "ACUpdateButtonShownVersion";
 pub const FIRST_TICK_AFTER: Duration = Duration::from_secs(10);
 pub const SPARKLE_START_DELAY: Duration = Duration::from_secs(3);
 pub const BUSY_RETRY_AFTER: Duration = Duration::from_secs(60);
-pub const NOT_SET_UP_TITLE: &str = "Updates aren't set up for this build";
+pub const NOT_SET_UP_TITLE: &str = "Lucius can't be updated from here";
+pub const NOT_SET_UP_DETAIL: &str = "An update from Ardia would replace Lucius, and you would lose all the changes made for you. Nothing has been changed.\n\nTo update, open the Lucius project in your coding agent and say “update Lucius”.";
 
 static RETRIES_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 

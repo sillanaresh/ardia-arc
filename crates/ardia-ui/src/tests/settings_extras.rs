@@ -216,7 +216,7 @@ fn updates_rows_follow_the_old_unconfigured_build(cx: &mut TestAppContext) {
     let detail = handle.read_view(cx, |view, _| {
         crate::settings::updates::header_detail(view, "Updates")
     });
-    assert_eq!(detail, Some(crate::settings::updates::NOT_SET_UP));
+    assert_eq!(detail, Some(crate::settings::updates::UPDATED_BY_AGENT));
     host.take_calls();
     send(cx, handle, "settings:updates:auto:false");
     send(cx, handle, "settings:updates:channel:stable");

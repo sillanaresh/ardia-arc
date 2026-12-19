@@ -226,14 +226,8 @@ pub fn show_not_set_up() {
     let Some(alert) = alert else {
         return;
     };
-    let name: Retained<NSString> = unsafe {
-        let info: Retained<AnyObject> = msg_send![class!(NSProcessInfo), processInfo];
-        msg_send![&*info, processName]
-    };
     let title = NSString::from_str(super::NOT_SET_UP_TITLE);
-    let detail = NSString::from_str(&format!(
-        "This copy of {name} doesn't have an update feed, so it can't check for new versions. Get newer versions from wherever you got this one."
-    ));
+    let detail = NSString::from_str(super::NOT_SET_UP_DETAIL);
     let ok = NSString::from_str("OK");
     unsafe {
         let _: () = msg_send![&*alert, setMessageText: &*title];
