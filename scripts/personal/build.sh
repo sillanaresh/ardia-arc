@@ -42,4 +42,4 @@ if [[ "$code" != 0 ]]; then
   exit "$code"
 fi
 scripts/personal/personalize-build.sh
-echo "Built. Quit Lucius, then run scripts/personal/install.sh"
+echo "Built. Run scripts/personal/install.sh. It waits for Lucius to close if it is open."

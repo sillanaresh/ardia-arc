@@ -15,7 +15,7 @@ There are two kinds of update, and both arrive the same way:
 | Security fixes, new Chromium versions and new Ardia features | Ardia publishes them. An agent merges them into this repository. |
 | Arc look, extra features and fixes made for Lucius | An agent writes them in this repository. |
 
-To update, open this repository in a coding agent and say "update Lucius". The agent merges, builds and tests. You then quit Lucius, and the agent installs the new version.
+To update, open this repository in a coding agent and say "update Lucius". The agent merges, builds and tests. The new version then waits until you close Lucius, and goes in by itself. Open Lucius again and you are on the new one. If you restart your Mac before closing Lucius, ask the agent to install again.
 
 Ask for an update every two weeks or so, and whenever Chrome announces an important security fix. Nothing in Lucius tells you when one is due.
 

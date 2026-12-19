@@ -34,12 +34,13 @@ scripts/personal/build.sh            # release build, then names, brands and sig
 scripts/personal/try.sh start https://example.com
 scripts/personal/try.sh shot target/try.png
 scripts/personal/try.sh stop
-scripts/personal/install.sh          # refuses while Lucius is open
+scripts/personal/install.sh          # installs now, or by itself when Lucius is next closed
 git push mine HEAD:main
 ```
 
 - `build.sh` stops at 30% battery (`LUCIUS_BATTERY_FLOOR` changes it). It writes `target/personal-build.log` and leaves the app at `target/personal.noindex/Ardia.app`.
 - `personalize-build.sh` sets the name, removes Ardia's update feed, rewrites Chromium's own text and logos through `brand-engine.py`, and signs with the owner's Apple Development certificate. Keep the same certificate and bundle id, or the Mac asks for keychain access again.
+- `install.sh` never replaces a running app. While Lucius is open it prepares the new version, leaves a small process waiting for Lucius to close, and swaps the apps with a rename. The owner asked for this, so run it after a good build without asking them to quit first. The result is in `target/personal-install.log`. A restart of the Mac ends the wait, so run it again.
 - `install.sh` moves the old app and `~/.config/ardia` to `~/ardia-backup.noindex/<stamp>`, then rewrites the `arc` theme and a few settings. A change to the theme belongs in this script, or the next install undoes it.
 - Keep every extra copy of the app inside a `.noindex` folder, so Spotlight shows only one.
 
