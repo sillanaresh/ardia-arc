@@ -213,9 +213,23 @@ unsafe fn place_main(window: *mut AnyObject, frame: Option<Frame>, display: Opti
 unsafe fn fill_screen_if_never_resized(window: *mut AnyObject) {
     unsafe {
         let now: NSRect = msg_send![window, frame];
-        if !window_frames::never_resized([now.size.width, now.size.height]) {
-            return;
+        if window_frames::never_resized([now.size.width, now.size.height]) {
+            fill_screen(window);
         }
+    }
+}
+
+const NO_OPENING_ANIMATION: isize = 2;
+
+unsafe fn open_at_full_size(window: *mut AnyObject) {
+    unsafe {
+        fill_screen(window);
+        let _: () = msg_send![window, setAnimationBehavior: NO_OPENING_ANIMATION];
+    }
+}
+
+unsafe fn fill_screen(window: *mut AnyObject) {
+    unsafe {
         let mut screen: *mut AnyObject = msg_send![window, screen];
         if screen.is_null() {
             screen = main_screen();
@@ -239,6 +253,9 @@ pub fn place(handle: NativeWindowHandle, placement: &Placement<'_>) -> Option<[f
             place_small(window, placement.little_size, placement.pointer)
         } else {
             place_main(window, placement.frame, placement.display);
+            if placement.full_screen {
+                open_at_full_size(window);
+            }
             None
         }
     };

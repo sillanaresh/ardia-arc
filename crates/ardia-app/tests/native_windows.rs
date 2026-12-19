@@ -68,6 +68,7 @@ mod macos {
             display: None,
             little_size: [900.0, 640.0],
             pointer: None,
+            full_screen: false,
         }
     }
 
@@ -567,6 +568,24 @@ mod macos {
             kept.width == 900.0 && kept.height == 600.0,
         );
         close(chosen);
+        let leaving_small = window(0.0, 0.0, 1360.0, 860.0, TITLED);
+        ardia_app::window_frames::place(
+            handle(leaving_small),
+            &ardia_app::window_frames::Placement {
+                frame: Some(Frame::new(120.0, 120.0, 900.0, 600.0)),
+                full_screen: true,
+                ..main_placement()
+            },
+        );
+        let opened = frame(leaving_small).size;
+        let behavior: isize = unsafe { msg_send![leaving_small, animationBehavior] };
+        run.check(
+            "a window saved in full screen opens at full size without growing from its smaller one",
+            behavior == 2
+                && visible_room(leaving_small)
+                    .is_none_or(|[width, height]| opened.width == width && opened.height == height),
+        );
+        close(leaving_small);
     }
 
     fn utility_windows(run: &mut Run) {

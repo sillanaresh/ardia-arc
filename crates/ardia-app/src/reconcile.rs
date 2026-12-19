@@ -578,6 +578,7 @@ impl AppCoordinator {
                                 display: window.display.as_deref(),
                                 little_size: state.settings.little_ardia_size,
                                 pointer: window.chrome.link_pointer,
+                                full_screen: window.is_full_screen() && !self.config.background,
                             },
                         )
                     });
