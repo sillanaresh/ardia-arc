@@ -1,0 +1,86 @@
+# Lucius
+
+Lucius is a personal Mac browser that looks and works like Arc. It is built from [Ardia](https://github.com/ardia-browser/ardia), an open source browser that runs on Chromium, the same engine as Chrome.
+
+This page explains what is different from Ardia, how updates work, and how to go back to an older version. If you are an AI agent about to change or update Lucius, read [`.agents/guides/lucius.md`](.agents/guides/lucius.md) as well.
+
+## How updates work
+
+Lucius does not update itself. Ardia has its own updater, but it is switched off in Lucius. If it were on, it would replace Lucius with plain Ardia and remove every change listed below.
+
+There are two kinds of update, and both arrive the same way:
+
+| What changes | Where it comes from |
+| --- | --- |
+| Security fixes, new Chromium versions and new Ardia features | Ardia publishes them. An agent merges them into this repository. |
+| Arc look, extra features and fixes made for Lucius | An agent writes them in this repository. |
+
+To update, open this repository in a coding agent and say "update Lucius". The agent merges, builds and tests. You then quit Lucius, and the agent installs the new version.
+
+Ask for an update every two weeks or so, and whenever Chrome announces an important security fix. Nothing in Lucius tells you when one is due.
+
+Never install Ardia from its website on the same Mac. Ardia and Lucius share the same data folder, so running both can damage your tabs and settings.
+
+## What is different from Ardia
+
+### The Arc look
+
+- The sidebar matches Arc's sizes, fonts, icons, colours and spacing. These were measured from screen recordings of Arc.
+- The space name sits above the pinned tabs. Click it to fold or unfold them.
+- Folders, tab rows, the Clear line and the New Tab row look and behave like Arc's.
+- The address field is in the sidebar, with Copy Link and Site Controls.
+- The command bar (⌘T) floats over the page, and ⌘L opens over the address field. Both list the tabs you already have open, not sites from your history.
+- When the sidebar is hidden, move the pointer to the left edge to see it.
+- Copying an address shows Arc's "Copied Current URL" message.
+
+### Extra features
+
+| Feature | Where to find it |
+| --- | --- |
+| Snooze Tab: close a tab and have it come back later | Right-click a tab |
+| Auto Reload: reload a tab every few minutes | Right-click a tab |
+| Watch for Changes: get a notification when a page or a price changes | Right-click a tab |
+| Highlights: mark text that stays marked when you return | Select text, then ⌃⌘H |
+| Search your highlights | Type `hl` and a space in the command bar |
+| Copy Highlights | Command bar |
+| Copy Page as Markdown: copy a clean version of a page for notes or an AI chat | Command bar |
+| QR code for the page | Right-click a tab, or the command bar |
+| Open every link in selected text | Select text, then right-click |
+| Only the tab in front plays sound | Settings › Tabs |
+| Mute Other Tabs | Right-click a tab while another tab plays sound |
+| Go to Tab Playing Sound | Command bar |
+| Close every tab from one site, or tabs not viewed in a week | Right-click a tab › Close Tabs |
+| Sort tabs by when you last viewed them | Sidebar menu › Sort Tabs |
+| Copy the links of all open tabs | Sidebar menu, or the command bar |
+| Duplicate a tab in an incognito window | Right-click a tab and hold ⌥ |
+
+### Name, icon and windows
+
+- The app is called Lucius and has the Armor bat icon. The bat is an original drawing.
+- If you quit in full screen, Lucius opens in full screen. A window you have never resized opens as large as the screen.
+
+## Names that still say Ardia
+
+Some names have to stay the same, because changing them would sign you out of websites or lose your data:
+
+- the data folder, `~/Library/Application Support/com.ardia.browser`
+- the settings folder, `~/.config/ardia`
+- the "Ardia Safe Storage" item in your keychain, which protects your saved passwords and cookies
+- the `ardia` command
+
+## Going back to an older version
+
+Each install first moves the app you had into `~/ardia-backup.noindex`, in a folder named after the date and time. The installer prints the exact command to go back. It looks like this, with the folder name filled in:
+
+```sh
+rm -rf "/Applications/Lucius.app" && mv ~/ardia-backup.noindex/<date-time>/Lucius.app /Applications/Lucius.app
+```
+
+Quit Lucius before you run it. The backup holds the app and your settings folder. It does not hold your tabs, history or passwords, which stay in the data folder.
+
+Each backup takes a lot of disk space. You can delete old ones once the new version works well for you.
+
+## What is still waiting
+
+- **Passkeys with Touch ID.** Apple has to approve a special permission for Lucius. Until then, websites ask for a phone and Bluetooth instead.
+- **A built-in agent.** This is an idea for later. No work has started.

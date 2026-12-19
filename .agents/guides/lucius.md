@@ -1,0 +1,108 @@
+# Lucius: the personal Arc-style build
+
+This repository is a fork of Ardia. It builds **Lucius**, one person's daily browser on macOS (Apple Silicon). `LUCIUS.md` explains it to the owner. This guide is for the agent doing the work.
+
+The rest of `AGENTS.md` was written for the Ardia project. Where it talks about issues, pull requests, reviewers, the Land gate, releases or CI, skip it: none of that runs here. Its rules on focus, user data, comments and attribution still apply.
+
+## The goal, in order
+
+1. The browser stays safe and working. It holds real logins, tabs and passwords.
+2. It looks and feels like Arc. Arc shuts down on 22 December 2026 and can't be measured after that. The sizes in the code are the record. Don't round them, tidy them or swap them for Ardia's design tokens.
+3. It has the latest Chromium security fixes.
+4. It gains small, useful features.
+
+## Working with the owner
+
+- Make the routine choices yourself. Explain results in short, plain sentences, without jargon.
+- Run only the tests a change needs, and run them once. Don't leave background jobs running.
+- Say plainly what you checked and what you couldn't. Don't report something as fixed if you only reasoned about it.
+- The owner's Lucius is usually open. Never quit it, replace it, drive it or write to its data folder. Install only when it is closed.
+- Don't raise the "Ardia Safe Storage" keychain prompt. It doesn't come back after normal rebuilds.
+
+## Repository rules
+
+- `mine` is the owner's public repository, `sillanaresh/ardia-arc`. Push with `git push mine HEAD:main`.
+- `origin` is Ardia. Fetch from it. Never push to it or open anything on it.
+- Commit with the owner's GitHub noreply address, the one on existing commits. Never use their personal address.
+- The repository is public. Keep recordings, screenshots of real pages, tokens and personal details out of it.
+- Don't rename the repository until Apple answers the passkey request, which links to it.
+
+## Build, try, install
+
+```sh
+scripts/personal/build.sh            # release build, then names, brands and signs it
+scripts/personal/try.sh start https://example.com
+scripts/personal/try.sh shot target/try.png
+scripts/personal/try.sh stop
+scripts/personal/install.sh          # refuses while Lucius is open
+git push mine HEAD:main
+```
+
+- `build.sh` stops at 30% battery (`LUCIUS_BATTERY_FLOOR` changes it). It writes `target/personal-build.log` and leaves the app at `target/personal.noindex/Ardia.app`.
+- `personalize-build.sh` sets the name, removes Ardia's update feed, rewrites Chromium's own text and logos through `brand-engine.py`, and signs with the owner's Apple Development certificate. Keep the same certificate and bundle id, or the Mac asks for keychain access again.
+- `install.sh` moves the old app and `~/.config/ardia` to `~/ardia-backup.noindex/<stamp>`, then rewrites the `arc` theme and a few settings. A change to the theme belongs in this script, or the next install undoes it.
+- Keep every extra copy of the app inside a `.noindex` folder, so Spotlight shows only one.
+
+### Traps when trying a build
+
+- `try.sh` sets `ARDIA_FRAME_TAP`. Without it, a hidden window that is fully covered stops drawing, and captures show an empty command bar or old popovers. That looks like a bug and isn't one.
+- A hidden copy can't show full screen, menus, alerts or anything that needs focus. Only the owner can confirm those, so ask them to look.
+- The Arc look comes from the theme file, not from code defaults. A copy without `arc.json` shows Ardia's look.
+- For a picture without a running app, draw the window with `gpui::HeadlessAppContext`. `crates/ardia-app/tests/password_popover.rs` is a working example.
+
+## Bringing in Ardia's latest code
+
+1. Tag the installed source: `git tag lucius-before-update`. Branch from it.
+2. `git fetch origin main`. Read what changed in the sidebar, command bar, windows and engine.
+3. Revert the rename first. It is the newest commit titled "Call the … build Lucius …", and it touches hundreds of files that would otherwise conflict.
+4. Merge `origin/main`. Expect real conflicts in `crates/ardia-ui/src/sidebar`, `crates/ardia-ui/src/omnibox`, `crates/ardia-ui/src/window`, the settings list and the tab menus. Take Ardia's structure, then put Lucius's sizes and behaviour back into it.
+5. Bring the name back. Cherry-pick the reverted commit without committing, then run `python3 scripts/personal/rename.py`, which also renames Ardia's new text. Read its diff. New file paths may need a line in `BARE`, and new technical names may need a rule in `KEEP`.
+6. If the engine changed, `engine/engine-key.sh --platform macos` prints a new key. When `packages/ardiacore/prebuilt-engines.tsv` has no row for it, find the matching `engine-<first 12 characters>` release on Ardia's GitHub and add a row. Check that the checksum matches both GitHub's digest and the published `.sha256` file. Never build Chromium for this.
+7. Run the tests for the crates you merged. Many new Ardia tests expect Ardia's own sizes or timing. Change those numbers only after you have confirmed that the Lucius behaviour is the intended one.
+8. Build, try the Arc layout, install, push, and tell the owner the Chromium version and anything that now behaves differently.
+
+Look at changed defaults as well: `git diff lucius-before-update HEAD -- crates/ardia-state/src/settings.rs`. Tell the owner about any they would notice.
+
+## Where things are
+
+| Part | Files |
+| --- | --- |
+| Arc look switches (`spaceName`, `arcFolders`, `arcCommandBar`, `arcFieldButtons`, `arcRows`, `arcToolbar`, `arcToast`) | `crates/ardia-theme/src/theme_look.rs`, switched on by `scripts/personal/install.sh` |
+| Sidebar, space name row, footer | `crates/ardia-ui/src/sidebar`, `sidebar/space_row.rs` |
+| Command bar and address dropdown | `crates/ardia-ui/src/omnibox/view.rs`, `omnibox/view/arc.rs` |
+| Copied Current URL message | `crates/ardia-ui/src/popovers/arc_toast.rs` |
+| Snooze Tab | `crates/ardia-state/src/snooze.rs`, `crates/ardia-app/src/snooze_waker.rs` |
+| Auto Reload | `crates/ardia-state/src/auto_reload.rs`, `crates/ardia-app/src/auto_reloader.rs` |
+| Watch for Changes | `crates/ardia-state/src/page_watch.rs`, `crates/ardia-app/src/page_watcher.rs` |
+| Highlights, Copy Page as Markdown | `crates/ardia-app/src/highlights.rs`, `crates/ardia-app/src/page_markdown.rs`, `crates/ardia-app/assets/reader` |
+| QR code | `crates/ardia-ui/src/qr_code.rs`, `crates/ardia-ui/src/site/qr_panel.rs` |
+| Opening in full screen, screen-sized windows | `crates/ardia-ui/src/window/full_screen_restore.rs`, `crates/ardia-app/src/window_frames/macos/placement.rs` |
+| Name and icon | `scripts/personal/rename.py`, `scripts/personal/brand-engine.py`, `assets/brand/lucius` (`build.py` redraws every size), `crates/ardia-theme/src/winter_icon.rs` |
+
+## Names that must stay Ardia
+
+Changing any of these loses data or signs the owner out:
+
+- the bundle id and data folder `com.ardia.browser`, and the settings folder `~/.config/ardia`
+- the keychain items "Ardia Safe Storage", "Ardia Connected Accounts" and "Ardia Plugins"
+- the folders "Ardia Sync", "Ardia Shared", "Ardia Share Staging" and "Ardia Translate", and profile folders that start with "Ardia "
+- the `ardia` command and process name
+- the App ID `io.github.sillanaresh.ardia`, which is waiting for Apple
+- text about the Ardia project's own catalog, report server and usage counts
+
+## Decisions already made
+
+| Decision | Why |
+| --- | --- |
+| Stay on Ardia instead of moving to another Arc-style browser | It has the closest base and frequent Chromium updates, and the Arc work is already in it |
+| Arc parts are switches in the theme file | Ardia's own look keeps working, so merges and tests stay manageable |
+| Ardia's updater is removed from the app | An update from Ardia would replace Lucius |
+| `ArdiaLoginKeychain` is set in the app's `Info.plist` | Without it a personal build can't read saved passwords and signs the owner out everywhere |
+| New lists in the command bar show open tabs, not history | Arc does this, and the owner noticed sites they had never opened |
+| `appIconTintWithTheme` is off by default | The Dock keeps the Armor icon |
+| Snoozed, watched and auto-reloading tabs never sync | They belong to this Mac only |
+
+## Waiting or planned
+
+- **Passkeys.** Apple must approve `com.apple.developer.web-browser.public-key-credential` for `io.github.sillanaresh.ardia`. Then the owner makes a macOS App Development profile with that App ID. Run `ARDIA_PROVISIONING_PROFILE=<file> scripts/personal/personalize-build.sh`, then install. `ArdiaActsAs` keeps the existing data folder. Afterwards the owner sets Lucius as the default browser again and allows the keychain prompt and the camera, microphone and notification prompts once more.
+- **A built-in agent.** Only when the owner asks. It must not use a paid API. It should run on Claude Code, reuse the backend of the owner's Wingbeat project, and not look like Claude Code. Start with what it would be used for.

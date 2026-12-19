@@ -7,7 +7,8 @@
 <p align="center">
   A personal browser that looks and feels like Arc, on real Chromium.<br>
   Built on <a href="https://github.com/ardia-browser/ardia">Ardia</a>, free and open source under the same licenses (see <a href="NOTICE">NOTICE</a>).<br>
-  Not made or supported by the Ardia project. There are no downloads: build it yourself with <code>scripts/personal</code>.
+  Not made or supported by the Ardia project. There are no downloads: build it yourself with <code>scripts/personal</code>.<br>
+  <a href="LUCIUS.md">What is different, how updates work and how to go back</a>
 </p>
 
 Everything below is Ardia's own README.
