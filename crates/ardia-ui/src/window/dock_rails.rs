@@ -4,7 +4,7 @@ use ardia_state::docks::{DockEdge, DockOp, Docks};
 use ardia_state::{Action, WindowId};
 use gpui::{
     AnyElement, App, Context, DragMoveEvent, IntoElement, ParentElement, Render, SharedString,
-    Styled, Window, div, prelude::*,
+    Styled, Subscription, Window, div, prelude::*,
 };
 
 use crate::UiHost;
@@ -12,8 +12,35 @@ use crate::chrome_slots::{self, DockPanel, SlotId};
 use crate::look::Palette;
 use crate::primitives::tokens::space;
 use crate::scale::px;
+use crate::window::browser_window::BrowserWindowView;
 use crate::window::layout::{ChromeLayout, Rect};
 use crate::window::place_at::PlaceAt;
+
+#[derive(Default)]
+pub struct DockFocus {
+    shown: usize,
+    closed: bool,
+    lost: Option<Subscription>,
+}
+
+impl DockFocus {
+    pub(crate) fn watch(window: &mut Window, cx: &mut Context<BrowserWindowView>) -> Self {
+        DockFocus {
+            lost: Some(cx.on_focus_lost(window, |view, window, cx| {
+                if std::mem::take(&mut view.dock_focus.closed) {
+                    view.refocus_page(window, cx);
+                }
+            })),
+            ..DockFocus::default()
+        }
+    }
+
+    pub(crate) fn drawn(&mut self, plans: &[RailPlan]) {
+        let shown = plans.iter().map(|plan| plan.panels.len()).sum();
+        self.closed = self.lost.is_some() && shown < self.shown;
+        self.shown = shown;
+    }
+}
 
 pub const HEADER: f32 = 28.0;
 pub const SPLITTER: f32 = 6.0;
@@ -28,6 +55,10 @@ pub struct RailPlan {
 }
 
 impl RailPlan {
+    pub fn bare(&self) -> bool {
+        matches!(self.panels.as_slice(), [panel] if panel.bare)
+    }
+
     pub fn lit(&self, highlighted: Option<u64>) -> Option<u64> {
         highlighted.filter(|handle| self.handles.contains(handle))
     }
@@ -222,6 +253,7 @@ pub fn rail(
     radius: f32,
 ) -> AnyElement {
     let edge = plan.edge;
+    let bare = plan.bare();
     let resize_host = Arc::clone(host);
     let resize_window = window.clone();
     let body = plan
@@ -236,10 +268,12 @@ pub fn rail(
         .relative()
         .flex()
         .flex_col()
-        .bg(p.card)
-        .rounded(px(radius))
-        .border_1()
-        .border_color(p.card_edge)
+        .when(!bare, |rail| {
+            rail.bg(p.card)
+                .rounded(px(radius))
+                .border_1()
+                .border_color(p.card_edge)
+        })
         .text_color(p.text)
         .on_drag_move(move |event: &DragMoveEvent<DockDrag>, _, cx: &mut App| {
             let drag = *event.drag(cx);
@@ -255,7 +289,7 @@ pub fn rail(
                 },
             );
         })
-        .child(header(plan, host, window, p))
+        .when(!bare, |rail| rail.child(header(plan, host, window, p)))
         .child(
             div()
                 .flex_1()
@@ -300,6 +334,7 @@ mod tests {
                 title: "Chat".into(),
                 owner: "plugin:p".into(),
                 view: cx.new(|_| Blank).into(),
+                bare: false,
             };
             let handle = chrome_slots::register_dock_panel(DockEdge::Right, panel, cx);
             let row = chrome_slots::dock_panels(cx)[0].id;
@@ -314,6 +349,11 @@ mod tests {
                 .find(|rail| rail.edge == DockEdge::Right)
                 .expect("the right rail is planned");
             assert_eq!(rail.handles, vec![row]);
+            let mut alone = rail.clone();
+            alone.panels[0].bare = true;
+            assert!(alone.bare() && !rail.bare());
+            alone.panels.push(rail.panels[0].clone());
+            assert!(!alone.bare(), "two panels need their tabs");
             assert_eq!(rail.lit(chrome_slots::highlighted()), None);
             assert!(chrome_slots::set_highlight(Some(row), cx));
             assert_eq!(rail.lit(chrome_slots::highlighted()), Some(row));

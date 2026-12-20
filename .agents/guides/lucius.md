@@ -82,7 +82,7 @@ Look at changed defaults as well: `git diff lucius-before-update HEAD -- crates/
 | Opening in full screen, screen-sized windows | `crates/ardia-ui/src/window/full_screen_restore.rs`, `crates/ardia-app/src/window_frames/macos/placement.rs` |
 | Update reminder | `crates/ardia-app/src/updater/reminder.rs` |
 | Alfred, Forgotten links | `extras/plugins/alfred`, copied to `~/.config/ardia/plugins` by `install.sh`. Pages are read through the `tabs.markdown` control method in `page_markdown.rs` |
-| Utility Belt, the wheel at the right edge | `crates/ardia-ui/src/window/utility_belt.rs`. Add a tool as one entry in `TOOLS` in `utility_belt/tools.rs`. The first entry is in the middle when the wheel opens, and the last one sits just above it |
+| Utility Belt, the wheel at the right edge | `crates/ardia-ui/src/window/utility_belt.rs`. Add a tool as one entry in `TOOLS` in `utility_belt/tools.rs`. The first entry is beside Alfred when the wheel opens, and the last one sits just above it. Alfred is `ASK_ALFRED` and never turns with the ring |
 | Name and icon | `scripts/personal/rename.py`, `scripts/personal/brand-engine.py`, `assets/brand/lucius` (`build.py` redraws every size), `crates/ardia-theme/src/winter_icon.rs` |
 
 ## Names that must stay Ardia

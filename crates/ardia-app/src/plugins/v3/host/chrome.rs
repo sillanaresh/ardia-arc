@@ -96,6 +96,7 @@ pub fn dock_mount(ctx: &Arc<PluginCtx>, options: &Map<String, Value>) -> Result<
         id: id.to_owned(),
         title: title.to_owned(),
         edge,
+        bare: options.get("bare").and_then(Value::as_bool) == Some(true),
     })
 }
 
@@ -200,7 +201,7 @@ pub fn module(ctx: &Arc<PluginCtx>) -> HostModule {
             Signature::new()
                 .param(
                     "options",
-                    "{ id: string; title: string; edge: \"left\" | \"right\" | \"top\" | \"bottom\"; view: string; export?: string; props?: unknown }",
+                    "{ id: string; title: string; edge: \"left\" | \"right\" | \"top\" | \"bottom\"; view: string; export?: string; props?: unknown; bare?: boolean }",
                 )
                 .returns("number"),
             move |args, responder| {

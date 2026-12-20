@@ -169,6 +169,7 @@ pub struct BrowserWindowView {
     pub(crate) capture: crate::window::capture::CaptureUi,
     pub(crate) sidebar_edge: crate::window::sidebar_peek::SidebarEdge,
     pub(crate) belt: crate::window::utility_belt::UtilityBelt,
+    pub(crate) dock_focus: crate::window::dock_rails::DockFocus,
     pub(crate) shown_profile: ProfileId,
     pub(crate) confirm_close: bool,
     pub(crate) layout: Option<ChromeLayout>,
@@ -581,6 +582,7 @@ impl BrowserWindowView {
             capture: crate::window::capture::CaptureUi::new(cx.focus_handle()),
             sidebar_edge,
             belt: Default::default(),
+            dock_focus: crate::window::dock_rails::DockFocus::watch(window, cx),
             shown_profile: profile,
             confirm_close: false,
             layout: None,
@@ -5539,6 +5541,7 @@ impl BrowserWindowView {
         } else {
             crate::window::dock_rails::plan(&browser.docks, private)
         };
+        self.dock_focus.drawn(&dock_plans);
         if stock_shown && !dock_plans.is_empty() {
             crate::window::dock_rails::reserve(
                 &mut dock_plans,

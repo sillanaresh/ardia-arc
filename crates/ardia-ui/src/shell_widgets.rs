@@ -30,6 +30,9 @@ mod group_faces;
 mod tab_faces;
 mod thumbnail;
 
+pub const MOST_INPUT_ROWS: usize = 6;
+pub const ICON_BUTTON: f32 = 30.0;
+
 pub const MAX_MARKDOWN_BYTES: usize = 256 * 1024;
 pub const MAX_LIST_ITEMS: usize = 100_000;
 pub const MAX_INPUT_BYTES: usize = 64 * 1024;
@@ -330,14 +333,18 @@ struct ShellInput {
     input: Entity<TextInput>,
     placeholder: SharedString,
     echoes: EchoGuard,
+    focus: Option<f64>,
     emitter: Option<WidgetEmitter>,
     _events: Subscription,
 }
 
 impl ShellInput {
-    fn new(placeholder: SharedString, cx: &mut Context<Self>) -> Self {
+    fn new(placeholder: SharedString, multiline: bool, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| {
             let mut input = TextInput::new(placeholder.clone(), cx);
+            if multiline {
+                input = input.grows_to(MOST_INPUT_ROWS);
+            }
             input.set_verbatim_placeholder(true);
             input
         });
@@ -347,6 +354,7 @@ impl ShellInput {
                 let name = match event {
                     InputEvent::Changed { .. } => "change",
                     InputEvent::Submit(_) => "submit",
+                    InputEvent::Cancel => "cancel",
                     _ => return,
                 };
                 let text = clip(input.read(cx).text(), MAX_INPUT_BYTES);
@@ -363,6 +371,7 @@ impl ShellInput {
             input,
             placeholder,
             echoes: EchoGuard::default(),
+            focus: None,
             emitter: None,
             _events: events,
         }
@@ -384,15 +393,21 @@ pub struct TextInputWidget;
 
 impl NativeWidget for TextInputWidget {
     fn props_type(&self) -> &str {
-        "{ value?: string; placeholder?: string; autoFocus?: boolean }"
+        "{ value?: string; placeholder?: string; autoFocus?: boolean; focus?: number; multiline?: boolean }"
     }
 
     fn events(&self) -> &[(&'static str, &'static str)] {
-        &[("change", "string"), ("submit", "string")]
+        &[
+            ("change", "string"),
+            ("submit", "string"),
+            ("cancel", "string"),
+        ]
     }
 
     fn doc(&self) -> Option<&str> {
-        Some("Lucius's native single-line text field with IME, undo and selection.")
+        Some(
+            "Lucius's native text field with IME, undo and selection. With multiline it has no border, wraps, and grows up to six lines; Return submits and Shift-Return starts a new line.",
+        )
     }
 
     fn render(&self, cx: WidgetContext<'_>, window: &mut Window, app: &mut App) -> AnyElement {
@@ -408,8 +423,11 @@ impl NativeWidget for TextInputWidget {
         let state = {
             let placeholder = placeholder.clone();
             let takes_focus = cx.prop_bool("autoFocus") == Some(true);
+            let multiline = cx.prop_bool("multiline") == Some(true);
+            let wanted = cx.prop_f64("focus");
             window.use_keyed_state(cx.id.clone(), app, move |window, cx| {
-                let shell = ShellInput::new(placeholder, cx);
+                let mut shell = ShellInput::new(placeholder, multiline, cx);
+                shell.focus = wanted;
                 if takes_focus {
                     let input = shell.input.clone();
                     window.defer(cx, move |window, cx| focus_input(&input, window, cx));
@@ -422,15 +440,22 @@ impl NativeWidget for TextInputWidget {
         let input = state.read(app).input.clone();
         let focused = input.read(app).is_focused(window);
         let current = input.read(app).text().to_owned();
-        let (stale, apply) = state.update(app, |shell, _| {
+        let wanted = cx.prop_f64("focus");
+        let (stale, apply, refocus) = state.update(app, |shell, _| {
+            let refocus = wanted.is_some() && shell.focus != wanted;
+            shell.focus = wanted;
             shell.emitter = Some(emitter);
             let stale = shell.placeholder != placeholder;
             shell.placeholder = placeholder.clone();
             let apply = shell
                 .echoes
                 .resolve(value.as_deref(), seen, &current, focused);
-            (stale, apply)
+            (stale, apply, refocus)
         });
+        if refocus {
+            let input = input.clone();
+            window.defer(app, move |window, cx| focus_input(&input, window, cx));
+        }
         input.update(app, |input, icx| {
             if stale {
                 input.set_placeholder(placeholder.clone(), icx);
@@ -449,20 +474,30 @@ impl NativeWidget for TextInputWidget {
                 input.set_text(value, false, icx);
             }
         });
-        styled(
-            div()
-                .debug_selector(|| "shell-text-input".to_owned())
-                .flex()
-                .items_center()
+        let field = div()
+            .debug_selector(|| "shell-text-input".to_owned())
+            .flex()
+            .items_center();
+        let framed = if cx.prop_bool("multiline") == Some(true) {
+            let input = input.clone();
+            field
+                .w_full()
+                .cursor_text()
+                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                    if !input.read(cx).is_focused(window) {
+                        focus_input(&input, window, cx);
+                        window.prevent_default();
+                    }
+                })
+        } else {
+            field
                 .h(px(field_metrics::TEXT_HEIGHT))
                 .px(px(space::M))
                 .rounded(px(concentric(radius::field(), space::XXS)))
                 .border_1()
-                .border_color(border),
-            cx.style,
-        )
-        .child(input)
-        .into_any_element()
+                .border_color(border)
+        };
+        styled(framed, cx.style).child(input).into_any_element()
     }
 }
 
@@ -1211,6 +1246,91 @@ impl NativeWidget for FaviconWidget {
     }
 }
 
+fn shell_icon(
+    cx: &WidgetContext<'_>,
+    side: f32,
+    tone: &str,
+) -> crate::primitives::icons::IconElement {
+    let name = clip(cx.prop_str("name").unwrap_or(""), 64).to_owned();
+    crate::primitives::icons::symbol_icon(
+        name,
+        crate::primitives::icons::Icon::Globe,
+        finite(cx.prop_f64("size"), 4.0, 128.0, side),
+        color(
+            cx,
+            cx.prop_str("color").unwrap_or(tone),
+            hsla(DARK.text_primary),
+        ),
+    )
+}
+
+pub struct IconWidget;
+
+impl NativeWidget for IconWidget {
+    fn props_type(&self) -> &str {
+        "{ name: string; size?: number; color?: string }"
+    }
+
+    fn doc(&self) -> Option<&str> {
+        Some("Draws one of Lucius's icons or an SF Symbol by name, in a theme color.")
+    }
+
+    fn render(&self, cx: WidgetContext<'_>, _: &mut Window, _: &mut App) -> AnyElement {
+        styled(
+            div()
+                .debug_selector(|| "shell-icon".to_owned())
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_center()
+                .child(shell_icon(&cx, 16.0, "foreground")),
+            cx.style,
+        )
+        .into_any_element()
+    }
+}
+
+pub struct IconButtonWidget;
+
+impl NativeWidget for IconButtonWidget {
+    fn props_type(&self) -> &str {
+        "{ name: string; label: string; size?: number; color?: string }"
+    }
+
+    fn events(&self) -> &[(&'static str, &'static str)] {
+        &[("press", "null")]
+    }
+
+    fn doc(&self) -> Option<&str> {
+        Some("A round-cornered button with an icon. The label is its tooltip and spoken name.")
+    }
+
+    fn render(&self, cx: WidgetContext<'_>, window: &mut Window, _: &mut App) -> AnyElement {
+        let label = SharedString::from(clip(cx.prop_str("label").unwrap_or(""), 128).to_owned());
+        let palette = crate::alert::default_palette(window.appearance());
+        let ink = color(&cx, "ink", hsla(DARK.text_primary));
+        let emitter = cx.emitter.clone();
+        styled(
+            PushButton::surface(cx.id.clone(), label.clone(), move |_, _, _| {
+                emitter.emit("press", &serde_json::Value::Null);
+            })
+            .debug_selector(|| "shell-icon-button".to_owned())
+            .tooltip(crate::primitives::controls::tooltip(label, &palette))
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(ICON_BUTTON))
+            .rounded(px(concentric(radius::field(), 0.0)))
+            .hover(move |button| button.bg(ink.opacity(0.07)))
+            .active(move |button| button.bg(ink.opacity(0.12)))
+            .child(shell_icon(&cx, 15.0, "ink")),
+            cx.style,
+        )
+        .into_any_element()
+    }
+}
+
 fn favicon_element(
     resolved: &crate::primitives::favicon::Favicon,
     side: f32,
@@ -1647,6 +1767,13 @@ pub fn shell_palette(p: &crate::look::Palette) -> ardia_shell::ThemePalette {
         ("surface-hover", p.row_hover),
         ("elevated", p.popover_fill),
         ("foreground", p.text),
+        (
+            "ink",
+            Hsla {
+                a: 1.0,
+                ..p.text_tab
+            },
+        ),
         ("muted", p.text_secondary),
         ("accent", p.accent),
         ("accent-foreground", p.on_accent),
@@ -1680,6 +1807,8 @@ fn register_widgets(
     registry.register("WebView", Arc::new(webview))?;
     registry.register("Canvas", Arc::new(CanvasWidget))?;
     registry.register("Favicon", Arc::new(FaviconWidget))?;
+    registry.register("Icon", Arc::new(IconWidget))?;
+    registry.register("IconButton", Arc::new(IconButtonWidget))?;
     registry.register("Modal", Arc::new(ModalWidget))?;
     registry.register("Animated", Arc::new(AnimatedWidget))?;
     registry.register("PinnedTile", Arc::new(tab_faces::PinnedTileWidget))?;

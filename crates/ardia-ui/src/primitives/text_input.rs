@@ -486,6 +486,7 @@ pub struct TextInput {
 struct TextInputOptions {
     secure: bool,
     multiline: bool,
+    most_rows: Option<usize>,
     verbatim_placeholder: bool,
     folds_pasted_lines: bool,
     passes_idle_history: bool,
@@ -1437,6 +1438,12 @@ impl TextInput {
 
     pub fn multiline(mut self) -> Self {
         self.options.multiline = true;
+        self
+    }
+
+    pub fn grows_to(mut self, most_rows: usize) -> Self {
+        self.options.multiline = true;
+        self.options.most_rows = Some(most_rows);
         self
     }
 
@@ -2401,7 +2408,11 @@ impl TextInput {
             held.push(kind);
             return;
         }
-        if kind != SubmitKind::Alternate && self.wraps() {
+        let breaks = match self.options.most_rows {
+            Some(_) => kind == SubmitKind::Shift,
+            None => kind != SubmitKind::Alternate,
+        };
+        if breaks && self.wraps() {
             self.insert_newline(cx);
             return;
         }
@@ -3514,7 +3525,10 @@ impl Render for TextInput {
             crate::i18n::shared(self.spoken_label.clone())
         };
         let wraps = self.wraps();
-        let line_height = if wraps {
+        let most_rows = self.options.most_rows;
+        let line_height = if most_rows.is_some() {
+            (self.style.font_size * 1.4).round()
+        } else if wraps {
             line_height::PROSE_BODY
         } else {
             (self.style.font_size * 1.3).round()
@@ -3538,7 +3552,8 @@ impl Render for TextInput {
             .cursor(CursorStyle::IBeam)
             .flex()
             .w_full()
-            .when(wraps, |this| this.h_full().items_start())
+            .when(wraps, |this| this.items_start())
+            .when(wraps && most_rows.is_none(), |this| this.h_full())
             .when(!wraps, |this| this.items_center().h(px(line_height)))
             .overflow_hidden();
         listen_actions!(field, cx {
@@ -3575,6 +3590,7 @@ impl Render for TextInput {
             input: cx.entity(),
             line_height: px(line_height),
             fills_height: wraps,
+            most_rows,
         })
     }
 }
@@ -3658,6 +3674,7 @@ struct InputLine {
     input: Entity<TextInput>,
     line_height: Pixels,
     fills_height: bool,
+    most_rows: Option<usize>,
 }
 
 struct InputPaint {
@@ -3929,6 +3946,24 @@ impl Element for InputLine {
     ) -> (LayoutId, Self::RequestLayoutState) {
         let mut style = Style::default();
         style.size.width = relative(1.).into();
+        if let Some(most_rows) = self.most_rows {
+            let line = InputLine {
+                displayed: self.displayed.clone(),
+                input: self.input.clone(),
+                ..*self
+            };
+            let layout = window.request_measured_layout(style, move |known, space, window, cx| {
+                let width = known.width.unwrap_or(match space.width {
+                    gpui::AvailableSpace::Definite(width) => width,
+                    _ => px(0.),
+                });
+                let within = Bounds::new(Point::default(), gpui::size(width, line.line_height));
+                let shape = line.shape(line.input.read(cx), within, window);
+                let rows = shape.wrapped.as_ref().map_or(1, |text| text.rows().len());
+                gpui::size(width, line.line_height * rows.clamp(1, most_rows) as f32)
+            });
+            return (layout, ());
+        }
         style.size.height = if self.fills_height {
             relative(1.).into()
         } else {
@@ -4259,6 +4294,53 @@ mod tests {
             cx.run_until_parked();
             assert!(!Rc::ptr_eq(&edited, &shape(cx)));
         }
+    }
+
+    #[gpui::test]
+    fn a_growing_field_sends_on_return_and_grows_to_its_last_row(cx: &mut TestAppContext) {
+        struct Growing(Entity<TextInput>);
+        impl Render for Growing {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div().w(px(FIELD_WIDTH)).child(
+                    div()
+                        .debug_selector(|| "growing".into())
+                        .child(self.0.clone()),
+                )
+            }
+        }
+        cx.update(|cx| {
+            cx.clear_key_bindings();
+            cx.bind_keys(bindings_for(ardia_state::platform::Platform::current()));
+        });
+        let (view, cx) =
+            cx.add_window_view(|_, cx| Growing(cx.new(|cx| TextInput::new("Ask", cx).grows_to(3))));
+        let input = view.read_with(cx, |view, _| view.0.clone());
+        cx.update(|window, cx| focus_input(&input, window, cx));
+        let sent = std::rc::Rc::new(std::cell::Cell::new(0));
+        let count = sent.clone();
+        let _events = cx.update(|_, cx| {
+            cx.subscribe(&input, move |_, event: &InputEvent, _| {
+                if matches!(event, InputEvent::Submit(_)) {
+                    count.set(count.get() + 1);
+                }
+            })
+        });
+        cx.run_until_parked();
+        let height = |cx: &mut VisualTestContext| {
+            f32::from(cx.debug_bounds("growing").expect("drawn").size.height)
+        };
+        let row = height(cx);
+        assert!(row > 10.0, "one empty row still has a height");
+        for rows in [2.0, 3.0, 3.0] {
+            cx.simulate_keystrokes("shift-enter");
+            cx.run_until_parked();
+            assert_eq!(height(cx), row * rows);
+        }
+        let text = input.read_with(cx, |input, _| input.text().to_owned());
+        assert_eq!((text.as_str(), sent.get()), ("\n\n\n", 0));
+        cx.simulate_keystrokes("enter");
+        assert_eq!(sent.get(), 1);
+        assert_eq!(input.read_with(cx, |input, _| input.text().len()), 3);
     }
 
     type Answers =

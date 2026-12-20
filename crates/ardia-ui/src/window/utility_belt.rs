@@ -5,12 +5,11 @@ use std::time::{Duration, Instant};
 use ardia_state::commands::Command;
 use gpui::{
     AnyElement, Context, DispatchPhase, FontWeight, InteractiveElement, IntoElement,
-    MouseDownEvent, MouseExitEvent, MouseMoveEvent, ParentElement, SharedString, Styled, Task,
-    Window, canvas, deferred, div, linear_color_stop, linear_gradient,
+    MouseDownEvent, MouseExitEvent, MouseMoveEvent, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled, Task, Window, canvas, deferred, div,
 };
 
 use crate::content::web_slot::page_hole_shell;
-use crate::icon_picker::symbols::SymbolWeight;
 use crate::msg::{Emit, Msg};
 use crate::popovers::context_menu::{MenuEntry, show_native};
 use crate::primitives::controls::{PushButton, shadow};
@@ -23,26 +22,32 @@ use crate::window::chrome::Chrome;
 use crate::window::layout::ChromeLayout;
 use crate::window::motion::{Curve, Motion};
 
-use tools::{Run, Tool};
+use tools::{Pick, Run, Tool};
 
 pub const PART: &str = "utilityBelt";
-pub const OUTER: f32 = 160.0;
-pub const RING: f32 = 126.0;
-pub const HUB: f32 = 92.0;
+pub const OUTER: f32 = 148.0;
+pub const BAND: f32 = 54.0;
+pub const RING: f32 = OUTER - BAND / 2.0;
 pub const BUTTON: f32 = 44.0;
-pub const GLYPH: f32 = 19.0;
-pub const ALFRED_GLYPH: f32 = 27.0;
+pub const GLYPH: f32 = 20.0;
+pub const ALFRED: f32 = 62.0;
+pub const ALFRED_IN: f32 = 41.0;
+pub const ALFRED_REACH: f32 = 48.0;
+pub const ALFRED_GLYPH: f32 = 42.0;
+pub const TAG: f32 = 36.0;
+pub const TAG_ACROSS: f32 = 158.0;
+pub const TAG_DOWN: f32 = 172.0;
 pub const STEP: f32 = 25.0;
 pub const SHOWN: f32 = 3.9;
 pub const LAST_ANGLE: f32 = 75.0;
 pub const GONE_ANGLE: f32 = 95.0;
-pub const MARGIN: f32 = 12.0;
-pub const STILL: f32 = 30.0;
-pub const SLACK: f32 = 28.0;
-pub const HUB_TEXT_WIDTH: f32 = 82.0;
+pub const MARGIN: f32 = 44.0;
+pub const SLACK: f32 = 38.0;
 pub const THIN_EDGE: f32 = 3.0;
 pub const WIDE_EDGE: f32 = 12.0;
-pub const ROLL_STEPS: f32 = 2.5;
+pub const ROLL_STEPS: f32 = 2.2;
+pub const HINT: f32 = 44.0;
+pub const HINT_WIDTH: f32 = 3.0;
 
 const DWELL: Duration = Duration::from_millis(180);
 const LINGER: Duration = Duration::from_millis(250);
@@ -56,17 +61,20 @@ const SCROLL_REST: Duration = Duration::from_millis(110);
 pub enum BeltMsg {
     Pointer { x: f32, y: f32, pressed: bool },
     Left,
+    OnTag(bool),
     Scrolled { steps: f32, smooth: bool },
-    Press(Option<i64>),
+    Press(Option<Pick>),
 }
 
 pub struct UtilityBelt {
     open: Motion,
     turn: Motion,
     chosen: Motion,
+    alfred: Motion,
     centre: f32,
     edge: f32,
     at_edge: bool,
+    on_tag: bool,
     pointer: (f32, f32),
     arm: Option<Task<()>>,
     leave: Option<Task<()>>,
@@ -79,9 +87,11 @@ impl Default for UtilityBelt {
             open: Motion::rest(0.0),
             turn: Motion::rest(0.0),
             chosen: Motion::rest(0.0),
+            alfred: Motion::rest(1.0),
             centre: 0.0,
             edge: 0.0,
             at_edge: false,
+            on_tag: false,
             pointer: (0.0, 0.0),
             arm: None,
             leave: None,
@@ -103,21 +113,21 @@ pub fn centre_for(y: f32, height: f32) -> f32 {
     }
 }
 
-pub fn slot_toward(turn: f32, dx: f32, dy: f32) -> i64 {
-    if dx.hypot(dy) < STILL {
-        return turn.round() as i64;
+pub fn pick_toward(turn: f32, dx: f32, dy: f32) -> Pick {
+    if (dx + ALFRED_IN).hypot(dy) < ALFRED_REACH || dx > -WIDE_EDGE && dy.abs() < ALFRED {
+        return Pick::Alfred;
     }
     let angle = dy.atan2(-dx).to_degrees().clamp(-LAST_ANGLE, LAST_ANGLE);
-    (turn + angle / STEP).round() as i64
+    Pick::Tool((turn + angle / STEP).round() as i64)
 }
 
 pub fn visible(angle: f32) -> f32 {
     ((GONE_ANGLE - angle.abs()) / (GONE_ANGLE - LAST_ANGLE)).clamp(0.0, 1.0)
 }
 
-fn on_ring(angle: f32) -> (f32, f32) {
+fn around(angle: f32, across: f32, down: f32) -> (f32, f32) {
     let angle = angle.to_radians();
-    (OUTER - RING * angle.cos(), OUTER + RING * angle.sin())
+    (-across * angle.cos(), down * angle.sin())
 }
 
 impl UtilityBelt {
@@ -126,25 +136,37 @@ impl UtilityBelt {
     }
 
     pub fn running(&self, now: Instant) -> bool {
-        self.open.running(now) || self.turn.running(now) || self.chosen.running(now)
+        [&self.open, &self.turn, &self.chosen, &self.alfred]
+            .iter()
+            .any(|motion| motion.running(now))
     }
 
-    pub fn chosen_slot(&self) -> i64 {
-        self.chosen.target() as i64
+    pub fn picked(&self) -> Pick {
+        if self.alfred.target() > 0.5 {
+            Pick::Alfred
+        } else {
+            Pick::Tool(self.chosen.target() as i64)
+        }
     }
 
     fn choose(&mut self, width: f32, still: bool, now: Instant) -> bool {
         let (x, y) = self.pointer;
-        let slot = slot_toward(self.turn.target(), x - width, y - self.centre);
-        if slot == self.chosen_slot() {
+        let pick = pick_toward(self.turn.target(), x - width, y - self.centre);
+        let was = self.picked();
+        if pick == was || self.on_tag {
             return false;
         }
-        self.chosen.go(
-            slot as f32,
-            if still { Duration::ZERO } else { GLIDE },
-            Curve::EaseOut,
-            now,
-        );
+        let time = if still { Duration::ZERO } else { GLIDE };
+        match (was, pick) {
+            (_, Pick::Alfred) => self.alfred.go(1.0, time, Curve::EaseOut, now),
+            (Pick::Alfred, Pick::Tool(slot)) => {
+                self.chosen.snap(slot as f32);
+                self.alfred.go(0.0, time, Curve::EaseOut, now);
+            }
+            (Pick::Tool(_), Pick::Tool(slot)) => {
+                self.chosen.go(slot as f32, time, Curve::EaseOut, now);
+            }
+        }
         true
     }
 }
@@ -167,8 +189,9 @@ impl BrowserWindowView {
                 self.belt.arm = None;
                 self.belt_let_go(window, cx);
             }
+            BeltMsg::OnTag(over) => self.belt.on_tag = over,
             BeltMsg::Scrolled { steps, smooth } => self.belt_scrolled(steps, smooth, window, cx),
-            BeltMsg::Press(slot) => self.belt_press(slot, window, cx),
+            BeltMsg::Press(pick) => self.belt_press(pick, window, cx),
         }
     }
 
@@ -203,7 +226,7 @@ impl BrowserWindowView {
             }
             return;
         }
-        if (x - width).hypot(y - self.belt.centre) > OUTER + SLACK {
+        if !self.belt.on_tag && (x - width).hypot(y - self.belt.centre) > OUTER + SLACK {
             self.belt_let_go(window, cx);
             return;
         }
@@ -225,7 +248,8 @@ impl BrowserWindowView {
         self.belt.pointer = pointer;
         self.belt.centre = centre_for(pointer.1, height);
         self.belt.turn.snap(0.0);
-        self.belt.chosen.snap(0.0);
+        self.belt.alfred.snap(1.0);
+        self.belt.on_tag = false;
         if cx.reduce_motion() {
             self.belt.open.snap(1.0);
         } else {
@@ -296,11 +320,11 @@ impl BrowserWindowView {
         cx.notify();
     }
 
-    fn belt_press(&mut self, slot: Option<i64>, window: &mut Window, cx: &mut Context<Self>) {
+    fn belt_press(&mut self, pick: Option<Pick>, window: &mut Window, cx: &mut Context<Self>) {
         if !self.belt.is_open() {
             return;
         }
-        let tool = Tool::at(slot.unwrap_or(self.belt.chosen_slot()));
+        let tool = Tool::of(pick.unwrap_or(self.belt.picked()));
         let page = self.active_tab();
         if !tool.ready(&self.state, page.as_deref()) {
             return;
@@ -343,15 +367,16 @@ impl BrowserWindowView {
     }
 
     pub(crate) fn belt_layer(&self, c: &Chrome, cx: &Context<Self>) -> Option<AnyElement> {
-        let now = motion_clock::now();
-        let open = self.belt.open.value(now);
-        (open > 0.0).then(|| {
+        let open = self.belt.open.value(motion_clock::now());
+        if open > 0.0 {
             let page = self.active_tab();
             let ready = |tool: &Tool| tool.ready(c.state, page.as_deref());
-            let chosen = Tool::at(self.belt.chosen_slot());
-            let note = chosen.note(c.state, cx);
-            wheel(c, &self.belt, open, now, &ready, chosen, note)
-        })
+            let chosen = Tool::of(self.belt.picked());
+            let note = chosen.note(c.state, ready(chosen), cx);
+            return Some(wheel(c, &self.belt, open, &ready, note));
+        }
+        let gap = c.layout.frame.inset;
+        (on() && !c.layout.trailing && gap >= 2.0 * HINT_WIDTH).then(|| hint(c, gap))
     }
 }
 
@@ -399,7 +424,7 @@ fn tint(c: &Chrome, saturation: f32, value: f32) -> Option<gpui::Hsla> {
     .map(hsla)
 }
 
-fn round(side: f32, x: f32, y: f32) -> gpui::Div {
+fn round(side: f32, (x, y): (f32, f32)) -> gpui::Div {
     div()
         .absolute()
         .left(px(x - side / 2.0))
@@ -408,150 +433,182 @@ fn round(side: f32, x: f32, y: f32) -> gpui::Div {
         .rounded(px(side / 2.0))
 }
 
+fn hint(c: &Chrome, gap: f32) -> AnyElement {
+    div()
+        .absolute()
+        .right(px((gap - HINT_WIDTH) / 2.0))
+        .top(px((c.layout.height - HINT) / 2.0))
+        .w(px(HINT_WIDTH))
+        .h(px(HINT))
+        .rounded(px(HINT_WIDTH / 2.0))
+        .bg(c.p.text_tab.opacity(0.22))
+        .into_any_element()
+}
+
 fn wheel(
     c: &Chrome,
     belt: &UtilityBelt,
     open: f32,
-    now: Instant,
     ready: &dyn Fn(&Tool) -> bool,
-    chosen: &Tool,
     note: Option<String>,
 ) -> AnyElement {
+    let now = motion_clock::now();
     let dark = c.p.surface_dark;
-    let ink = c.p.text_tab;
-    let black = gpui::black();
     let shade = |light: (f32, f32), night: (f32, f32)| {
         let (saturation, value) = if dark { night } else { light };
         tint(c, saturation, value).unwrap_or(c.p.popover_fill)
     };
+    let ink = if dark {
+        shade((0.0, 1.0), (0.05, 0.97))
+    } else {
+        c.p.text_tab
+    };
+    let paper = shade((0.0, 1.0), (0.4, 0.17));
+    let line = ink.opacity(if dark { 0.14 } else { 0.12 });
+    let glow = if dark {
+        gpui::black().opacity(0.5)
+    } else {
+        shade((0.6, 0.55), (0.6, 0.55)).opacity(0.24)
+    };
+    let alfred = belt.alfred.value(now);
+    let picked = belt.picked();
+    let chosen = Tool::of(picked);
     let turn = belt.turn.value(now) - (1.0 - open) * ROLL_STEPS;
     let slots = (turn - SHOWN).ceil() as i64..=(turn + SHOWN).floor() as i64;
     let angle_of = |slot: f32| (slot - turn) * STEP;
-    let dots = slots.clone().map(|slot| {
-        let angle = angle_of(slot as f32 + 0.5);
-        let (x, y) = on_ring(angle);
-        round(3.0, x, y).bg(ink.opacity(0.2 * visible(angle)))
-    });
-    let (glow_x, glow_y) = on_ring(angle_of(belt.chosen.value(now)));
-    let glow = round(BUTTON, glow_x, glow_y)
+    let spot = belt.chosen.value(now);
+    let filled = |tool: &Tool| if ready(tool) { 1.0 } else { 0.35 };
+    let here = angle_of(spot);
+    let mark = round(BUTTON, around(here, RING, RING))
         .debug_selector(|| "utility-belt-chosen".into())
-        .bg(c.p.tab_selected)
-        .shadow(vec![shadow(black.opacity(0.14), 1.0, 5.0)]);
+        .bg(ink.opacity((1.0 - alfred) * visible(here) * filled(Tool::at(spot.round() as i64))));
     let tools = slots.map(|slot| {
         let tool = Tool::at(slot);
         let angle = angle_of(slot as f32);
-        let (x, y) = on_ring(angle);
-        let shown = visible(angle);
-        let strength = if ready(tool) { 1.0 } else { 0.32 };
-        let glyph = if tool.icon == Icon::Alfred {
-            ALFRED_GLYPH
-        } else {
-            GLYPH
-        };
-        let emit = c.emit.clone();
-        PushButton::surface(
-            ("utility-belt-tool", slot.rem_euclid(1 << 20) as usize),
-            tool.label(),
-            move |_, window, cx| {
-                cx.stop_propagation();
-                emit.send(Msg::Belt(BeltMsg::Press(Some(slot))), window, cx);
-            },
-        )
-        .absolute()
-        .left(px(x - BUTTON / 2.0))
-        .top(px(y - BUTTON / 2.0))
-        .size(px(BUTTON))
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(
-            icon(
-                tool.icon,
-                glyph * (0.8 + 0.2 * shown),
-                ink.opacity(strength * shown),
-            )
-            .weight(SymbolWeight::Medium)
-            .centres_ink(),
-        )
+        let strength = visible(angle) * if ready(tool) { 1.0 } else { 0.35 };
+        let cover = (1.0 - (slot as f32 - spot).abs()).max(0.0) * (1.0 - alfred);
+        let color = ink.blend(paper.opacity(cover)).opacity(strength.max(cover));
+        button(c, Pick::Tool(slot), BUTTON, around(angle, RING, RING))
+            .child(icon(tool.icon, GLYPH, color).centres_ink())
     });
-    let strength = if ready(chosen) { 1.0 } else { 0.45 };
-    let words = div()
+    let press = |id: &'static str| {
+        let emit = c.emit.clone();
+        PushButton::surface(id, chosen.label(), move |_, window, cx| {
+            emit.send(Msg::Belt(BeltMsg::Press(None)), window, cx);
+        })
         .absolute()
-        .left(px(OUTER - HUB_TEXT_WIDTH - 2.0))
-        .top(px(OUTER - HUB))
-        .w(px(HUB_TEXT_WIDTH))
-        .h(px(2.0 * HUB))
+        .occlude()
+    };
+    let scroll = c.emit.clone();
+    let disc = press("utility-belt")
+        .debug_selector(|| "utility-belt".into())
+        .on_scroll(move |event, window, cx| {
+            cx.stop_propagation();
+            let (steps, smooth) = match event.delta {
+                gpui::ScrollDelta::Pixels(delta) => (
+                    -crate::scale::points(delta.y) / (RING * STEP.to_radians()),
+                    true,
+                ),
+                gpui::ScrollDelta::Lines(lines) => (-lines.y, false),
+            };
+            if steps != 0.0 {
+                scroll.send(Msg::Belt(BeltMsg::Scrolled { steps, smooth }), window, cx);
+            }
+        })
+        .left(px(-OUTER))
+        .top(px(-OUTER))
+        .size(px(2.0 * OUTER))
+        .rounded(px(OUTER))
+        .bg(shade((0.03, 1.0), (0.25, 0.16)).opacity(0.9))
+        .shadow(vec![shadow(glow, 10.0, 34.0)]);
+    let band = round(2.0 * OUTER, (0.0, 0.0))
+        .border(px(BAND))
+        .border_color(shade((0.065, 0.99), (0.27, 0.31)));
+    let rims = [OUTER, OUTER - BAND].map(|radius| {
+        round(2.0 * radius, (0.0, 0.0))
+            .border(px(0.75))
+            .border_color(line)
+    });
+    let butler = button(c, Pick::Alfred, ALFRED, (-ALFRED_IN, 0.0))
+        .rounded(px(ALFRED / 2.0))
+        .bg(shade((0.0, 1.0), (0.24, 0.42)).blend(ink.opacity(alfred)))
+        .shadow(vec![shadow(glow, 4.0, 16.0), shadow(line, 0.0, 1.0)])
+        .child(icon(
+            Icon::AlfredBadge,
+            ALFRED_GLYPH,
+            ink.blend(paper.opacity(alfred)),
+        ));
+    let beside = match picked {
+        Pick::Alfred => 0.0,
+        Pick::Tool(_) => here,
+    };
+    let (tag_x, tag_y) = around(beside, TAG_ACROSS, TAG_DOWN);
+    let hover = c.emit.clone();
+    let tag = press("utility-belt-tag")
+        .debug_selector(|| "utility-belt-tag".into())
+        .on_hover(move |over, window, cx| {
+            hover.send(Msg::Belt(BeltMsg::OnTag(*over)), window, cx);
+        })
+        .right(px(-tag_x))
+        .top(px(tag_y - TAG / 2.0))
+        .h(px(TAG))
+        .rounded(px(TAG / 2.0))
+        .pl(px(15.0))
+        .pr(px(14.0))
         .flex()
-        .flex_col()
         .items_center()
-        .justify_center()
-        .text_color(ink.opacity(strength))
-        .children(chosen.title.map(|line| {
-            div()
-                .whitespace_nowrap()
-                .text_size(px(14.0))
-                .line_height(px(17.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(SharedString::from(line))
-        }))
+        .gap(px(10.0))
+        .whitespace_nowrap()
+        .opacity(open)
+        .bg(ink)
+        .text_color(paper)
+        .text_size(px(14.0))
+        .font_weight(FontWeight::SEMIBOLD)
+        .shadow(vec![shadow(glow, 6.0, 20.0)])
+        .child(SharedString::from(chosen.title))
         .children(note.map(|note| {
             div()
-                .mt(px(5.0))
-                .whitespace_nowrap()
-                .text_size(px(11.5))
-                .line_height(px(14.0))
-                .text_color(ink.opacity(0.55))
+                .text_size(px(12.0))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(paper.opacity(0.66))
                 .child(SharedString::from(note))
         }));
-    let press = c.emit.clone();
-    let scroll = c.emit.clone();
-    let disc = PushButton::surface("utility-belt", chosen.label(), move |_, window, cx| {
-        press.send(Msg::Belt(BeltMsg::Press(None)), window, cx);
-    })
-    .debug_selector(|| "utility-belt".into())
-    .occlude()
-    .on_scroll(move |event, window, cx| {
-        cx.stop_propagation();
-        let (steps, smooth) = match event.delta {
-            gpui::ScrollDelta::Pixels(delta) => (
-                -crate::scale::points(delta.y) / (RING * STEP.to_radians()),
-                true,
-            ),
-            gpui::ScrollDelta::Lines(lines) => (-lines.y, false),
-        };
-        if steps != 0.0 {
-            scroll.send(Msg::Belt(BeltMsg::Scrolled { steps, smooth }), window, cx);
-        }
-    })
-    .absolute()
-    .left(px(c.layout.width - OUTER + (1.0 - open) * (OUTER + MARGIN)))
-    .top(px(belt.centre - OUTER))
-    .size(px(2.0 * OUTER))
-    .rounded(px(OUTER))
-    .border(px(0.5))
-    .border_color(black.opacity(if dark { 0.6 } else { 0.22 }))
-    .bg(linear_gradient(
-        180.0,
-        linear_color_stop(shade((0.17, 0.95), (0.32, 0.27)), 0.0),
-        linear_color_stop(shade((0.25, 0.91), (0.38, 0.2)), 1.0),
-    ))
-    .shadow(vec![
-        shadow(black.opacity(0.2), 6.0, 28.0),
-        shadow(black.opacity(0.1), 1.0, 4.0),
-    ])
-    .child(
-        round(2.0 * HUB, OUTER, OUTER)
-            .border(px(0.5))
-            .border_color(ink.opacity(0.1))
-            .bg(shade((0.07, 0.985), (0.3, 0.32))),
+    let body = div()
+        .absolute()
+        .left(px(c.layout.width + (1.0 - open) * (OUTER + MARGIN)))
+        .top(px(belt.centre))
+        .size_0()
+        .child(page_hole_shell(disc, OUTER))
+        .child(band)
+        .children(rims)
+        .child(mark)
+        .children(tools)
+        .child(butler)
+        .child(page_hole_shell(tag, TAG / 2.0));
+    deferred(body).with_priority(2).into_any_element()
+}
+
+fn button(c: &Chrome, pick: Pick, side: f32, (x, y): (f32, f32)) -> gpui::Stateful<gpui::Div> {
+    let emit = c.emit.clone();
+    let id = match pick {
+        Pick::Alfred => 0,
+        Pick::Tool(slot) => 1 + slot.rem_euclid(1 << 20) as usize,
+    };
+    PushButton::surface(
+        ("utility-belt-tool", id),
+        Tool::of(pick).label(),
+        move |_, window, cx| {
+            cx.stop_propagation();
+            emit.send(Msg::Belt(BeltMsg::Press(Some(pick))), window, cx);
+        },
     )
-    .children(dots)
-    .child(glow)
-    .children(tools)
-    .child(words);
-    deferred(page_hole_shell(disc, OUTER))
-        .with_priority(2)
-        .into_any_element()
+    .absolute()
+    .left(px(x - side / 2.0))
+    .top(px(y - side / 2.0))
+    .size(px(side))
+    .flex()
+    .items_center()
+    .justify_center()
 }
 
 #[cfg(test)]
@@ -559,21 +616,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_pointer_picks_the_tool_in_its_direction() {
-        assert_eq!(slot_toward(0.0, -2.0, 4.0), 0);
-        assert_eq!(slot_toward(0.0, -100.0, 0.0), 0);
-        assert_eq!(slot_toward(0.0, -90.0, 45.0), 1);
-        assert_eq!(slot_toward(0.0, -30.0, -110.0), -3);
-        assert_eq!(slot_toward(0.0, 0.0, 120.0), 3);
-        assert_eq!(slot_toward(14.4, -2.0, 0.0), 14);
-        assert_eq!(slot_toward(14.0, -90.0, -45.0), 13);
+    fn the_pointer_picks_alfred_in_the_middle_and_tools_around() {
+        let toward = |turn, angle: f32| {
+            let (x, y) = around(angle, RING, RING);
+            pick_toward(turn, x, y)
+        };
+        assert_eq!(pick_toward(0.0, -2.0, 4.0), Pick::Alfred);
+        assert_eq!(pick_toward(14.0, -ALFRED_IN, 20.0), Pick::Alfred);
+        assert_eq!(toward(0.0, 0.0), Pick::Tool(0));
+        assert_eq!(toward(0.0, 26.0), Pick::Tool(1));
+        assert_eq!(toward(0.0, -74.0), Pick::Tool(-3));
+        assert_eq!(pick_toward(0.0, 0.0, 120.0), Pick::Tool(3));
+        assert_eq!(toward(14.4, 0.0), Pick::Tool(14));
+        assert_eq!(toward(14.0, -25.0), Pick::Tool(13));
     }
 
     #[test]
     fn the_wheel_never_ends_and_stays_inside_the_window() {
         let count = tools::TOOLS.len() as i64;
         assert!(count as f32 > 2.0 * SHOWN, "a tool would show twice");
-        assert_eq!(Tool::at(0).icon, Icon::Alfred);
         assert_eq!(Tool::at(-1).title, Tool::at(count - 1).title);
         assert_eq!(Tool::at(5 * count + 1).title, Tool::at(1).title);
         assert_eq!(centre_for(5.0, 900.0), OUTER + MARGIN);

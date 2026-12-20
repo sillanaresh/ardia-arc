@@ -403,3 +403,47 @@ fn profile_commands_and_outside_switches_give_keys_to_the_shown_profiles_page(
         "a profile shortcut from an open rename hands keyboard focus to the new profile's page"
     );
 }
+
+#[gpui::test]
+fn closing_a_panel_that_held_the_keyboard_gives_it_back_to_the_page(cx: &mut TestAppContext) {
+    use gpui::{AppContext as _, InteractiveElement as _};
+
+    struct Panel(gpui::FocusHandle);
+    impl gpui::Render for Panel {
+        fn render(
+            &mut self,
+            _: &mut gpui::Window,
+            _: &mut gpui::Context<Self>,
+        ) -> impl gpui::IntoElement {
+            gpui::div().track_focus(&self.0)
+        }
+    }
+
+    let (browser, tab) = focused_page(cx);
+    let (focus, handle) = cx.update(|cx| {
+        let focus = cx.focus_handle();
+        let view = cx.new(|_| Panel(focus.clone())).into();
+        let panel = crate::chrome_slots::DockPanel {
+            id: "test.panel".into(),
+            title: "Panel".into(),
+            owner: "plugin:test".into(),
+            view,
+            bare: true,
+        };
+        let edge = ardia_state::docks::DockEdge::Right;
+        (
+            focus,
+            crate::chrome_slots::register_dock_panel(edge, panel, cx),
+        )
+    });
+    frames(&browser, cx, 4);
+    browser.update(cx, |_, window, cx| window.focus(&focus, cx));
+    frames(&browser, cx, 4);
+    assert!(
+        !page_holds_focus(&browser, cx, &tab),
+        "the panel has the keys"
+    );
+    cx.update(|cx| handle.dispose(cx));
+    frames(&browser, cx, 4);
+    assert!(page_holds_focus(&browser, cx, &tab));
+}

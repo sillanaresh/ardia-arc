@@ -309,9 +309,18 @@ sidebar drops. OS menus and system gestures remain under platform control.
   images are checked to at most 8192×8192 / 16 MP decoded and share a 128 MiB per-plugin decoded
   raster budget.
 - Standard native widgets in `ardia/widgets`: `TextInput`, `LiquidGlass`, `VirtualList`, `Markdown`,
-  `TabViewport`, `NativeSlot`, `DockArea`, `WebView`, `Canvas`, `Favicon`, `Modal`, `Animated`,
-  `PinnedTile`, `TabRow`, `StripTab`, `PinnedFolder`, `TabGroup`, and `TabHoverCard`.
-- `TextInput` takes `autoFocus`, which gives it the keyboard when it first appears.
+  `TabViewport`, `NativeSlot`, `DockArea`, `WebView`, `Canvas`, `Favicon`, `Icon`, `IconButton`,
+  `Modal`, `Animated`, `PinnedTile`, `TabRow`, `StripTab`, `PinnedFolder`, `TabGroup`, and `TabHoverCard`.
+- `TextInput` takes `autoFocus`, which gives it the keyboard when it first appears, and `focus`,
+  a number that gives it the keyboard again each time it changes. With `multiline`
+  it has no border of its own, wraps, and grows up to six lines; Return still fires `onSubmit` and
+  Shift-Return starts a new line. `onCancel` fires when Escape is pressed in it.
+- `Icon` draws an icon or SF Symbol by `name` at `size` in a theme `color`, and `IconButton` adds a
+  hover surface, a `label` that is both its tooltip and spoken name, and `onPress`. The `ink` color is
+  the sidebar's text color, for views that sit on the window's own background.
+- `registerDock` takes `bare: true` for a panel that draws its own header and close button. While it
+  is the only panel on its edge, the rail leaves out the card, the border and the tab row, so the
+  window's gradient shows behind the view. With a second panel on that edge the tabs come back.
 - `PinnedTile`, `TabRow`, and `StripTab` draw a tab exactly as the sidebar's pinned grid, the
   vertical tab list, and the horizontal tab strip do, from plain data instead of a live tab id, so
   a plugin can show tabs that are closed, archived, saved, remote, or made up. They take the

@@ -10,7 +10,6 @@ import {
   hear,
   inputLine,
   modelOf,
-  nextModel,
   problemOf,
   prompt,
   startProblem,
@@ -38,6 +37,7 @@ type Run = {
 
 const SHOW_EVERY_MS = 60;
 const MOST_LOADING_MS = 12_000;
+const SAVE_AFTER_MS = 400;
 const idle = (): Run => ({
   id: 0,
   waiting: false,
@@ -52,6 +52,9 @@ const idle = (): Run => ({
 export const chat = {
   messages: [] as Message[],
   busy: false,
+  asking: "",
+  draft: "",
+  copied: null as number | null,
   model: modelOf(null).id,
   aboutMe: "",
   withCurrent: true,
@@ -63,6 +66,7 @@ const turns = new Turns();
 const watchers = new Set<() => void>();
 let shownAt = 0;
 let drawing = false;
+let saving: ReturnType<typeof setTimeout> | undefined;
 
 export function watch(changed: () => void): () => void {
   watchers.add(changed);
@@ -187,6 +191,7 @@ export function stop(): void {
 export function startAgain(): void {
   stop();
   chat.messages = [];
+  chat.copied = null;
   chat.added = [];
   chat.withCurrent = true;
   changed();
@@ -201,6 +206,7 @@ export async function ask(question: string): Promise<void> {
   const spoken = chat.messages.filter((message) => !message.error);
   chat.messages = [...chat.messages, asked, { role: "assistant", text: "" }];
   chat.busy = true;
+  chat.asking = tabs.length > 1 ? `Reading ${tabs.length} pages…` : tabs.length === 1 ? "Reading the page…" : "Thinking…";
   run = { ...idle(), waiting: true };
   changed();
   try {
@@ -214,6 +220,8 @@ export async function ask(question: string): Promise<void> {
       },
     });
     if (!started) return;
+    chat.asking = "Thinking…";
+    changed();
     const early = run.early;
     run = { ...idle(), id: started.id };
     for (const item of early) {
@@ -229,16 +237,28 @@ export async function ask(question: string): Promise<void> {
   }
 }
 
-export function pickNextModel(): void {
-  chat.model = nextModel(chat.model).id;
+export async function askAgain(): Promise<void> {
+  if (chat.busy) return;
+  const at = chat.messages.map((message) => message.role).lastIndexOf("user");
+  if (at < 0) return;
+  const { text } = chat.messages[at];
+  chat.messages = chat.messages.slice(0, at);
+  chat.copied = null;
+  await ask(text);
+}
+
+export function pickModel(id: string): void {
+  chat.model = modelOf(id).id;
   set("model", chat.model).catch(() => {});
   changed();
 }
 
 export function saveAboutMe(text: string): void {
   chat.aboutMe = text.trim();
-  set("aboutMe", chat.aboutMe).catch(() => {});
-  changed();
+  clearTimeout(saving);
+  saving = setTimeout(() => {
+    set("aboutMe", chat.aboutMe).catch(() => {});
+  }, SAVE_AFTER_MS);
 }
 
 Promise.all([get("model"), get("aboutMe")])

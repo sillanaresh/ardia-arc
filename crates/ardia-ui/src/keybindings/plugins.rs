@@ -154,6 +154,22 @@ pub fn sequence_label(strokes: &[Stroke]) -> String {
         .join(" ")
 }
 
+pub fn sequence_hint(strokes: &[Stroke]) -> String {
+    sequence_hint_on(ardia_state::platform::Platform::current(), strokes)
+}
+
+fn sequence_hint_on(platform: ardia_state::platform::Platform, strokes: &[Stroke]) -> String {
+    strokes
+        .iter()
+        .map(|stroke| {
+            let written = stroke.to_string();
+            ardia_state::shortcuts::Shortcut::parse_combo(&written, platform)
+                .map_or(written, |shortcut| shortcut.format(platform))
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ReservedKey {
     SafeMode,
@@ -949,6 +965,15 @@ mod tests {
             out.extend(registry.feed(Stroke::parse(stroke).unwrap(), contexts, now));
         }
         out
+    }
+
+    #[test]
+    fn a_plugin_shortcut_reads_like_the_menus_do() {
+        use ardia_state::platform::Platform;
+        let keys = parse_sequence("alt-cmd-a").unwrap();
+        assert_eq!(sequence_hint_on(Platform::Mac, &keys), "⌥⌘A");
+        let chord = parse_sequence("cmd-k cmd-s").unwrap();
+        assert_eq!(sequence_hint_on(Platform::Mac, &chord), "⌘K ⌘S");
     }
 
     #[test]

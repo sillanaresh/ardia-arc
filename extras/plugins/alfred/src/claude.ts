@@ -1,9 +1,9 @@
-export type Model = { id: string; name: string };
+export type Model = { id: string; name: string; about: string };
 
 export const MODELS: readonly Model[] = [
-  { id: "claude-haiku-5-5", name: "Haiku 5.5" },
-  { id: "claude-sonnet-5-5", name: "Sonnet 5.5" },
-  { id: "claude-opus-5-5", name: "Opus 5.5" },
+  { id: "claude-haiku-5-5", name: "Haiku", about: "Fastest, good for most pages" },
+  { id: "claude-sonnet-5-5", name: "Sonnet", about: "Smarter, a little slower" },
+  { id: "claude-opus-5-5", name: "Opus", about: "Smartest, uses more of your plan" },
 ];
 export const PATIENCE = 4;
 export const MOST_MESSAGES = 10;
@@ -31,11 +31,6 @@ const textOf = (value: unknown): string => (typeof value === "string" ? value : 
 
 export function modelOf(saved: unknown): Model {
   return MODELS.find((model) => model.id === saved) ?? MODELS[0];
-}
-
-export function nextModel(current: string): Model {
-  const at = MODELS.findIndex((model) => model.id === current);
-  return MODELS[(at + 1) % MODELS.length];
 }
 
 export function argumentsFor(model: string, systemPrompt: string): string[] {
@@ -184,7 +179,7 @@ export function problemOf(finish: Finish, limitRejected: boolean): string {
     return "Claude Code isn't signed in. Open Terminal, type claude, sign in, then ask again.";
   }
   if (finish.status === 429 || limitRejected) return `You've reached your Claude plan's limit. ${line}`.trim();
-  if (finish.status === 404 || text.includes("selected model")) return "Your Claude plan doesn't offer this model. Pick another one above.";
+  if (finish.status === 404 || text.includes("selected model")) return "Your Claude plan doesn't offer this model. Pick another one below the question box.";
   if ((finish.status ?? 0) >= 500 || text.includes("overloaded")) return "Claude is busy right now. Try again in a minute.";
   return line || "Claude Code stopped without an answer.";
 }

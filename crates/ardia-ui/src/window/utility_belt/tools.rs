@@ -3,7 +3,7 @@ use ardia_state::commands::Command;
 use ardia_state::tabs::Tab;
 use gpui::App;
 
-use crate::keybindings::plugins::{PluginKeymapRegistry, sequence_label};
+use crate::keybindings::plugins::{PluginKeymapRegistry, sequence_hint};
 use crate::plugins::commands::PluginCommandRegistry;
 use crate::popovers::auto_reload_menu::auto_reload_entry;
 use crate::popovers::context_menu::MenuEntry;
@@ -13,6 +13,8 @@ use crate::primitives::icons::Icon;
 
 pub const ALFRED: &str = "plugin:alfred";
 pub const TURNED_OFF: &str = "Turn on";
+pub const NEEDS_A_PAGE: &str = "Needs a web page";
+pub const NOTHING_PLAYS: &str = "Nothing is playing";
 
 #[derive(Clone, Copy)]
 pub enum Run {
@@ -21,73 +23,76 @@ pub enum Run {
     Menu(fn(&BrowserState, &Tab) -> Option<MenuEntry>),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pick {
+    Alfred,
+    Tool(i64),
+}
+
 #[derive(Clone, Copy)]
 pub struct Tool {
     pub icon: Icon,
-    pub title: [&'static str; 2],
+    pub title: &'static str,
     pub run: Run,
 }
 
-const fn tool(icon: Icon, title: [&'static str; 2], run: Run) -> Tool {
+const fn tool(icon: Icon, title: &'static str, run: Run) -> Tool {
     Tool { icon, title, run }
 }
 
-pub const TOOLS: [Tool; 12] = [
+pub const ASK_ALFRED: Tool = tool(
+    Icon::AlfredBadge,
+    "Ask Alfred",
+    Run::Alfred("alfred.toggle"),
+);
+
+pub const TOOLS: [Tool; 11] = [
     tool(
-        Icon::Alfred,
-        ["Ask", "Alfred"],
-        Run::Alfred("alfred.toggle"),
+        Icon::Highlighter,
+        "Highlight Text",
+        Run::Command(Command::HighlightSelection),
     ),
     tool(
         Icon::Bookmark,
-        ["Forgotten", "Links"],
+        "Forgotten Links",
         Run::Alfred("alfred.links"),
     ),
     tool(
         Icon::DocText,
-        ["Copy as", "Markdown"],
+        "Copy as Markdown",
         Run::Command(Command::CopyPageAsMarkdown),
     ),
     tool(
         Icon::CameraViewfinder,
-        ["Capture", "Page"],
+        "Capture Page",
         Run::Command(Command::Capture),
     ),
     tool(
         Icon::QrCode,
-        ["Show", "QR Code"],
+        "Show QR Code",
         Run::Command(Command::ShowQrCode),
     ),
     tool(
-        Icon::Reader,
-        ["Reader", "View"],
+        Icon::Book,
+        "Reader View",
         Run::Command(Command::ToggleReader),
     ),
     tool(
-        Icon::ListBullet,
-        ["Copy Tab", "Links"],
+        Icon::Link,
+        "Copy Tab Links",
         Run::Command(Command::CopyOpenTabLinks),
     ),
     tool(
         Icon::Speaker,
-        ["Playing", "Tab"],
+        "Playing Tab",
         Run::Command(Command::GoToPlayingTab),
     ),
-    tool(
-        Icon::Reload,
-        ["Auto", "Reload"],
-        Run::Menu(auto_reload_entry),
-    ),
-    tool(Icon::Eye, ["Watch for", "Changes"], Run::Menu(watch_entry)),
+    tool(Icon::Reload, "Auto Reload", Run::Menu(auto_reload_entry)),
+    tool(Icon::Eye, "Watch for Changes", Run::Menu(watch_entry)),
     tool(
         Icon::MoonZzz,
-        ["Snooze", "Tab"],
+        "Snooze Tab",
         Run::Menu(|state, tab| snooze_entry(state, &[tab])),
-    ),
-    tool(
-        Icon::Highlighter,
-        ["Highlight", "Text"],
-        Run::Command(Command::HighlightSelection),
     ),
 ];
 
@@ -105,8 +110,15 @@ impl Tool {
         &TOOLS[slot.rem_euclid(TOOLS.len() as i64) as usize]
     }
 
-    pub fn label(&self) -> String {
-        self.title.join(" ")
+    pub fn of(pick: Pick) -> &'static Tool {
+        match pick {
+            Pick::Alfred => &ASK_ALFRED,
+            Pick::Tool(slot) => Tool::at(slot),
+        }
+    }
+
+    pub fn label(&self) -> &'static str {
+        self.title
     }
 
     pub fn ready(&self, state: &BrowserState, page: Option<&Tab>) -> bool {
@@ -121,14 +133,16 @@ impl Tool {
         }
     }
 
-    pub fn note(&self, state: &BrowserState, cx: &App) -> Option<String> {
+    pub fn note(&self, state: &BrowserState, ready: bool, cx: &App) -> Option<String> {
         match self.run {
+            Run::Command(Command::GoToPlayingTab) if !ready => Some(NOTHING_PLAYS.to_owned()),
+            _ if !ready => Some(NEEDS_A_PAGE.to_owned()),
             Run::Command(command) => crate::keybindings::hint(state, command.id()),
             Run::Alfred(command) if !alfred_on(command, cx) => Some(TURNED_OFF.to_owned()),
             Run::Alfred(command) => cx
                 .try_global::<PluginKeymapRegistry>()
                 .and_then(|keys| keys.keys_of(ALFRED, command))
-                .map(sequence_label),
+                .map(sequence_hint),
             Run::Menu(_) => None,
         }
     }

@@ -201,6 +201,7 @@ pub struct DockPanel {
     pub title: SharedString,
     pub owner: SharedString,
     pub view: AnyView,
+    pub bare: bool,
 }
 
 #[derive(Clone)]
@@ -1628,6 +1629,7 @@ mod tests {
                     title: "Files".into(),
                     owner: "p".into(),
                     view,
+                    bare: false,
                 },
                 cx,
             );
@@ -1656,6 +1658,7 @@ mod tests {
             title: id.into(),
             owner: "p".into(),
             view: cx.new(|_| Blank).into(),
+            bare: false,
         }
     }
 
@@ -1953,6 +1956,7 @@ mod tests {
                     title: "Chat".into(),
                     owner: "plugin:granted".into(),
                     view: cx.new(|_| Blank).into(),
+                    bare: false,
                 },
                 cx,
             );
@@ -1963,6 +1967,7 @@ mod tests {
                     title: "Files".into(),
                     owner: "plugin:withheld".into(),
                     view: cx.new(|_| Blank).into(),
+                    bare: false,
                 },
                 cx,
             );

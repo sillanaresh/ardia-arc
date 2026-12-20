@@ -425,6 +425,7 @@ fn panel(
                 title: name.into(),
                 owner: "dock-test".into(),
                 view: view.clone().into(),
+                bare: false,
             },
             cx,
         );
@@ -2505,6 +2506,7 @@ fn a_background_tab_in_a_dock_viewport_shows_its_site_prompt_under_stock_chrome(
                 title: "Viewer".into(),
                 owner: "dock-test".into(),
                 view: view.into(),
+                bare: false,
             },
             cx,
         )

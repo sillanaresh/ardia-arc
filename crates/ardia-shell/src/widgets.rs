@@ -21,6 +21,8 @@ pub const STANDARD_WIDGETS: &[&str] = &[
     "WebView",
     "Canvas",
     "Favicon",
+    "Icon",
+    "IconButton",
     "Modal",
     "Animated",
     "PinnedTile",

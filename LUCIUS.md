@@ -39,10 +39,10 @@ Never install Ardia from its website on the same Mac. Ardia and Lucius share the
 
 You don't need to remember any shortcut. Move the pointer to the right edge of the window and leave it there for a moment. A half wheel rolls out, called the **Utility Belt**, with the tools below that make sense for the page you are on.
 
-- Point at a tool to see its name in the middle, then click. You only have to point in its direction.
+- Point at a tool to see its name beside it, then click the tool or its name. You only have to point in its direction. The dark one is the one a click will use.
 - Scroll to turn the wheel. It has more tools than you see at once, and it never ends.
-- Alfred is in the middle when it opens, so a click right at the edge opens Alfred.
-- A faded tool can't be used on this page. Snooze, Watch and Auto Reload open a small menu with the times.
+- Alfred, the bow tie, always stays in the middle and is chosen when the wheel opens, so a click right at the edge opens Alfred.
+- A faded tool can't be used on this page, and its name tag says why. Snooze, Watch and Auto Reload open a small menu with the times.
 - Move the pointer away to close it.
 
 | Feature | Where to find it |
@@ -70,13 +70,17 @@ You don't need to remember any shortcut. Move the pointer to the right edge of t
 
 Both come in one plugin. It is off until you turn it on in Settings › Plugins, under Alfred.
 
-**Alfred** opens a panel on the right. It answers with Claude, through the Claude Code app on your Mac, the same way Wingbeat does. It uses your Claude plan, so there is nothing extra to pay, but your questions count towards the plan's limits.
+**Alfred** opens a panel on the right. To close it, press × at its top right, press Esc while typing, press ⌥⌘A, or click the bow tie in the Utility Belt again. The chat is still there when you open it again.
+
+It answers with Claude, through the Claude Code app on your Mac, the same way Wingbeat does. It uses your Claude plan, so there is nothing extra to pay, but your questions count towards the plan's limits.
 
 - It can only read. It can't click, search the web, open pages or change files.
-- Pages are sent to Claude only when you ask a question, and only the pages shown above the question box. Remove one with ×, or add more with Other tabs.
+- Pages are sent to Claude only when you ask a question, and only the pages shown above the question box. Remove one with ×, or add more with "+ Add a tab".
 - The text of the page you are on is sent as you see it, including when you are signed in. Think about that on bank or email pages.
 - It can't see incognito windows.
-- "About me" keeps a short note about you on this Mac, so you can ask things like "Does this job suit me?"
+- Return sends a question and Shift-Return starts a new line.
+- The model's name under the question box switches between Haiku (fastest), Sonnet and Opus (smartest).
+- The ⋯ button holds a short note about you, so you can ask things like "Does this job suit me?", and a button that brings back Forgotten links.
 - Chats are not saved. They go away when you press New chat or quit.
 
 **Forgotten links** looks in a folder named random, later, read later, to read, reading list, reading, saved, save for later or links. It picks links you haven't opened for three days, oldest first, and shows a few. A link you don't open waits a week before it comes back. Hide puts the card away until tomorrow.
