@@ -221,6 +221,7 @@ pub enum Msg {
     TileLetters(Option<TabId>),
     HoverTab(Option<TabId>),
     EdgeHover(bool),
+    Belt(crate::window::utility_belt::BeltMsg),
     EdgeLeftOuterEdge,
     PaneHover(Option<TabId>),
     PeekHover(bool),

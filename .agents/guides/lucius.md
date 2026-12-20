@@ -49,7 +49,7 @@ git push mine HEAD:main
 - `try.sh` sets `ARDIA_FRAME_TAP`. Without it, a hidden window that is fully covered stops drawing, and captures show an empty command bar or old popovers. That looks like a bug and isn't one.
 - A hidden copy can't show full screen, menus, alerts or anything that needs focus. Only the owner can confirm those, so ask them to look.
 - The Arc look comes from the theme file, not from code defaults. A copy without `arc.json` shows Ardia's look.
-- `scripts/personal/arc-shot.sh <label>` draws the Arc sidebar, command bar and menus without a running app, into `.context/shots`. Its sizes match a real Arc screenshot to the pixel, so measure there before changing a size.
+- `scripts/personal/arc-shot.sh <label>` draws the Arc sidebar, command bar and menus without a running app, into `.context/shots`. `scripts/personal/arc-shot.sh <label> utility-belt` draws the Utility Belt in light and dark, and works while the screen is locked. Its sizes match a real Arc screenshot to the pixel, so measure there before changing a size.
 - For any other picture without a running app, draw the window with `gpui::HeadlessAppContext`. `crates/ardia-app/tests/password_popover.rs` is a working example.
 
 ## Bringing in Ardia's latest code
@@ -70,7 +70,7 @@ Look at changed defaults as well: `git diff lucius-before-update HEAD -- crates/
 
 | Part | Files |
 | --- | --- |
-| Arc look switches (`spaceName`, `arcFolders`, `arcCommandBar`, `arcFieldButtons`, `arcRows`, `arcToolbar`, `arcToast`) | `crates/ardia-theme/src/theme_look.rs`, switched on by `scripts/personal/install.sh` |
+| Arc look switches (`spaceName`, `arcFolders`, `arcCommandBar`, `arcFieldButtons`, `arcRows`, `arcToolbar`, `arcToast`, `utilityBelt`) | `crates/ardia-theme/src/theme_look.rs`, switched on by `scripts/personal/install.sh` |
 | Sidebar, space name row, footer | `crates/ardia-ui/src/sidebar`, `sidebar/space_row.rs` |
 | Command bar and address dropdown | `crates/ardia-ui/src/omnibox/view.rs`, `omnibox/view/arc.rs` |
 | Copied Current URL message | `crates/ardia-ui/src/popovers/arc_toast.rs` |
@@ -82,6 +82,7 @@ Look at changed defaults as well: `git diff lucius-before-update HEAD -- crates/
 | Opening in full screen, screen-sized windows | `crates/ardia-ui/src/window/full_screen_restore.rs`, `crates/ardia-app/src/window_frames/macos/placement.rs` |
 | Update reminder | `crates/ardia-app/src/updater/reminder.rs` |
 | Alfred, Forgotten links | `extras/plugins/alfred`, copied to `~/.config/ardia/plugins` by `install.sh`. Pages are read through the `tabs.markdown` control method in `page_markdown.rs` |
+| Utility Belt, the wheel at the right edge | `crates/ardia-ui/src/window/utility_belt.rs`. Add a tool as one entry in `TOOLS` in `utility_belt/tools.rs`. The first entry is in the middle when the wheel opens, and the last one sits just above it |
 | Name and icon | `scripts/personal/rename.py`, `scripts/personal/brand-engine.py`, `assets/brand/lucius` (`build.py` redraws every size), `crates/ardia-theme/src/winter_icon.rs` |
 
 ## Names that must stay Ardia
@@ -109,6 +110,7 @@ Changing any of these loses data or signs the owner out:
 | The update reminder watches Ardia's Chromium version, not Chrome's | An update can only bring in what Ardia has. A reminder the owner can't act on is noise |
 | Alfred is a plugin with no tools | The browser itself stays free of AI code, as `AGENTS.md` asks. A page can't make it do anything, because it can only write text |
 | Alfred runs the installed `claude`, never a paid API | The owner asked for this. `src/claude.ts` is a port of Wingbeat's `ClaudeCode.swift`; when Wingbeat's options change, change them here too |
+| Every feature a person starts by hand goes in the Utility Belt | The owner doesn't remember shortcuts. A shortcut can exist as well, and the belt shows it under the name. Features that act on one tab in the sidebar stay in its menu too |
 | Comparing tabs has no separate feature | The owner turned it down. Asking about several tabs covers it |
 | Snoozed, watched and auto-reloading tabs never sync | They belong to this Mac only |
 

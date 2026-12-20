@@ -434,7 +434,7 @@ pub(super) fn shoot_the_sidebar_field_revealing_a_path() {
     }
 }
 
-const ARC_THEME: &str = r##"{
+pub(super) const ARC_THEME: &str = r##"{
   "light": {
     "textTab": "#0C0A3C",
     "tabSelectedText": "#0C0A3C",
@@ -474,7 +474,7 @@ fn arc_tab(host: &MockUiHost, window: &WindowId, url: &str, title: &str) -> TabI
     tab
 }
 
-fn arc_tabs(host: &MockUiHost, window: &WindowId) -> (TabId, TabId) {
+pub(super) fn arc_tabs(host: &MockUiHost, window: &WindowId) -> (TabId, TabId) {
     let gmail = arc_tab(host, window, "https://mail.google.com/", "Gmail");
     let models = arc_tab(
         host,
@@ -514,7 +514,7 @@ fn arc_tabs(host: &MockUiHost, window: &WindowId) -> (TabId, TabId) {
     (gmail, google)
 }
 
-fn arc_space(host: &MockUiHost) {
+pub(super) fn arc_space(host: &MockUiHost) {
     let theme: Arc<ardia_theme::ProfileTheme> = Arc::new(
         serde_json::from_value(serde_json::json!({
             "angle": 132, "grain": 0, "intensity": 1, "mode": "light", "texture": "grain", "translucency": 0,

@@ -37,6 +37,14 @@ Never install Ardia from its website on the same Mac. Ardia and Lucius share the
 
 ### Extra features
 
+You don't need to remember any shortcut. Move the pointer to the right edge of the window and leave it there for a moment. A half wheel rolls out, called the **Utility Belt**, with the tools below that make sense for the page you are on.
+
+- Point at a tool to see its name in the middle, then click. You only have to point in its direction.
+- Scroll to turn the wheel. It has more tools than you see at once, and it never ends.
+- Alfred is in the middle when it opens, so a click right at the edge opens Alfred.
+- A faded tool can't be used on this page. Snooze, Watch and Auto Reload open a small menu with the times.
+- Move the pointer away to close it.
+
 | Feature | Where to find it |
 | --- | --- |
 | Snooze Tab: close a tab and have it come back later | Right-click a tab |
@@ -55,8 +63,8 @@ Never install Ardia from its website on the same Mac. Ardia and Lucius share the
 | Sort tabs by when you last viewed them | Sidebar menu › Sort Tabs |
 | Copy the links of all open tabs | Sidebar menu, or the command bar |
 | Duplicate a tab in an incognito window | Right-click a tab and hold ⌥ |
-| Ask Alfred: ask questions about the page you are on, or several tabs together | ⌥⌘A, or the command bar |
-| Forgotten links: up to three links a day that you saved and haven't opened | Under your tabs in the sidebar, or the command bar |
+| Ask Alfred: ask questions about the page you are on, or several tabs together | Utility Belt, ⌥⌘A, or the command bar |
+| Forgotten links: up to three links a day that you saved and haven't opened | Under your tabs in the sidebar, the Utility Belt, or the command bar |
 
 ### Alfred and Forgotten links
 

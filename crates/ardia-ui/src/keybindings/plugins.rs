@@ -612,6 +612,14 @@ impl PluginKeymapRegistry {
         self.bindings.is_empty()
     }
 
+    pub fn keys_of(&self, owner: &str, command: &str) -> Option<&[Stroke]> {
+        self.bindings
+            .iter()
+            .map(|(_, binding)| binding)
+            .find(|binding| binding.owner == owner && binding.command == command)
+            .map(|binding| binding.keys.as_slice())
+    }
+
     pub fn register(&mut self, binding: PluginBinding) -> Result<KeymapHandle, KeymapError> {
         if let Some(key) = binding.keys.iter().find_map(reserved) {
             return Err(KeymapError::Reserved(key));

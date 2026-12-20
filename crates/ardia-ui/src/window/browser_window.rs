@@ -168,6 +168,7 @@ pub struct BrowserWindowView {
     pub(crate) peek_motion: crate::content::peek_motion::PeekDriver,
     pub(crate) capture: crate::window::capture::CaptureUi,
     pub(crate) sidebar_edge: crate::window::sidebar_peek::SidebarEdge,
+    pub(crate) belt: crate::window::utility_belt::UtilityBelt,
     pub(crate) shown_profile: ProfileId,
     pub(crate) confirm_close: bool,
     pub(crate) layout: Option<ChromeLayout>,
@@ -579,6 +580,7 @@ impl BrowserWindowView {
             peek_motion: Default::default(),
             capture: crate::window::capture::CaptureUi::new(cx.focus_handle()),
             sidebar_edge,
+            belt: Default::default(),
             shown_profile: profile,
             confirm_close: false,
             layout: None,
@@ -1727,6 +1729,7 @@ impl BrowserWindowView {
             }
             Msg::Rename(target) => self.start_rename(target, window, cx),
             Msg::EdgeHover(hovered) => self.sidebar_edge_strip(hovered, window, cx),
+            Msg::Belt(msg) => self.belt_message(msg, window, cx),
             Msg::EdgeLeftOuterEdge => self.sidebar_edge_left_outer_edge(window, cx),
             Msg::PaneHover(pane) => {
                 if self.pane_hover != pane {
@@ -2959,6 +2962,9 @@ impl BrowserWindowView {
     }
 
     pub(crate) fn dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.belt_close(cx) {
+            return;
+        }
         if crate::content::pane_drag::cancel(window, cx) {
             cx.notify();
             return;
@@ -5657,6 +5663,7 @@ impl BrowserWindowView {
             || toast_motion
             || swipe_motion
             || overlay_motion
+            || self.belt.running(now)
             || panel_motion.moving
             || share_moving
             || toolbar_moving
@@ -5674,6 +5681,7 @@ impl BrowserWindowView {
         }
         self.drive_peek(&layout, peek_page_of(layout.page(), peek_lift), window, cx);
         let sidebar_edge = self.sync_sidebar_edge(&layout, window, cx);
+        let belt_edge = self.sync_belt(&layout, cx);
         let natives = self.attach_natives(
             &layout,
             held_page,
@@ -6588,6 +6596,8 @@ impl BrowserWindowView {
                 ))
             })
             .children(sidebar_edge.filter(|_| !root_replaced))
+            .children(belt_edge.filter(|_| !root_replaced))
+            .children(self.belt_layer(&chrome, cx))
             .when_some(layout.peek.filter(|_| !root_replaced), |this, rect| {
                 this.child(floating_sidebar(
                     &chrome,

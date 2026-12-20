@@ -50,7 +50,7 @@ pub const CHROME_PARTS: [&str; 7] = [
     "downloads",
     "profile",
 ];
-pub const OPT_IN_PARTS: [&str; 7] = [
+pub const OPT_IN_PARTS: [&str; 8] = [
     "spaceName",
     "arcFolders",
     "arcCommandBar",
@@ -58,6 +58,7 @@ pub const OPT_IN_PARTS: [&str; 7] = [
     "arcRows",
     "arcToolbar",
     "arcToast",
+    "utilityBelt",
 ];
 const PLACES: [&str; 2] = ["top", "bottom"];
 pub const ROW_HEIGHT: f32 = 34.0;
@@ -639,7 +640,7 @@ mod tests {
         assert_eq!(
             problems,
             vec![
-                "t.json: layout.show has \"clock\", which isn't a part (spaceName, arcFolders, arcCommandBar, arcFieldButtons, arcRows, arcToolbar, arcToast)"
+                "t.json: layout.show has \"clock\", which isn't a part (spaceName, arcFolders, arcCommandBar, arcFieldButtons, arcRows, arcToolbar, arcToast, utilityBelt)"
             ]
         );
         let (plain, _) = parsed(json!({"layout": {"addressField": "top"}}));

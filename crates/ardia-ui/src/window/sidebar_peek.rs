@@ -166,7 +166,7 @@ impl BrowserWindowView {
         )
     }
 
-    fn app_in_front(&self) -> bool {
+    pub(crate) fn app_in_front(&self) -> bool {
         crate::window::keeps_key_look() || self.host.app_active()
     }
 

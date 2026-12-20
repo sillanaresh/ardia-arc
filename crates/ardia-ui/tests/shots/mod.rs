@@ -24,6 +24,7 @@ mod tab_motion;
 mod tab_status;
 mod theme_ink;
 mod top_apps;
+mod utility_belt;
 
 use fixtures::*;
 use input::*;
@@ -308,6 +309,7 @@ pub fn main() {
             sidebar::shoot_the_sidebar_grain_without_native_materials,
         ),
         ("arc-peek", sidebar::shoot_the_arc_peek),
+        ("utility-belt", utility_belt::shoot_the_utility_belt),
         (
             "plugin-chrome",
             plugins::shoot_plugin_chrome_slots_and_docks,
