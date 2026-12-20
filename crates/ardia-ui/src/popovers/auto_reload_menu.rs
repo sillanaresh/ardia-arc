@@ -10,7 +10,7 @@ pub const TITLE: &str = "Auto Reload";
 pub const OFF: &str = "Off";
 
 pub fn auto_reload_entry(state: &BrowserState, tab: &Tab) -> Option<MenuEntry> {
-    if !auto_reload::can_auto_reload(tab) || tab.is_incognito() {
+    if !auto_reload::can_auto_reload(tab) {
         return None;
     }
     let current = auto_reload::minutes(state, &tab.id);

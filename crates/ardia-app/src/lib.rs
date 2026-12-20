@@ -242,6 +242,7 @@ mod test_fixtures;
 mod text_prompts;
 pub mod text_services;
 pub mod theme_preset_counts;
+pub mod timekeeper;
 pub mod translate;
 pub mod typed_redirects;
 pub mod undo_reopen;

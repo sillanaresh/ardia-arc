@@ -259,6 +259,14 @@ fn url_label(url: &str) -> String {
     strip_trailing_path_slash(rest).to_owned()
 }
 
+pub fn is_web_page(url: &str) -> bool {
+    let url = url.trim_start().as_bytes();
+    ["https://", "http://"].iter().any(|scheme| {
+        url.get(..scheme.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(scheme.as_bytes()))
+    })
+}
+
 impl Tab {
     pub fn awaits_page_address(&self) -> bool {
         self.url.is_empty() && self.live.opened_by_page

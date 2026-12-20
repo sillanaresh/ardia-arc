@@ -1,6 +1,6 @@
-use ardia_state::BrowserState;
 use ardia_state::commands::Command;
 use ardia_state::tabs::Tab;
+use ardia_state::{BrowserState, auto_reload, page_watch, snooze};
 use gpui::App;
 
 use crate::keybindings::plugins::{PluginKeymapRegistry, sequence_hint};
@@ -21,7 +21,10 @@ pub const SELECT_FIRST: &str = "Select text first";
 pub enum Run {
     Command(Command),
     Alfred(&'static str),
-    Menu(fn(&BrowserState, &Tab) -> Option<MenuEntry>),
+    Menu {
+        fits: fn(&BrowserState, &Tab) -> bool,
+        entry: fn(&BrowserState, &Tab) -> Option<MenuEntry>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -88,12 +91,29 @@ pub const TOOLS: [Tool; 11] = [
         "Playing Tab",
         Run::Command(Command::GoToPlayingTab),
     ),
-    tool(Icon::Reload, "Auto Reload", Run::Menu(auto_reload_entry)),
-    tool(Icon::Eye, "Watch for Changes", Run::Menu(watch_entry)),
+    tool(
+        Icon::Reload,
+        "Auto Reload",
+        Run::Menu {
+            fits: |_, tab| auto_reload::can_auto_reload(tab),
+            entry: auto_reload_entry,
+        },
+    ),
+    tool(
+        Icon::Eye,
+        "Watch for Changes",
+        Run::Menu {
+            fits: |_, tab| page_watch::can_watch(tab),
+            entry: watch_entry,
+        },
+    ),
     tool(
         Icon::MoonZzz,
         "Snooze Tab",
-        Run::Menu(|state, tab| snooze_entry(state, &[tab])),
+        Run::Menu {
+            fits: snooze::can_snooze,
+            entry: |state, tab| snooze_entry(state, &[tab]),
+        },
     ),
 ];
 
@@ -130,7 +150,7 @@ impl Tool {
                 ardia_state::mute::playing_tab(state, page.map(|tab| &tab.id)).is_some()
             }
             Run::Command(_) => page.is_some(),
-            Run::Menu(entry) => page.and_then(|tab| entry(state, tab)).is_some(),
+            Run::Menu { fits, .. } => page.is_some_and(|tab| fits(state, tab)),
         }
     }
 
@@ -145,7 +165,7 @@ impl Tool {
                 .try_global::<PluginKeymapRegistry>()
                 .and_then(|keys| keys.keys_of(ALFRED, command))
                 .map(sequence_hint),
-            Run::Menu(_) => None,
+            Run::Menu { .. } => None,
         }
     }
 }

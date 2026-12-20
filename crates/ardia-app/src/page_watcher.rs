@@ -8,12 +8,12 @@ use ardia_state::page_watch::{self, Change, Plan, Price, Snapshot};
 use ardia_state::store::now_ms;
 use ardia_state::{Action, DataDir, TabId};
 use ardia_ui::{HostCommand, UiHost};
-use parking_lot::{Condvar, Mutex};
+use parking_lot::Mutex;
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::coordinator::{AppCoordinator, ShellEffect};
-use crate::snooze_waker::wait_after;
+use crate::timekeeper::{Bell, Job, LONGEST_WAIT, wait_after};
 
 pub const WATCH_SCRIPT: &str = include_str!("../assets/reader/watch.js");
 pub const BASELINES: &str = "watched-pages.json";
@@ -64,19 +64,7 @@ struct Shared {
     baselines: Mutex<Baselines>,
     watched: Mutex<Option<HashSet<TabId>>>,
     hosts: Mutex<Vec<String>>,
-    stopped: Mutex<bool>,
-    wake: Condvar,
-}
-
-pub struct PageWatcher {
-    shared: Arc<Shared>,
-}
-
-impl Drop for PageWatcher {
-    fn drop(&mut self) {
-        *self.shared.stopped.lock() = true;
-        self.shared.wake.notify_all();
-    }
+    bell: Arc<Bell>,
 }
 
 impl Shared {
@@ -172,7 +160,7 @@ impl Shared {
         let coordinator = self.coordinator.upgrade()?;
         self.settle(&coordinator);
         let now = now_ms();
-        let (turn, watched, hosts) = coordinator.store().read(|state| {
+        let (turn, watched, hosts, idle) = coordinator.store().read(|state| {
             let watched: HashSet<TabId> = state
                 .settings
                 .watched_tabs
@@ -184,6 +172,7 @@ impl Shared {
                 self.plan.lock().turn(state, now),
                 watched,
                 page_watch::watched_hosts(state),
+                state.settings.watched_tabs.is_empty(),
             )
         });
         self.note_watched(&coordinator, watched, hosts);
@@ -198,29 +187,22 @@ impl Shared {
                     Box::new(move |reading| {
                         me.finished.lock().push((tab, reading));
                         me.checking.store(false, Ordering::Release);
-                        me.wake.notify_all();
+                        me.bell.ring();
                     }),
                 );
             });
         }
-        Some(wait_after(turn.next, now))
-    }
-
-    fn run(self: Arc<Self>) {
-        while let Some(wait) = self.check() {
-            let mut stopped = self.stopped.lock();
-            if *stopped {
-                return;
-            }
-            self.wake.wait_for(&mut stopped, wait);
-            if *stopped {
-                return;
-            }
+        if idle {
+            return None;
         }
+        if self.checking.load(Ordering::Acquire) {
+            return Some(LONGEST_WAIT);
+        }
+        Some(wait_after(turn.next, now))
     }
 }
 
-pub fn start(coordinator: &AppCoordinator) -> Option<PageWatcher> {
+pub fn job(coordinator: &AppCoordinator, bell: Arc<Bell>) -> Job {
     let shared = Arc::new(Shared {
         coordinator: coordinator.weak(),
         data_dir: coordinator.config.data_dir.clone(),
@@ -230,19 +212,9 @@ pub fn start(coordinator: &AppCoordinator) -> Option<PageWatcher> {
         baselines: Mutex::new(Baselines::default()),
         watched: Mutex::new(None),
         hosts: Mutex::new(Vec::new()),
-        stopped: Mutex::new(false),
-        wake: Condvar::new(),
+        bell,
     });
-    let runner = Arc::clone(&shared);
-    let spawned =
-        crate::counted::thread_under("ardia-page-watcher", crate::counted::token(), move || {
-            runner.run()
-        });
-    if let Err(problem) = spawned {
-        log::warn!("watched pages can't be checked: {problem}");
-        return None;
-    }
-    Some(PageWatcher { shared })
+    Box::new(move || shared.check())
 }
 
 async fn read_watched_page(me: Weak<AppCoordinator>, tab: TabId) -> Reading {

@@ -14,7 +14,6 @@ use crate::msg::{Emit, Msg};
 use crate::popovers::context_menu::{MenuEntry, show_native};
 use crate::primitives::controls::{PushButton, shadow};
 use crate::primitives::icons::{Icon, icon};
-use crate::primitives::theme_bridge::hsla;
 use crate::scale::px;
 use crate::sidebar::motion_clock;
 use crate::window::browser_window::BrowserWindowView;
@@ -336,7 +335,7 @@ impl BrowserWindowView {
                 self.run_command(&tools::alfred_action(command), window, cx);
             }
             Run::Alfred(_) => self.run_command(Command::ManagePlugins.id(), window, cx),
-            Run::Menu(entry) => {
+            Run::Menu { entry, .. } => {
                 if let Some(MenuEntry::Submenu(menu)) =
                     page.and_then(|tab| entry(&self.state, &tab))
                 {
@@ -414,16 +413,6 @@ fn edge_listener(emit: &Emit, open: bool, at_edge: bool, edge: f32) -> AnyElemen
     .into_any_element()
 }
 
-fn tint(c: &Chrome, saturation: f32, value: f32) -> Option<gpui::Hsla> {
-    crate::sidebar::group_list::folder_icon::arc_blend_tint(
-        &c.look.theme.window_tint,
-        crate::popovers::arc_toast::TINT_MIX,
-        saturation,
-        value,
-    )
-    .map(hsla)
-}
-
 fn round(side: f32, (x, y): (f32, f32)) -> gpui::Div {
     div()
         .absolute()
@@ -454,22 +443,11 @@ fn wheel(
 ) -> AnyElement {
     let now = motion_clock::now();
     let dark = c.p.surface_dark;
-    let shade = |light: (f32, f32), night: (f32, f32)| {
-        let (saturation, value) = if dark { night } else { light };
-        tint(c, saturation, value).unwrap_or(c.p.popover_fill)
-    };
-    let ink = if dark {
-        shade((0.0, 1.0), (0.05, 0.97))
-    } else {
-        c.p.text_tab
-    };
-    let paper = shade((0.0, 1.0), (0.4, 0.17));
+    let grey = |light: f32, night: f32| gpui::hsla(0.0, 0.0, if dark { night } else { light }, 1.0);
+    let ink = if dark { grey(1.0, 0.96) } else { c.p.text_tab };
+    let paper = grey(1.0, 0.13);
     let line = ink.opacity(if dark { 0.14 } else { 0.12 });
-    let glow = if dark {
-        gpui::black().opacity(0.5)
-    } else {
-        shade((0.6, 0.55), (0.6, 0.55)).opacity(0.24)
-    };
+    let glow = gpui::black().opacity(if dark { 0.5 } else { 0.16 });
     let alfred = belt.alfred.value(now);
     let picked = belt.picked();
     let chosen = Tool::of(picked);
@@ -519,11 +497,11 @@ fn wheel(
         .top(px(-OUTER))
         .size(px(2.0 * OUTER))
         .rounded(px(OUTER))
-        .bg(shade((0.03, 1.0), (0.25, 0.16)).opacity(0.9))
+        .bg(grey(1.0, 0.14).opacity(0.9))
         .shadow(vec![shadow(glow, 10.0, 34.0)]);
     let band = round(2.0 * OUTER, (0.0, 0.0))
         .border(px(BAND))
-        .border_color(shade((0.065, 0.99), (0.27, 0.31)));
+        .border_color(grey(0.965, 0.23));
     let rims = [OUTER, OUTER - BAND].map(|radius| {
         round(2.0 * radius, (0.0, 0.0))
             .border(px(0.75))
@@ -531,7 +509,7 @@ fn wheel(
     });
     let butler = button(c, Pick::Alfred, ALFRED, (-ALFRED_IN, 0.0))
         .rounded(px(ALFRED / 2.0))
-        .bg(shade((0.0, 1.0), (0.24, 0.42)).blend(ink.opacity(alfred)))
+        .bg(grey(1.0, 0.34).blend(ink.opacity(alfred)))
         .shadow(vec![shadow(glow, 4.0, 16.0), shadow(line, 0.0, 1.0)])
         .child(icon(
             Icon::AlfredBadge,

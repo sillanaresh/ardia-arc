@@ -1167,6 +1167,13 @@ impl NativeWidget for IconWidget {
     }
 }
 
+fn late_tooltip(label: SharedString) -> impl Fn(&mut Window, &mut App) -> gpui::AnyView {
+    move |window, cx| {
+        let palette = crate::alert::default_palette(window.appearance());
+        crate::primitives::controls::tooltip(label.clone(), &palette)(window, cx)
+    }
+}
+
 pub struct IconButtonWidget;
 
 impl NativeWidget for IconButtonWidget {
@@ -1182,9 +1189,8 @@ impl NativeWidget for IconButtonWidget {
         Some("A round-cornered button with an icon. The label is its tooltip and spoken name.")
     }
 
-    fn render(&self, cx: WidgetContext<'_>, window: &mut Window, _: &mut App) -> AnyElement {
+    fn render(&self, cx: WidgetContext<'_>, _: &mut Window, _: &mut App) -> AnyElement {
         let label = SharedString::from(clip(cx.prop_str("label").unwrap_or(""), 128).to_owned());
-        let palette = crate::alert::default_palette(window.appearance());
         let ink = color(&cx, "ink", hsla(DARK.text_primary));
         let emitter = cx.emitter.clone();
         styled(
@@ -1192,7 +1198,7 @@ impl NativeWidget for IconButtonWidget {
                 emitter.emit("press", &serde_json::Value::Null);
             })
             .debug_selector(|| "shell-icon-button".to_owned())
-            .tooltip(crate::primitives::controls::tooltip(label, &palette))
+            .tooltip(late_tooltip(label))
             .flex()
             .flex_none()
             .items_center()

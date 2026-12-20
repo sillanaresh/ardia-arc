@@ -11,13 +11,13 @@ use gpui::{
 };
 use serde_json::json;
 
-use super::{MAX_MARKDOWN_BYTES, clip, color, styled};
-use crate::plugins::markdown::code::{Kind, coloured};
+use super::{MAX_MARKDOWN_BYTES, clip, color, late_tooltip, styled};
+use crate::plugins::markdown::code::Kind;
 use crate::plugins::markdown::math::{self, Math};
 use crate::plugins::markdown::{
     Align, Block, Callout, ListItem, Marker, Span, Table, parse_markdown,
 };
-use crate::primitives::controls::{PushButton, tooltip};
+use crate::primitives::controls::PushButton;
 use crate::primitives::icons::{Icon, symbol_icon};
 use crate::primitives::theme_bridge::hsla;
 use crate::primitives::tokens::{THICK_HAIRLINE, type_size};
@@ -271,7 +271,11 @@ impl Page<'_> {
                     .into_any_element()
             }
             Block::Paragraph(spans) => self.words(spans, self.reading()).into_any_element(),
-            Block::Code { text, language } => self.code(text, language.as_deref()),
+            Block::Code {
+                text,
+                language,
+                colours,
+            } => self.code(text, language.as_deref(), colours),
             Block::Math(formula) => self.formula(formula),
             Block::List(items) => self.list(items, depth),
             Block::Quote(blocks) => {
@@ -394,7 +398,6 @@ impl Page<'_> {
         let state = self.state.clone();
         let text = text.to_owned();
         let ink = self.ink;
-        let palette = crate::alert::default_palette(self.window.appearance());
         PushButton::surface(self.id("copy", number), label.clone(), move |_, _, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
             state.update(cx, |answer, cx| {
@@ -412,7 +415,7 @@ impl Page<'_> {
                 .detach();
             });
         })
-        .tooltip(tooltip(label, &palette))
+        .tooltip(late_tooltip(label))
         .flex()
         .flex_none()
         .items_center()
@@ -424,12 +427,17 @@ impl Page<'_> {
         .into_any_element()
     }
 
-    fn code(&mut self, text: &str, language: Option<&str>) -> AnyElement {
+    fn code(
+        &mut self,
+        text: &str,
+        language: Option<&str>,
+        colours: &[(usize, Kind)],
+    ) -> AnyElement {
         let number = self.number();
         let copy = self.copy_button(number, text);
-        let runs: Vec<TextRun> = coloured(text, language)
-            .into_iter()
-            .map(|(len, kind)| TextRun {
+        let runs: Vec<TextRun> = colours
+            .iter()
+            .map(|&(len, kind)| TextRun {
                 len,
                 font: self.mono.clone(),
                 color: self.code_color(kind),

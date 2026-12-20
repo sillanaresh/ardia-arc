@@ -4,14 +4,13 @@
   const MOST_CHARACTERS = 10000;
   const MOST_TRIES = 400;
   const SKIPPED = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "TEMPLATE", "SELECT", "OPTION", "svg", "SVG"]);
+  const RARE_BLANK = /\s/;
+  const isBlank = (code) => code === 32 || (code >= 9 && code <= 13) || code === 160 || (code >= 5760 && RARE_BLANK.test(String.fromCharCode(code)));
   const index = () => {
     const nodes = [];
-    const starts = [];
     const maps = [];
-    let text = "";
-    let spaced = true;
     const root = document.body;
-    if (!root) return { nodes, starts, maps, text };
+    if (!root) return { nodes, maps, text: "" };
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode: (node) => {
         if (node.nodeType === Node.ELEMENT_NODE) {
@@ -21,35 +20,38 @@
       },
     });
     const pieces = [];
+    let length = 0;
+    let spaced = true;
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const data = node.data;
       const map = new Int32Array(data.length + 1);
-      starts.push(text.length);
+      let from = 0;
       for (let i = 0; i < data.length; i += 1) {
-        map[i] = text.length + pieces.length;
-        const blank = /\s/.test(data[i]);
-        if (blank) {
-          if (!spaced) {
-            pieces.push(" ");
-            spaced = true;
-          } else {
-            map[i] = -1 - (text.length + pieces.length);
-          }
-        } else {
-          pieces.push(data[i]);
+        const code = data.charCodeAt(i);
+        if (!isBlank(code)) {
+          map[i] = length;
+          length += 1;
           spaced = false;
-        }
-        if (pieces.length > 4096) {
-          text += pieces.join("");
-          pieces.length = 0;
+        } else if (spaced) {
+          map[i] = -1 - length;
+          pieces.push(data.slice(from, i));
+          from = i + 1;
+        } else {
+          map[i] = length;
+          length += 1;
+          spaced = true;
+          if (code !== 32) {
+            pieces.push(data.slice(from, i), " ");
+            from = i + 1;
+          }
         }
       }
-      map[data.length] = text.length + pieces.length;
+      pieces.push(data.slice(from));
+      map[data.length] = length;
       nodes.push(node);
       maps.push(map);
     }
-    text += pieces.join("");
-    return { nodes, starts, maps, text };
+    return { nodes, maps, text: pieces.join("") };
   };
   const at = (map, offset) => {
     const value = map[offset];

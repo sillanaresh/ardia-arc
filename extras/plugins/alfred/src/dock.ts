@@ -9,9 +9,14 @@ export const shown = { view: "chat" as View };
 let panel: number | null = null;
 let moving = false;
 const watchers = new Set<() => void>();
+const closers = new Set<() => void>();
 
 export function watchView(changed: () => void): void {
   watchers.add(changed);
+}
+
+export function whenClosed(closed: () => void): void {
+  closers.add(closed);
 }
 
 export function show(view: View): void {
@@ -28,6 +33,7 @@ async function move(open: boolean): Promise<void> {
       const closing = panel;
       panel = null;
       await unregister(closing);
+      for (const closed of closers) closed();
     }
   } finally {
     moving = false;

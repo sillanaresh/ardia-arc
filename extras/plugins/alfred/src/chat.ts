@@ -203,7 +203,7 @@ end.on((event: { id: number; error: string | null }) => left("net", { id: event.
 
 export function pagesChosen(): Tab[] {
   const here = active() as Tab | null;
-  const open = list() as Tab[];
+  const open = chat.added.length > 0 ? (list() as Tab[]) : [];
   const chosen = chat.added.map((id) => open.find((tab) => tab.id === id)).filter((tab): tab is Tab => !!tab && tab.id !== here?.id);
   return chat.withCurrent && here?.url ? [here, ...chosen] : chosen;
 }

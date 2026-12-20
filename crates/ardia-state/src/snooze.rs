@@ -2,7 +2,7 @@ use crate::ids::ProfileId;
 use crate::model::Millis;
 use crate::settings::SettingsPatch;
 use crate::state::BrowserState;
-use crate::tabs::Tab;
+use crate::tabs::{Tab, is_web_page};
 use crate::windows::WindowKind;
 use crate::{Action, NewTab, WindowId};
 use serde::{Deserialize, Serialize};
@@ -22,16 +22,11 @@ pub struct SnoozedTab {
 }
 
 pub fn valid(list: &[SnoozedTab]) -> bool {
-    list.len() <= MAX_SNOOZED && list.iter().all(|s| web_page(&s.url) && s.wake_at > 0)
-}
-
-fn web_page(url: &str) -> bool {
-    let lower = url.trim_start().to_ascii_lowercase();
-    lower.starts_with("https://") || lower.starts_with("http://")
+    list.len() <= MAX_SNOOZED && list.iter().all(|s| is_web_page(&s.url) && s.wake_at > 0)
 }
 
 pub fn can_snooze(state: &BrowserState, tab: &Tab) -> bool {
-    web_page(&tab.url)
+    is_web_page(&tab.url)
         && !tab.is_incognito()
         && tab.pin.is_none()
         && !state.in_pinned_container(tab.id.as_str())

@@ -60,6 +60,7 @@ pub enum Block {
     Code {
         text: String,
         language: Option<String>,
+        colours: Vec<(usize, code::Kind)>,
     },
     Math(math::Math),
     List(Vec<ListItem>),
@@ -1096,7 +1097,11 @@ fn parse_blocks(source: &str, depth: usize) -> Vec<Block> {
             let text = body.join("\n");
             blocks.push(match language.as_deref() {
                 Some("math" | "latex" | "tex" | "katex") => Block::Math(math::parse(&text)),
-                _ => Block::Code { text, language },
+                _ => Block::Code {
+                    colours: code::coloured(&text, language.as_deref()),
+                    text,
+                    language,
+                },
             });
             continue;
         }
@@ -1269,7 +1274,8 @@ mod tests {
             blocks[6],
             Block::Code {
                 text: "code".into(),
-                language: Some("rs".into())
+                language: Some("rs".into()),
+                colours: code::coloured("code", Some("rs")),
             }
         );
         assert_eq!(blocks[7], Block::Paragraph(vec![span("####### seven")]));
@@ -1339,7 +1345,8 @@ mod tests {
             items[0].blocks[1],
             Block::Code {
                 text: "if x:\n    y".into(),
-                language: Some("py".into())
+                language: Some("py".into()),
+                colours: code::coloured("if x:\n    y", Some("py")),
             }
         );
         let Block::List(boxes) = &items[1].blocks[1] else {

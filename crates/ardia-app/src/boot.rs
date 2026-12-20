@@ -415,9 +415,7 @@ pub fn hosted_coordinator(
             crate::telemetry::started(&coordinator);
             platform::start_gpu_access(&coordinator, &config);
             coordinator.after_first_windows(crate::auto_clean_up::start);
-            kept.push(Box::new(crate::snooze_waker::start(&store)));
-            kept.push(Box::new(crate::auto_reloader::start(&coordinator)));
-            kept.push(Box::new(crate::page_watcher::start(&coordinator)));
+            kept.push(Box::new(crate::timekeeper::start(&coordinator)));
             coordinator.preload_highlights();
             owner_writes.run(&coordinator);
             coordinator.start_plugins(&config.data_dir, config.scratch);
@@ -480,9 +478,7 @@ fn run_standalone(
     engine.set_policy(Arc::new(AppPolicy::new(coordinator.weak(), Vec::new())));
     crate::telemetry::started(&coordinator);
     crate::auto_clean_up::start(&coordinator);
-    let _snooze_waker = crate::snooze_waker::start(coordinator.store());
-    let _auto_reloader = crate::auto_reloader::start(&coordinator);
-    let _page_watcher = crate::page_watcher::start(&coordinator);
+    let _timekeeper = crate::timekeeper::start(&coordinator);
     coordinator.preload_highlights();
     ardia_telemetry::counts::add("launch_command_line_links", config.open_urls.len() as u64);
     coordinator.take_launch(&config.switches, config.open_urls.clone());

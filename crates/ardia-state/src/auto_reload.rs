@@ -5,7 +5,7 @@ use indexmap::IndexMap;
 use crate::model::Millis;
 use crate::settings::SettingsPatch;
 use crate::state::BrowserState;
-use crate::tabs::Tab;
+use crate::tabs::{Tab, is_web_page};
 use crate::{Action, TabId};
 
 pub const KEY: &str = "autoReloadTabs";
@@ -28,8 +28,7 @@ pub fn valid(tabs: &IndexMap<String, f64>) -> bool {
 }
 
 pub fn can_auto_reload(tab: &Tab) -> bool {
-    let lower = tab.url.trim_start().to_ascii_lowercase();
-    lower.starts_with("https://") || lower.starts_with("http://")
+    is_web_page(&tab.url) && !tab.is_incognito()
 }
 
 pub fn minutes(state: &BrowserState, tab: &TabId) -> Option<u32> {

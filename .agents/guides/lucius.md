@@ -74,7 +74,7 @@ Look at changed defaults as well: `git diff lucius-before-update HEAD -- crates/
 | Sidebar, space name row, footer | `crates/ardia-ui/src/sidebar`, `sidebar/space_row.rs` |
 | Command bar and address dropdown | `crates/ardia-ui/src/omnibox/view.rs`, `omnibox/view/arc.rs` |
 | Copied Current URL message | `crates/ardia-ui/src/popovers/arc_toast.rs` |
-| Snooze Tab | `crates/ardia-state/src/snooze.rs`, `crates/ardia-app/src/snooze_waker.rs` |
+| Snooze Tab | `crates/ardia-state/src/snooze.rs`, `crates/ardia-app/src/snooze_waker.rs`. Snooze, Auto Reload and Watch share one thread in `timekeeper.rs`. It sleeps until something is due or a setting changes, and has no timer at all when none of them is in use |
 | Auto Reload | `crates/ardia-state/src/auto_reload.rs`, `crates/ardia-app/src/auto_reloader.rs` |
 | Watch for Changes | `crates/ardia-state/src/page_watch.rs`, `crates/ardia-app/src/page_watcher.rs` |
 | Highlights, Copy Page as Markdown | `crates/ardia-app/src/highlights.rs`, `crates/ardia-app/src/page_markdown.rs`, `crates/ardia-app/assets/reader` |
@@ -112,7 +112,7 @@ Changing any of these loses data or signs the owner out:
 | Alfred is a plugin with no tools | The browser itself stays free of AI code, as `AGENTS.md` asks. A page can't make it do anything, because it can only write text |
 | Alfred runs the installed `claude` or `codex`, or OpenRouter's free models, never a paid API | The owner asked for this. `src/claude.ts`, `src/codex.ts` and `src/openrouter.ts` are ports of Wingbeat's `ClaudeCode.swift`, `Codex.swift` and `AIChatService.swift`; when Wingbeat's options change, change them here too |
 | Codex always gets its model list from `chatOnlyList` | Codex decides a model's tools from that list. Without the file it would offer tools for files and commands. `codexlist.ts` writes it again each time Lucius starts |
-| The panel of a `bare` dock is solid white, or neutral grey in dark mode (`dock_rails.rs`). Never let the space's colour through it | The owner's space is pink. At 0%, 55% and 82% fill the panel looked rosy, and the owner turned down all three. Alfred uses solid ink only for a ready Send button |
+| The panel of a `bare` dock (`dock_rails.rs`) and the Utility Belt's wheel are white, or neutral grey in dark mode. Never let the space's colour through them | The owner's space is pink. At 0%, 55% and 82% fill the panel looked rosy, and the owner turned down all three. Alfred uses solid ink only for a ready Send button |
 | Alfred shows only the newest Luna, Sol and Astra (`FAMILIES` in `codex.ts`) | The owner doesn't want old models listed. `codex debug models` says what the plan has, and the `--bundled` list says what exists, so a missing one is shown faded |
 | Every feature a person starts by hand goes in the Utility Belt | The owner doesn't remember shortcuts. A shortcut can exist as well, and the belt shows it under the name. Features that act on one tab in the sidebar stay in its menu too |
 | Comparing tabs has no separate feature | The owner turned it down. Asking about several tabs covers it |

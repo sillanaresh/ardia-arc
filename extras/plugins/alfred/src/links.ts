@@ -15,6 +15,8 @@ let showing = "";
 let working = false;
 let again = false;
 const watchers = new Set<() => void>();
+const SETTLE_MS = 400;
+let soon: ReturnType<typeof setTimeout> | undefined;
 
 export function watchCard(changed: () => void): void {
   watchers.add(changed);
@@ -42,7 +44,9 @@ async function takeDown(): Promise<void> {
   const old = handle;
   handle = null;
   showing = "";
-  if (old !== null) await unregister(old);
+  if (old === null) return;
+  await unregister(old);
+  watchers.clear();
 }
 
 async function refresh(): Promise<void> {
@@ -94,7 +98,8 @@ export async function begin(): Promise<void> {
   const stored = (await get("links")) as Kept | null;
   if (stored && typeof stored === "object" && stored.shown) kept = stored;
   activeChanged.on(() => {
-    void showLinks();
+    clearTimeout(soon);
+    soon = setTimeout(() => void showLinks(), SETTLE_MS);
   });
   await showLinks();
 }

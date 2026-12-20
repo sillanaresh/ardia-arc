@@ -50,22 +50,27 @@ fn code_card(code: &QrCode) -> AnyElement {
     let module = module_points(code.size);
     let side = module * code.size as f32;
     let quiet = module * QUIET_ZONE as f32;
-    let runs = code.dark_runs().into_iter().map(|(x, y, len)| {
-        div()
-            .absolute()
-            .left(px(x as f32 * module))
-            .top(px(y as f32 * module))
-            .w(px(len as f32 * module))
-            .h(px(module))
-            .bg(gpui::black())
-    });
+    let runs = code.dark_runs();
+    let squares = gpui::canvas(
+        |_, _, _| {},
+        move |bounds, _, window, _| {
+            for (x, y, len) in runs {
+                let corner = gpui::point(px(x as f32 * module), px(y as f32 * module));
+                let size = gpui::size(px(len as f32 * module), px(module));
+                window.paint_quad(gpui::fill(
+                    gpui::Bounds::new(bounds.origin + corner, size),
+                    gpui::black(),
+                ));
+            }
+        },
+    );
     div()
         .debug_selector(|| "qr-code".into())
         .flex_none()
         .p(px(quiet))
         .rounded(px(radius::control()))
         .bg(gpui::white())
-        .child(div().relative().size(px(side)).children(runs))
+        .child(squares.size(px(side)))
         .into_any_element()
 }
 

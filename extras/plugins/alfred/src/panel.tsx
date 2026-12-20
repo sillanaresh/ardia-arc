@@ -22,7 +22,7 @@ import {
   watch,
 } from "./chat";
 import { MODELS } from "./claude";
-import { close, show, shown, watchView } from "./dock";
+import { close, show, shown, watchView, whenClosed } from "./dock";
 import { everyForgotten } from "./links";
 import { KEYS_PAGE } from "./openrouter";
 import { since } from "./pick";
@@ -47,6 +47,33 @@ const SEVERAL: Idea[] = [
 const COPIED_MS = 1400;
 const EFFORT_NAMES: { [effort in Effort]: string } = { low: "Low", medium: "Medium", high: "High", max: "Max" };
 const CARD = "flex flex-col rounded-[13px] bg-elevated border border-ink/10 shrink-0";
+
+const drawn = new Set<() => void>();
+let listening: (() => void)[] = [];
+let drawnPages = "";
+
+const keyOf = (pages: Tab[]): string => JSON.stringify(pages.map((tab) => [tab.id, tab.title, tab.url, tab.favicon]));
+
+function redraw(): void {
+  for (const draw of drawn) draw();
+}
+
+function redrawIfPagesChanged(): void {
+  if (shown.view !== "chat" || keyOf(pagesChosen()) !== drawnPages) redraw();
+}
+
+function listen(draw: () => void): void {
+  drawn.add(draw);
+  if (listening.length === 0) listening = [activeChanged.on(redraw), updated.on(redrawIfPagesChanged)];
+}
+
+watch(redraw);
+watchView(redraw);
+whenClosed(() => {
+  drawn.clear();
+  for (const stopListening of listening) stopListening();
+  listening = [];
+});
 
 const nameOf = (tab: Tab): string => tab.title || tab.url;
 
@@ -422,12 +449,10 @@ export default function Alfred(_props: {}, cx: ViewContext<{}>) {
   const watching = cx.useRef<boolean>(false);
   if (!watching.current) {
     watching.current = true;
-    watch(() => cx.notify());
-    watchView(() => cx.notify());
-    activeChanged.on(() => cx.notify());
-    updated.on(() => cx.notify());
+    listen(() => cx.notify());
   }
   const pages = pagesChosen();
+  drawnPages = keyOf(pages);
   const typeAgain = () => setFocus((times: number) => times + 1);
   const write = (text: string) => {
     chat.draft = text;
