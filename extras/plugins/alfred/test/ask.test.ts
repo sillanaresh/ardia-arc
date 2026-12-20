@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { LineSplitter, MOST_PAGE_CHARACTERS, argumentsFor, hear, inputLine, modelOf, pagesText, problemOf, prompt, recent } from "../src/claude.ts";
+import { chatOnlyList, codexArguments, codexModels, codexProblem, hearCodex, tomlText } from "../src/codex.ts";
+import { chatBody, freeModels, hearOpenRouter, openRouterProblem } from "../src/openrouter.ts";
 import { DAY_MS, dayOf, forgotten, keepsLinks, remembered, since } from "../src/pick.ts";
 
 test("Claude Code is given no tools, files or saved setup", () => {
@@ -72,4 +74,58 @@ test("the oldest links come back first, stay for the day, then rest for a week",
 test("folders are known by name", () => {
   assert.ok(keepsLinks(" Random ") && keepsLinks("Read later") && !keepsLinks("Work"));
   assert.equal(since(now.getTime() - 21 * DAY_MS, now), "3 weeks ago");
+});
+
+const CODEX_LIST = `a warning first
+${JSON.stringify({
+  models: [
+    { slug: "b", display_name: "B", visibility: "list", priority: 2, tool_mode: "code_mode_only", apply_patch_tool_type: "x", multi_agent_version: 2, experimental_supported_tools: ["y"], keep: 1 },
+    { slug: "a", display_name: "A", visibility: "list", priority: 1, supported_reasoning_levels: [{ effort: "low" }] },
+    { slug: "hidden", visibility: "hide", priority: 0 },
+  ],
+})}`;
+
+test("Codex is given no tools, files or saved setup, and only its own models are offered", () => {
+  assert.deepEqual(codexModels(CODEX_LIST).map((model) => [model.id, model.light]), [["codex:a", true], ["codex:b", false]]);
+  const [first] = JSON.parse(chatOnlyList(CODEX_LIST) ?? "").models;
+  assert.deepEqual([first.tool_mode, first.apply_patch_tool_type, first.multi_agent_version, first.experimental_supported_tools, first.keep], [null, null, null, [], 1]);
+  assert.equal(chatOnlyList("nothing"), null);
+  const args = codexArguments("a", 'Say "hi"\n', "/tmp/list.json", true);
+  for (const wanted of ["--ignore-user-config", "--strict-config", "--ephemeral", 'web_search="disabled"', "mcp_servers={}", 'model_catalog_json="/tmp/list.json"', 'instructions="Say \\"hi\\"\\n"']) {
+    assert.ok(args.includes(wanted), wanted);
+  }
+  assert.equal(args[args.indexOf("shell_tool") - 1], "--disable");
+  assert.equal(args[args.length - 1], "-");
+  assert.equal(tomlText("a\u0001\\"), '"a\\u0001\\\\"');
+});
+
+test("Codex's lines and problems are understood", () => {
+  assert.deepEqual(hearCodex('{"type":"item.completed","item":{"type":"agent_message","text":"hi"}}'), { kind: "whole", text: "hi" });
+  assert.equal(hearCodex('{"type":"turn.completed"}').kind, "finished");
+  assert.equal(hearCodex('{"type":"error","message":"Reconnecting... waiting for network"}').kind, "retrying");
+  assert.equal(codexProblem("You’ve hit your usage limit. Upgrade, or try again at Dec 22nd, 2026 7:11 PM."), "You've reached your ChatGPT plan's limit. Try again at Dec 22nd, 2026 7:11 PM.");
+  assert.match(codexProblem("error: unexpected argument '--strict-config'"), /Update Codex/);
+});
+
+test("OpenRouter offers only free chat models, and its stream is read as it comes", () => {
+  const free = { prompt: "0", completion: "0" };
+  const listed = freeModels(
+    JSON.stringify({
+      data: [
+        { id: "x/good:free", name: "X: Good (free)", context_length: 32000, pricing: free },
+        { id: "x/paid", context_length: 32000, pricing: { prompt: "0.1", completion: "0" } },
+        { id: "x/unpriced", context_length: 32000 },
+        { id: "x/tiny", context_length: 4000, pricing: free },
+        { id: "x/whisper", context_length: 32000, pricing: free },
+      ],
+    }),
+  );
+  assert.deepEqual(listed.map((model) => model.name), ["Any free model", "Good"]);
+  assert.equal(JSON.parse(chatBody(listed[1], "s", "m")).model, "x/good:free");
+  assert.deepEqual(hearOpenRouter('data: {"choices":[{"delta":{"content":"hi"}}]}'), { kind: "text", text: "hi" });
+  assert.equal(hearOpenRouter(": OPENROUTER PROCESSING").kind, "other");
+  assert.equal(hearOpenRouter("data: [DONE]").kind, "finished");
+  assert.match(openRouterProblem(401, "{}"), /didn't accept your key/);
+  assert.equal(modelOf(listed[1]).id, "openrouter:x/good:free");
+  assert.equal(modelOf({ service: "codex", id: "claude" }).id, "claude-haiku-5-5");
 });

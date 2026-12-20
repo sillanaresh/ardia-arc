@@ -44,6 +44,7 @@ impl DockFocus {
 
 pub const HEADER: f32 = 28.0;
 pub const SPLITTER: f32 = 6.0;
+const CALM: f32 = 0.82;
 
 #[derive(Clone)]
 pub struct RailPlan {
@@ -268,11 +269,13 @@ pub fn rail(
         .relative()
         .flex()
         .flex_col()
-        .when(!bare, |rail| {
-            rail.bg(p.card)
-                .rounded(px(radius))
-                .border_1()
-                .border_color(p.card_edge)
+        .rounded(px(radius))
+        .map(|rail| {
+            if bare {
+                rail.bg(p.popover_fill.opacity(CALM))
+            } else {
+                rail.bg(p.card).border_1().border_color(p.card_edge)
+            }
         })
         .text_color(p.text)
         .on_drag_move(move |event: &DragMoveEvent<DockDrag>, _, cx: &mut App| {

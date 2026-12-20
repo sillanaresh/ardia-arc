@@ -72,15 +72,24 @@ Both come in one plugin. It is off until you turn it on in Settings › Plugins,
 
 **Alfred** opens a panel on the right. To close it, press × at its top right, press Esc while typing, press ⌥⌘A, or click the bow tie in the Utility Belt again. The chat is still there when you open it again.
 
-It answers with Claude, through the Claude Code app on your Mac, the same way Wingbeat does. It uses your Claude plan, so there is nothing extra to pay, but your questions count towards the plan's limits.
+It answers the same way Wingbeat does. Press the model's name under the question box to choose who answers:
+
+| Who answers | What it needs | What it costs |
+|---|---|---|
+| Claude: Haiku (fastest, used unless you change it), Sonnet, Opus (smartest) | Claude Code on this Mac, signed in | Nothing extra. It counts towards your Claude plan |
+| Codex: the models your ChatGPT plan offers | Codex on this Mac, signed in | Nothing extra. It counts towards your ChatGPT plan |
+| OpenRouter: free models only | A free key, pasted under ⋯ and kept in the Mac's keychain | Nothing. Some free models may keep what you send, so don't use them for private pages |
+
+Codex shows its answer all at once. The others write it word by word.
+
+Answers can hold headings, nested lists, tick boxes, tables, coloured code with a copy button, quotes, coloured tips and warnings, formulas and links. A link opens in a new tab. Pictures are shown as a link and are never loaded by themselves.
 
 - It can only read. It can't click, search the web, open pages or change files.
-- Pages are sent to Claude only when you ask a question, and only the pages shown above the question box. Remove one with ×, or add more with "+ Add a tab".
+- Pages are sent to the service you chose only when you ask a question, and only the pages shown above the question box. Remove one with ×, or add more with "+ Add a tab".
 - The text of the page you are on is sent as you see it, including when you are signed in. Think about that on bank or email pages.
 - It can't see incognito windows.
 - Return sends a question and Shift-Return starts a new line.
-- The model's name under the question box switches between Haiku (fastest), Sonnet and Opus (smartest).
-- The ⋯ button holds a short note about you, so you can ask things like "Does this job suit me?", and a button that brings back Forgotten links.
+- The ⋯ button holds a short note about you, so you can ask things like "Does this job suit me?", the OpenRouter key, and a button that brings back Forgotten links.
 - Chats are not saved. They go away when you press New chat or quit.
 
 **Forgotten links** looks in a folder named random, later, read later, to read, reading list, reading, saved, save for later or links. It picks links you haven't opened for three days, oldest first, and shows a few. A link you don't open waits a week before it comes back. Hide puts the card away until tomorrow.

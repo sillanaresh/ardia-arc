@@ -8,24 +8,28 @@ use ardia_shell::{
 };
 use ardia_state::docks::DockEdge;
 use gpui::{
-    AnyElement, App, Bounds, Entity, FontStyle, FontWeight, HighlightStyle, Hsla, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, PathBuilder, Pixels, Point, SharedString,
-    StyledText, Subscription, UnderlineStyle, Window, div, point, prelude::*, px, size,
+    AnyElement, App, Bounds, Entity, Hsla, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, PathBuilder, Pixels, Point, SharedString, Subscription, Window, div, point,
+    prelude::*, px, size,
 };
 use serde_json::json;
 
 use crate::chrome_slots::{SlotId, native_slot};
-use crate::plugins::markdown::{Block, Span, parse_markdown};
 use crate::primitives::controls::{ButtonKind, PushButton, field_metrics};
 use crate::primitives::text_input::{InputEvent, InputStyle, TextInput, focus_input};
 use crate::primitives::theme_bridge::hsla;
 use crate::primitives::tokens::{SheetSize, space};
 use crate::primitives::virtual_list::{self, VirtualItem};
 use crate::sidebar::motion_clock;
+pub use answer::MarkdownWidget;
+#[cfg(test)]
+pub(crate) use answer::markdown_heading_size;
 use ardia_theme::tokens::{DARK, concentric, radius};
 pub use thumbnail::TabViewportWidget;
 
+mod answer;
 mod card_faces;
+mod follow;
 mod group_faces;
 mod tab_faces;
 mod thumbnail;
@@ -598,133 +602,6 @@ impl NativeWidget for VirtualListWidget {
             cx.style,
         )
         .child(list)
-        .into_any_element()
-    }
-}
-
-pub struct MarkdownWidget;
-
-fn spans_text(spans: &[Span]) -> StyledText {
-    let mut out = String::new();
-    let mut looks = Vec::new();
-    for span in spans {
-        let from = out.len();
-        out.push_str(&span.text);
-        let look = HighlightStyle {
-            font_weight: span.bold.then_some(FontWeight::SEMIBOLD),
-            font_style: (span.italic || span.code).then_some(FontStyle::Italic),
-            underline: span.url.is_some().then(|| UnderlineStyle {
-                thickness: px(1.0),
-                ..UnderlineStyle::default()
-            }),
-            ..HighlightStyle::default()
-        };
-        if look != HighlightStyle::default() && from < out.len() {
-            looks.push((from..out.len(), look));
-        }
-    }
-    StyledText::new(out).with_highlights(looks)
-}
-
-pub(crate) fn markdown_heading_size(level: u8) -> f32 {
-    use crate::primitives::tokens::type_size;
-    match level {
-        1 => type_size::display(),
-        2 => type_size::large(),
-        3 => type_size::title(),
-        _ => type_size::body(),
-    }
-}
-
-fn block(block: &Block, text: Hsla, muted: Hsla, code: Hsla, depth: usize) -> AnyElement {
-    match block {
-        Block::Heading { level, spans } => div()
-            .text_size(px(markdown_heading_size(*level)))
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(text)
-            .child(spans_text(spans))
-            .into_any_element(),
-        Block::Paragraph(spans) => div()
-            .text_size(px(crate::primitives::tokens::type_size::body()))
-            .text_color(text)
-            .child(spans_text(spans))
-            .into_any_element(),
-        Block::Code { text: body, .. } => div()
-            .p(px(space::M))
-            .rounded(px(concentric(radius::control(), 2.0)))
-            .bg(code)
-            .text_size(px(crate::primitives::tokens::type_size::small()))
-            .font_family(crate::look::mono_font())
-            .text_color(text)
-            .child(SharedString::from(body.clone()))
-            .into_any_element(),
-        Block::List { ordered, items } => div()
-            .flex()
-            .flex_col()
-            .gap(px(space::XXS))
-            .children(items.iter().enumerate().map(|(index, item)| {
-                let marker = if *ordered {
-                    format!("{}.", index + 1)
-                } else {
-                    item.marker.clone()
-                };
-                div()
-                    .flex()
-                    .gap(px(space::S))
-                    .pl(px(12.0 * item.depth as f32))
-                    .text_size(px(crate::primitives::tokens::type_size::body()))
-                    .text_color(text)
-                    .child(
-                        div()
-                            .flex_shrink_0()
-                            .text_color(muted)
-                            .child(SharedString::from(marker)),
-                    )
-                    .child(div().flex_1().min_w_0().child(spans_text(&item.spans)))
-            }))
-            .into_any_element(),
-        Block::Quote(blocks) if depth < 4 => div()
-            .pl(px(space::ML))
-            .border_l_2()
-            .border_color(muted)
-            .flex()
-            .flex_col()
-            .gap(px(space::S))
-            .children(
-                blocks
-                    .iter()
-                    .map(|inner| self::block(inner, text, muted, code, depth + 1)),
-            )
-            .into_any_element(),
-        Block::Quote(_) => div().into_any_element(),
-        Block::Rule => div().h(px(1.0)).bg(muted).into_any_element(),
-    }
-}
-
-impl NativeWidget for MarkdownWidget {
-    fn props_type(&self) -> &str {
-        "{ source: string }"
-    }
-
-    fn doc(&self) -> Option<&str> {
-        Some("Renders markdown with Lucius's markdown parser.")
-    }
-
-    fn render(&self, cx: WidgetContext<'_>, _: &mut Window, _: &mut App) -> AnyElement {
-        let source = clip(cx.prop_str("source").unwrap_or(""), MAX_MARKDOWN_BYTES);
-        let text = color(&cx, "foreground", hsla(DARK.text_primary));
-        let muted = color(&cx, "muted", text.opacity(0.55));
-        let code = color(&cx, "surface-hover", text.opacity(0.08));
-        let blocks = parse_markdown(source);
-        styled(
-            div()
-                .debug_selector(|| "shell-markdown".to_owned())
-                .flex()
-                .flex_col()
-                .gap(px(space::M)),
-            cx.style,
-        )
-        .children(blocks.iter().map(|item| block(item, text, muted, code, 0)))
         .into_any_element()
     }
 }
@@ -1809,6 +1686,7 @@ fn register_widgets(
     registry.register("Favicon", Arc::new(FaviconWidget))?;
     registry.register("Icon", Arc::new(IconWidget))?;
     registry.register("IconButton", Arc::new(IconButtonWidget))?;
+    registry.register("FollowScroll", Arc::new(follow::FollowScrollWidget))?;
     registry.register("Modal", Arc::new(ModalWidget))?;
     registry.register("Animated", Arc::new(AnimatedWidget))?;
     registry.register("PinnedTile", Arc::new(tab_faces::PinnedTileWidget))?;

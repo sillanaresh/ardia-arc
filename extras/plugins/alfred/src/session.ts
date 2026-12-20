@@ -1,4 +1,4 @@
-export type Started = { id: number };
+export type Started = { id: number; status?: number };
 
 export type Launch = {
   read: () => Promise<unknown>;

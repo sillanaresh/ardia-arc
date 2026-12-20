@@ -1,7 +1,13 @@
 import { active, list } from "ardia/tabs";
 import { call } from "ardia/browser";
 import { spawn, write, closeStdin, kill, output, exit } from "ardia/process";
+import { chunk, close as closeFetch, end, fetch } from "ardia/net";
+import { get as secretOf, remove as forgetSecret, set as keepSecret } from "ardia/secrets";
 import { get, set, path } from "ardia/storage";
+import { codexArguments, codexProblem, hearCodex } from "./codex";
+import { codexList } from "./codexlist";
+import { CHAT_ADDRESS, MODELS_ADDRESS, chatBody, freeModels, hearOpenRouter, openRouterProblem } from "./openrouter";
+import { SERVICE_NAMES } from "./service";
 import {
   LineSplitter,
   PATIENCE,
@@ -16,16 +22,21 @@ import {
   systemPrompt,
 } from "./claude";
 import { Turns, launch } from "./session";
-import type { Page, Turn } from "./claude";
-import type { Replayed } from "./session";
+import type { Finish, Page, Turn } from "./claude";
+import type { Replayed, Started } from "./session";
+import type { Model } from "./service";
 
 export type Message = Turn & { error?: boolean; pages?: string[] };
 export type Tab = { id: string; url: string; title: string; favicon: string | null; active: boolean; asleep: boolean; unloaded: boolean; discarded: boolean; windowId: string; profile: string };
 
 type Output = { id: number; stream: "stdout" | "stderr"; data: string };
 type Exited = { id: number; code: number | null; signal: number | null };
+type Source = "process" | "net";
 type Run = {
   id: number;
+  source: Source;
+  model: Model;
+  status: number | null;
   waiting: boolean;
   stopped: boolean;
   finished: boolean;
@@ -38,8 +49,15 @@ type Run = {
 const SHOW_EVERY_MS = 60;
 const MOST_LOADING_MS = 12_000;
 const SAVE_AFTER_MS = 400;
-const idle = (): Run => ({
+const ANSWER_MS = 300_000;
+const LIST_MS = 15_000;
+const OPENROUTER_KEY = "openrouter";
+const hears = { claude: hear, codex: hearCodex, openrouter: hearOpenRouter };
+const idle = (model = modelOf(null), source: Source = "process"): Run => ({
   id: 0,
+  source,
+  model,
+  status: null,
   waiting: false,
   stopped: false,
   finished: false,
@@ -52,10 +70,15 @@ const idle = (): Run => ({
 export const chat = {
   messages: [] as Message[],
   busy: false,
+  asked: 0,
   asking: "",
   draft: "",
   copied: null as number | null,
-  model: modelOf(null).id,
+  model: modelOf(null),
+  codex: [] as Model[],
+  codexNote: "",
+  openRouter: [] as Model[],
+  hasKey: false,
   aboutMe: "",
   withCurrent: true,
   added: [] as string[],
@@ -105,22 +128,46 @@ function settle(problem: string | null): void {
 }
 
 function take(line: string): void {
-  const heard = hear(line);
+  const heard = hears[run.model.service](line);
+  const name = SERVICE_NAMES[run.model.service];
   if (heard.kind === "messageStarted") answer((reply) => ({ ...reply, text: "" }));
   else if (heard.kind === "text") {
     answer((reply) => ({ ...reply, text: reply.text + heard.text }));
     changedSoon();
+  } else if (heard.kind === "whole") {
+    answer((reply) => ({ ...reply, text: heard.text }));
+    changed();
   } else if (heard.kind === "limit") run.limitRejected = run.limitRejected || heard.rejected;
   else if (heard.kind === "retrying" && heard.attempt >= PATIENCE) {
-    const id = run.id;
-    settle(heard.status === null ? "Alfred couldn't reach Claude. Check your internet connection." : "Claude is busy right now. Try again in a minute.");
-    kill(id, "term").catch(() => {});
+    const halt = halting();
+    settle(heard.status === null ? `Alfred couldn't reach ${name}. Check your internet connection.` : `${name} is busy right now. Try again in a minute.`);
+    halt();
   } else if (heard.kind === "finished") {
     run.finished = true;
     const { finish } = heard;
     if (!finish.isError && finish.text) answer((reply) => ({ ...reply, text: finish.text }));
-    settle(finish.isError ? problemOf(finish, run.limitRejected) : null);
+    settle(finish.isError ? problemIn(finish) : null);
   }
+}
+
+function problemIn(finish: Finish): string {
+  if (run.model.service === "codex") return codexProblem(finish.text);
+  if (run.model.service === "openrouter") return openRouterProblem(finish.status, finish.text);
+  return problemOf(finish, run.limitRejected);
+}
+
+function lastWords(): string {
+  if (run.model.service === "codex") return codexProblem(run.stderr);
+  if (run.model.service === "openrouter") return openRouterProblem(run.status, run.stderr);
+  return exitProblem(run.stderr);
+}
+
+function halting(): () => void {
+  const { id, source } = run;
+  return () => {
+    if (source === "net") closeFetch(id);
+    else kill(id, "term").catch(() => {});
+  };
 }
 
 function listen(event: Output): void {
@@ -130,18 +177,26 @@ function listen(event: Output): void {
 
 function ended(): void {
   for (const line of run.splitter.finish()) take(line);
-  if (run.id && !run.finished) settle(run.stopped ? null : exitProblem(run.stderr));
+  if (run.id && !run.finished) settle(run.stopped ? null : lastWords());
 }
 
-output.on((event: Output) => {
+function arrived(source: Source, event: Output): void {
+  if (source !== run.source) return;
   if (run.id !== 0 && event.id === run.id) {
     if (!run.stopped) listen(event);
   } else if (run.waiting) run.early.push({ kind: "output", event });
-});
-exit.on((event: Exited) => {
+}
+
+function left(source: Source, event: Exited): void {
+  if (source !== run.source) return;
   if (run.id !== 0 && event.id === run.id) ended();
   else if (run.waiting) run.early.push({ kind: "exit", event });
-});
+}
+
+output.on((event: Output) => arrived("process", event));
+exit.on((event: Exited) => left("process", event));
+chunk.on((event: { id: number; data: string }) => arrived("net", { ...event, stream: run.status !== null && run.status >= 300 ? "stderr" : "stdout" }));
+end.on((event: { id: number; error: string | null }) => left("net", { id: event.id, code: null, signal: null }));
 
 export function pagesChosen(): Tab[] {
   const here = active() as Tab | null;
@@ -183,9 +238,9 @@ export function stop(): void {
   if (run.waiting) return settle(null);
   if (!run.id) return;
   run.stopped = true;
-  const id = run.id;
+  const halt = halting();
   settle(null);
-  kill(id, "term").catch(() => {});
+  halt();
 }
 
 export function startAgain(): void {
@@ -206,35 +261,56 @@ export async function ask(question: string): Promise<void> {
   const spoken = chat.messages.filter((message) => !message.error);
   chat.messages = [...chat.messages, asked, { role: "assistant", text: "" }];
   chat.busy = true;
+  chat.asked += 1;
   chat.asking = tabs.length > 1 ? `Reading ${tabs.length} pages…` : tabs.length === 1 ? "Reading the page…" : "Thinking…";
-  run = { ...idle(), waiting: true };
+  const model = chat.model;
+  const source = model.service === "openrouter" ? "net" : "process";
+  run = { ...idle(model, source), waiting: true };
   changed();
   try {
     const pages = await Promise.all(tabs.map(read));
+    const system = systemPrompt(new Date().toDateString(), chat.aboutMe);
+    const message = prompt([...spoken, asked], pages, model.room);
     const started = await launch(turns, token, {
-      read: async () => path(),
-      start: (folder: unknown) =>
-        spawn("claude", argumentsFor(chat.model, systemPrompt(new Date().toDateString(), chat.aboutMe)), { cwd: String(folder) }),
+      read: async () => (model.service === "codex" ? (await codexList()).file : model.service === "openrouter" ? secretOf(OPENROUTER_KEY) : null),
+      start: (found: unknown) => begin(model, system, message, found),
       kill: (id: number) => {
-        kill(id, "kill").catch(() => {});
+        if (source === "net") closeFetch(id);
+        else kill(id, "kill").catch(() => {});
       },
     });
     if (!started) return;
     chat.asking = "Thinking…";
     changed();
     const early = run.early;
-    run = { ...idle(), id: started.id };
+    run = { ...idle(model, source), id: started.id, status: started.status ?? null };
     for (const item of early) {
       if (item.event.id !== started.id) continue;
       if (item.kind === "output") listen(item.event);
       else ended();
     }
-    if (run.id !== started.id) return;
-    await write(started.id, inputLine(prompt([...spoken, asked], pages)));
+    if (run.id !== started.id || source === "net") return;
+    await write(started.id, model.service === "codex" ? message : inputLine(message)).catch(() => {});
     closeStdin(started.id);
   } catch (error) {
-    if (turns.live(token)) settle(startProblem(error instanceof Error ? error.message : String(error)));
+    if (!turns.live(token)) return;
+    const problem = error instanceof Error ? error.message : String(error);
+    settle(model.service === "codex" && problem.includes("wasn't found on PATH") ? "Codex isn't installed on this Mac. Pick another model below the question box." : startProblem(problem));
   }
+}
+
+async function begin(model: Model, system: string, message: string, found: unknown): Promise<Started> {
+  const cwd = path();
+  if (model.service === "claude") return spawn("claude", argumentsFor(model.id, system), { cwd });
+  if (model.service === "codex") return spawn("codex", codexArguments(model.id.slice("codex:".length), system, String(found), model.light === true), { cwd });
+  if (!found) throw new Error("Alfred needs your OpenRouter key for this model. Add it under ⋯ at the top.");
+  return fetch(CHAT_ADDRESS, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${found}`, "Content-Type": "application/json", Accept: "text/event-stream" },
+    body: chatBody(model, system, message),
+    stream: true,
+    timeoutMs: ANSWER_MS,
+  }) as Promise<Started>;
 }
 
 export async function askAgain(): Promise<void> {
@@ -247,9 +323,46 @@ export async function askAgain(): Promise<void> {
   await ask(text);
 }
 
-export function pickModel(id: string): void {
-  chat.model = modelOf(id).id;
-  set("model", chat.model).catch(() => {});
+export function pickModel(model: Model): void {
+  chat.model = model;
+  set("model", model).catch(() => {});
+  changed();
+}
+
+export function findModels(): void {
+  if (chat.codex.length === 0) {
+    chat.codexNote = "Looking for Codex…";
+    codexList()
+      .then(({ models }) => {
+        chat.codex = models;
+      })
+      .catch((error: unknown) => {
+        const problem = error instanceof Error ? error.message : String(error);
+        chat.codexNote = problem.includes("wasn't found on PATH") ? "Codex isn't installed on this Mac" : problem;
+      })
+      .finally(changed);
+  }
+  if (chat.hasKey && chat.openRouter.length === 0) {
+    chat.openRouter = freeModels("");
+    fetch(MODELS_ADDRESS, { timeoutMs: LIST_MS })
+      .then((reply: { body?: string }) => {
+        chat.openRouter = freeModels(reply.body ?? "");
+      })
+      .catch(() => {})
+      .finally(changed);
+  }
+  changed();
+}
+
+export async function saveKey(key: string): Promise<void> {
+  if (key.trim()) await keepSecret(OPENROUTER_KEY, key.trim());
+  else await forgetSecret(OPENROUTER_KEY);
+  chat.hasKey = key.trim().length > 0;
+  set("hasKey", chat.hasKey).catch(() => {});
+  if (!chat.hasKey) {
+    chat.openRouter = [];
+    if (chat.model.service === "openrouter") pickModel(modelOf(null));
+  }
   changed();
 }
 
@@ -261,9 +374,10 @@ export function saveAboutMe(text: string): void {
   }, SAVE_AFTER_MS);
 }
 
-Promise.all([get("model"), get("aboutMe")])
-  .then(([model, aboutMe]: unknown[]) => {
-    chat.model = modelOf(model).id;
+Promise.all([get("model"), get("aboutMe"), get("hasKey")])
+  .then(([model, aboutMe, hasKey]: unknown[]) => {
+    chat.model = modelOf(model);
+    chat.hasKey = hasKey === true;
     chat.aboutMe = typeof aboutMe === "string" ? aboutMe : "";
     changed();
   })

@@ -23,6 +23,7 @@ pub const STANDARD_WIDGETS: &[&str] = &[
     "Favicon",
     "Icon",
     "IconButton",
+    "FollowScroll",
     "Modal",
     "Animated",
     "PinnedTile",

@@ -82,6 +82,7 @@ Look at changed defaults as well: `git diff lucius-before-update HEAD -- crates/
 | Opening in full screen, screen-sized windows | `crates/ardia-ui/src/window/full_screen_restore.rs`, `crates/ardia-app/src/window_frames/macos/placement.rs` |
 | Update reminder | `crates/ardia-app/src/updater/reminder.rs` |
 | Alfred, Forgotten links | `extras/plugins/alfred`, copied to `~/.config/ardia/plugins` by `install.sh`. Pages are read through the `tabs.markdown` control method in `page_markdown.rs` |
+| How answers are drawn | `crates/ardia-ui/src/plugins/markdown.rs` reads Markdown, `markdown/code.rs` colours code and `markdown/math.rs` reads LaTeX. `shell_widgets/answer.rs` draws it. The rules come from Wingbeat's `MessageBlock.swift`, `MessageInline.swift`, `CodeHighlighter.swift` and `MessageContentView.swift`; formulas are new, because Wingbeat shows them as plain text |
 | Utility Belt, the wheel at the right edge | `crates/ardia-ui/src/window/utility_belt.rs`. Add a tool as one entry in `TOOLS` in `utility_belt/tools.rs`. The first entry is beside Alfred when the wheel opens, and the last one sits just above it. Alfred is `ASK_ALFRED` and never turns with the ring |
 | Name and icon | `scripts/personal/rename.py`, `scripts/personal/brand-engine.py`, `assets/brand/lucius` (`build.py` redraws every size), `crates/ardia-theme/src/winter_icon.rs` |
 
@@ -109,7 +110,9 @@ Changing any of these loses data or signs the owner out:
 | `appIconTintWithTheme` is off by default | The Dock keeps the Armor icon |
 | The update reminder watches Ardia's Chromium version, not Chrome's | An update can only bring in what Ardia has. A reminder the owner can't act on is noise |
 | Alfred is a plugin with no tools | The browser itself stays free of AI code, as `AGENTS.md` asks. A page can't make it do anything, because it can only write text |
-| Alfred runs the installed `claude`, never a paid API | The owner asked for this. `src/claude.ts` is a port of Wingbeat's `ClaudeCode.swift`; when Wingbeat's options change, change them here too |
+| Alfred runs the installed `claude` or `codex`, or OpenRouter's free models, never a paid API | The owner asked for this. `src/claude.ts`, `src/codex.ts` and `src/openrouter.ts` are ports of Wingbeat's `ClaudeCode.swift`, `Codex.swift` and `AIChatService.swift`; when Wingbeat's options change, change them here too |
+| Codex always gets its model list from `chatOnlyList` | Codex decides a model's tools from that list. Without the file it would offer tools for files and commands. `codexlist.ts` writes it again each time Lucius starts |
+| The panel of a `bare` dock is nearly opaque (`CALM` in `dock_rails.rs`) | The owner found the space's colour too strong behind text |
 | Every feature a person starts by hand goes in the Utility Belt | The owner doesn't remember shortcuts. A shortcut can exist as well, and the belt shows it under the name. Features that act on one tab in the sidebar stay in its menu too |
 | Comparing tabs has no separate feature | The owner turned it down. Asking about several tabs covers it |
 | Snoozed, watched and auto-reloading tabs never sync | They belong to this Mac only |

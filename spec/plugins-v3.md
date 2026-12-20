@@ -310,7 +310,14 @@ sidebar drops. OS menus and system gestures remain under platform control.
   raster budget.
 - Standard native widgets in `ardia/widgets`: `TextInput`, `LiquidGlass`, `VirtualList`, `Markdown`,
   `TabViewport`, `NativeSlot`, `DockArea`, `WebView`, `Canvas`, `Favicon`, `Icon`, `IconButton`,
-  `Modal`, `Animated`, `PinnedTile`, `TabRow`, `StripTab`, `PinnedFolder`, `TabGroup`, and `TabHoverCard`.
+  `FollowScroll`, `Modal`, `Animated`, `PinnedTile`, `TabRow`, `StripTab`, `PinnedFolder`, `TabGroup`, and `TabHoverCard`.
+- `Markdown` draws `source` with nested lists, tick boxes, tables, coloured code with a copy button,
+  callouts (`> [!NOTE]`), footnotes and LaTeX formulas (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`). It never
+  loads anything: a picture becomes a link. `onLink` gets the address when a web link is pressed;
+  without it links can't be pressed.
+- `FollowScroll` is a scrolling column for a chat. It opens at its end and follows new content until
+  the reader scrolls up; a new `jump` number takes it back to the end. Don't scroll a
+  `flex-col-reverse` column: its start can't be reached.
 - `TextInput` takes `autoFocus`, which gives it the keyboard when it first appears, and `focus`,
   a number that gives it the keyboard again each time it changes. With `multiline`
   it has no border of its own, wraps, and grows up to six lines; Return still fires `onSubmit` and
@@ -319,8 +326,8 @@ sidebar drops. OS menus and system gestures remain under platform control.
   hover surface, a `label` that is both its tooltip and spoken name, and `onPress`. The `ink` color is
   the sidebar's text color, for views that sit on the window's own background.
 - `registerDock` takes `bare: true` for a panel that draws its own header and close button. While it
-  is the only panel on its edge, the rail leaves out the card, the border and the tab row, so the
-  window's gradient shows behind the view. With a second panel on that edge the tabs come back.
+  is the only panel on its edge, the rail leaves out the border and the tab row, and draws a nearly
+  opaque background so text stays easy to read. With a second panel on that edge the tabs come back.
 - `PinnedTile`, `TabRow`, and `StripTab` draw a tab exactly as the sidebar's pinned grid, the
   vertical tab list, and the horizontal tab strip do, from plain data instead of a live tab id, so
   a plugin can show tabs that are closed, archived, saved, remote, or made up. They take the
