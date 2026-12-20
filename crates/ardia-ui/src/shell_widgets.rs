@@ -8,16 +8,16 @@ use ardia_shell::{
 };
 use ardia_state::docks::DockEdge;
 use gpui::{
-    AnyElement, App, Bounds, Entity, FontWeight, Hsla, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, PathBuilder, Pixels, Point, SharedString, Subscription, Window, div, point,
-    prelude::*, px, size,
+    AnyElement, App, Bounds, Entity, FontStyle, FontWeight, HighlightStyle, Hsla, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, PathBuilder, Pixels, Point, SharedString,
+    StyledText, Subscription, UnderlineStyle, Window, div, point, prelude::*, px, size,
 };
 use serde_json::json;
 
 use crate::chrome_slots::{SlotId, native_slot};
 use crate::plugins::markdown::{Block, Span, parse_markdown};
 use crate::primitives::controls::{ButtonKind, PushButton, field_metrics};
-use crate::primitives::text_input::{InputEvent, InputStyle, TextInput};
+use crate::primitives::text_input::{InputEvent, InputStyle, TextInput, focus_input};
 use crate::primitives::theme_bridge::hsla;
 use crate::primitives::tokens::{SheetSize, space};
 use crate::primitives::virtual_list::{self, VirtualItem};
@@ -384,7 +384,7 @@ pub struct TextInputWidget;
 
 impl NativeWidget for TextInputWidget {
     fn props_type(&self) -> &str {
-        "{ value?: string; placeholder?: string }"
+        "{ value?: string; placeholder?: string; autoFocus?: boolean }"
     }
 
     fn events(&self) -> &[(&'static str, &'static str)] {
@@ -407,8 +407,14 @@ impl NativeWidget for TextInputWidget {
         let border = color(&cx, "border", text.opacity(0.2));
         let state = {
             let placeholder = placeholder.clone();
-            window.use_keyed_state(cx.id.clone(), app, move |_, cx| {
-                ShellInput::new(placeholder, cx)
+            let takes_focus = cx.prop_bool("autoFocus") == Some(true);
+            window.use_keyed_state(cx.id.clone(), app, move |window, cx| {
+                let shell = ShellInput::new(placeholder, cx);
+                if takes_focus {
+                    let input = shell.input.clone();
+                    window.defer(cx, move |window, cx| focus_input(&input, window, cx));
+                }
+                shell
             })
         };
         let emitter = cx.emitter.clone();
@@ -563,12 +569,26 @@ impl NativeWidget for VirtualListWidget {
 
 pub struct MarkdownWidget;
 
-fn spans_text(spans: &[Span]) -> SharedString {
+fn spans_text(spans: &[Span]) -> StyledText {
     let mut out = String::new();
+    let mut looks = Vec::new();
     for span in spans {
+        let from = out.len();
         out.push_str(&span.text);
+        let look = HighlightStyle {
+            font_weight: span.bold.then_some(FontWeight::SEMIBOLD),
+            font_style: (span.italic || span.code).then_some(FontStyle::Italic),
+            underline: span.url.is_some().then(|| UnderlineStyle {
+                thickness: px(1.0),
+                ..UnderlineStyle::default()
+            }),
+            ..HighlightStyle::default()
+        };
+        if look != HighlightStyle::default() && from < out.len() {
+            looks.push((from..out.len(), look));
+        }
     }
-    SharedString::from(out)
+    StyledText::new(out).with_highlights(looks)
 }
 
 pub(crate) fn markdown_heading_size(level: u8) -> f32 {
@@ -619,8 +639,13 @@ fn block(block: &Block, text: Hsla, muted: Hsla, code: Hsla, depth: usize) -> An
                     .pl(px(12.0 * item.depth as f32))
                     .text_size(px(crate::primitives::tokens::type_size::body()))
                     .text_color(text)
-                    .child(div().text_color(muted).child(SharedString::from(marker)))
-                    .child(spans_text(&item.spans))
+                    .child(
+                        div()
+                            .flex_shrink_0()
+                            .text_color(muted)
+                            .child(SharedString::from(marker)),
+                    )
+                    .child(div().flex_1().min_w_0().child(spans_text(&item.spans)))
             }))
             .into_any_element(),
         Block::Quote(blocks) if depth < 4 => div()

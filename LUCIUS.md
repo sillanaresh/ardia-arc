@@ -17,7 +17,9 @@ There are two kinds of update, and both arrive the same way:
 
 To update, open this repository in a coding agent and say "update Lucius". The agent merges, builds and tests. The new version then waits until you close Lucius, and goes in by itself. Open Lucius again and you are on the new one. If you restart your Mac before closing Lucius, ask the agent to install again.
 
-Ask for an update every two weeks or so, and whenever Chrome announces an important security fix. Nothing in Lucius tells you when one is due.
+Lucius tells you when a security update is due. Once a day it checks which Chromium version Ardia uses. When Ardia has a newer one, the Update button appears at the bottom of the sidebar. Press it to read what to do. It doesn't install anything by itself, and it stays away for three days after you press it.
+
+Lucius can only follow Ardia. When Chrome has a fix that Ardia hasn't taken yet, the button doesn't appear, because there is nothing to bring in.
 
 Never install Ardia from its website on the same Mac. Ardia and Lucius share the same data folder, so running both can damage your tabs and settings.
 
@@ -53,6 +55,23 @@ Never install Ardia from its website on the same Mac. Ardia and Lucius share the
 | Sort tabs by when you last viewed them | Sidebar menu › Sort Tabs |
 | Copy the links of all open tabs | Sidebar menu, or the command bar |
 | Duplicate a tab in an incognito window | Right-click a tab and hold ⌥ |
+| Ask Alfred: ask questions about the page you are on, or several tabs together | ⌥⌘A, or the command bar |
+| Forgotten links: up to three links a day that you saved and haven't opened | Under your tabs in the sidebar, or the command bar |
+
+### Alfred and Forgotten links
+
+Both come in one plugin. It is off until you turn it on in Settings › Plugins, under Alfred.
+
+**Alfred** opens a panel on the right. It answers with Claude, through the Claude Code app on your Mac, the same way Wingbeat does. It uses your Claude plan, so there is nothing extra to pay, but your questions count towards the plan's limits.
+
+- It can only read. It can't click, search the web, open pages or change files.
+- Pages are sent to Claude only when you ask a question, and only the pages shown above the question box. Remove one with ×, or add more with Other tabs.
+- The text of the page you are on is sent as you see it, including when you are signed in. Think about that on bank or email pages.
+- It can't see incognito windows.
+- "About me" keeps a short note about you on this Mac, so you can ask things like "Does this job suit me?"
+- Chats are not saved. They go away when you press New chat or quit.
+
+**Forgotten links** looks in a folder named random, later, read later, to read, reading list, reading, saved, save for later or links. It picks links you haven't opened for three days, oldest first, and shows a few. A link you don't open waits a week before it comes back. Hide puts the card away until tomorrow.
 
 ### Name, icon and windows
 
@@ -83,4 +102,3 @@ Each backup takes a lot of disk space. You can delete old ones once the new vers
 ## What is still waiting
 
 - **Passkeys with Touch ID.** Apple has to approve a special permission for Lucius. Until then, websites ask for a phone and Bluetooth instead.
-- **A built-in agent.** This is an idea for later. No work has started.

@@ -47,6 +47,7 @@ pub const PAGE_METHODS: &[&str] = &[
     "tabs.setInterceptors",
     "tabs.getInterceptors",
     "tabs.answerDialog",
+    "tabs.markdown",
     "offscreen",
 ];
 

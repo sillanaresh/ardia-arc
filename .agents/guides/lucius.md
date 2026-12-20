@@ -80,6 +80,8 @@ Look at changed defaults as well: `git diff lucius-before-update HEAD -- crates/
 | Highlights, Copy Page as Markdown | `crates/ardia-app/src/highlights.rs`, `crates/ardia-app/src/page_markdown.rs`, `crates/ardia-app/assets/reader` |
 | QR code | `crates/ardia-ui/src/qr_code.rs`, `crates/ardia-ui/src/site/qr_panel.rs` |
 | Opening in full screen, screen-sized windows | `crates/ardia-ui/src/window/full_screen_restore.rs`, `crates/ardia-app/src/window_frames/macos/placement.rs` |
+| Update reminder | `crates/ardia-app/src/updater/reminder.rs` |
+| Alfred, Forgotten links | `extras/plugins/alfred`, copied to `~/.config/ardia/plugins` by `install.sh`. Pages are read through the `tabs.markdown` control method in `page_markdown.rs` |
 | Name and icon | `scripts/personal/rename.py`, `scripts/personal/brand-engine.py`, `assets/brand/lucius` (`build.py` redraws every size), `crates/ardia-theme/src/winter_icon.rs` |
 
 ## Names that must stay Ardia
@@ -104,9 +106,13 @@ Changing any of these loses data or signs the owner out:
 | `ArdiaLoginKeychain` is set in the app's `Info.plist` | Without it a personal build can't read saved passwords and signs the owner out everywhere |
 | New lists in the command bar show open tabs, not history | Arc does this, and the owner noticed sites they had never opened |
 | `appIconTintWithTheme` is off by default | The Dock keeps the Armor icon |
+| The update reminder watches Ardia's Chromium version, not Chrome's | An update can only bring in what Ardia has. A reminder the owner can't act on is noise |
+| Alfred is a plugin with no tools | The browser itself stays free of AI code, as `AGENTS.md` asks. A page can't make it do anything, because it can only write text |
+| Alfred runs the installed `claude`, never a paid API | The owner asked for this. `src/claude.ts` is a port of Wingbeat's `ClaudeCode.swift`; when Wingbeat's options change, change them here too |
+| Comparing tabs has no separate feature | The owner turned it down. Asking about several tabs covers it |
 | Snoozed, watched and auto-reloading tabs never sync | They belong to this Mac only |
 
 ## Waiting or planned
 
 - **Passkeys.** Apple must approve `com.apple.developer.web-browser.public-key-credential` for `io.github.sillanaresh.ardia`. Then the owner makes a macOS App Development profile with that App ID. Run `ARDIA_PROVISIONING_PROFILE=<file> scripts/personal/personalize-build.sh`, then install. `ArdiaActsAs` keeps the existing data folder. Afterwards the owner sets Lucius as the default browser again and allows the keychain prompt and the camera, microphone and notification prompts once more.
-- **A built-in agent.** Only when the owner asks. It must not use a paid API. It should run on Claude Code, reuse the backend of the owner's Wingbeat project, and not look like Claude Code. Start with what it would be used for.
+- **More for Alfred.** It only reads today. Letting it click, search or fill in forms needs the owner's agreement first, because a web page could then try to steer it.

@@ -10,6 +10,7 @@ installed="$apps/Lucius.app"
 former="$apps/Ardia.app"
 lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 config="$HOME/.config/ardia"
+plugin="$repo/extras/plugins/alfred"
 store="$HOME/ardia-backup.noindex"
 staged="$store/next/Lucius.app"
 waiting="$store/waiting.pid"
@@ -106,6 +107,12 @@ with open(path, "w") as f:
 PY
 }
 
+write_plugin() {
+  local target="$config/plugins/$(basename "$plugin")"
+  mkdir -p "$target"
+  rsync -a --delete --exclude test "$plugin/" "$target/"
+}
+
 swap_in() {
   local stamp backup app had=""
   trap '' TERM HUP
@@ -126,6 +133,7 @@ swap_in() {
     exit 1
   fi
   write_settings
+  write_plugin
   rm -f "$waiting"
   rm -rf "$store/next"
   [[ -z "$had" ]] || "$lsregister" -u "$backup/$had" 2>/dev/null || true

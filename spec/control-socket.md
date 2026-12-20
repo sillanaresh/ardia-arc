@@ -578,6 +578,8 @@ When the engine lacks either service, the socket returns `failed` with the exact
 `This Ardia's engine can't do that yet; update Ardia.` The CLI uses this signal to disable that native method
 and fall back to CDP. An ambiguous failure after sending input must keep its own error to avoid repeating an action.
 
+- `tabs.markdown {tab}` → `{markdown}` reads the page as clean Markdown: its title, its address, then its main text.
+  `markdown` is null when the page isn't loaded or has no text. Plugins need `cdp` for it.
 - `tabs.diagnostics {tab, since?, kind?, onlyErrors?, limit?, clear?}` → `{tab, nextSeq, console, network, dropped, more,
   capacity}`. From the moment a tab is created (`TabBridge`'s constructor) the engine keeps its console messages of
   every level, with uncaught exceptions (`kind: "exception"`) and unhandled rejections (`kind: "rejection"`), and its

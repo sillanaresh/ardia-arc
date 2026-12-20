@@ -1,8 +1,11 @@
 use ardia_state::TabId;
 use futures::channel::oneshot;
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
+use crate::control_ops::kit::now;
+use crate::control_ops::table::{Done, SocketMethod, method};
+use crate::control_ops::targets::tab_of;
 use crate::coordinator::AppCoordinator;
 
 pub const MARKDOWN: &str = include_str!("../assets/reader/markdown.js");
@@ -59,6 +62,25 @@ fn within_limit(mut text: String) -> String {
     }
     text
 }
+
+fn markdown(c: &AppCoordinator, _: u64, params: Value, done: Done) {
+    let tab = match tab_of(&now(c), params.get("tab")) {
+        Ok(tab) => tab,
+        Err(problem) => return done(Err(problem)),
+    };
+    let reply = c.page_markdown_of(&tab);
+    c.spawn(async move {
+        done(Ok(json!({ "markdown": reply.await.ok().flatten() })));
+    });
+}
+
+pub const METHODS: &[SocketMethod] = &[method! {
+    "tabs.markdown", false, Later(markdown), "{markdown}",
+    "Read a tab's page as clean Markdown: its title, its address, then its main text. markdown is null when the page is asleep or has no text",
+    json!({ "type": "object", "properties": {
+        "tab": { "type": "string", "description": "A tab id from windows or tabs.list" }
+    }, "required": ["tab"], "additionalProperties": false })
+}];
 
 impl AppCoordinator {
     pub(crate) fn page_markdown_of(&self, tab: &TabId) -> oneshot::Receiver<Option<String>> {

@@ -1,0 +1,26 @@
+{
+  "manifest": 3,
+  "id": "alfred",
+  "name": "Alfred",
+  "version": "1.0.0",
+  "description": "Ask about the page you're on, and get back to links you saved and forgot.",
+  "main": "src/main.ts",
+  "capabilities": {
+    "process": ["claude"],
+    "storage": true,
+    "theme": true,
+    "tabs": true,
+    "browser": true,
+    "cdp": true,
+    "clipboard": true,
+    "shortcuts": true,
+    "chrome": true
+  },
+  "contributes": {
+    "commands": [
+      { "id": "alfred.toggle", "title": "Ask Alfred" },
+      { "id": "alfred.links", "title": "Show Forgotten Links" }
+    ],
+    "shortcuts": [{ "command": "alfred.toggle", "keys": "mod-alt-a" }]
+  }
+}
