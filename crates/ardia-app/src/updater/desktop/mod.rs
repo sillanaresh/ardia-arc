@@ -269,7 +269,7 @@ pub fn set_default_integer(key: &str, value: i64) {
     with_prefs(|prefs| prefs.set(key, Value::from(value)));
 }
 
-pub fn show_not_set_up() {}
+pub fn show_notice(_title: &str, _detail: &str) {}
 
 pub fn retry_after(after: Duration) {
     later(after, super::retry_switch);
@@ -1553,7 +1553,7 @@ mod tests {
         set_default_string("customKey", "value");
         assert_eq!(default_string("customKey").as_deref(), Some("value"));
         assert!(!default_bool("missingFlag"));
-        show_not_set_up();
+        show_notice("", "");
         retry_after(Duration::from_secs(1));
         assert!(now_secs() >= 0);
         read_feed(

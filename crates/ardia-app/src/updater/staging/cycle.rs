@@ -7,7 +7,7 @@ use super::{
 use crate::updater::skip::mark_skip_sent;
 use crate::updater::{
     FAILURES_DEFAULTS_KEY, SwitchEvent, Updater, arm_tick, clear_install_when_ready,
-    clear_install_when_ready_for, notify_updates, pending_update, platform,
+    clear_install_when_ready_for, notify_updates, pending_update, platform, reminder,
     set_install_when_ready_for, set_pending,
 };
 
@@ -132,6 +132,9 @@ impl Updater {
             return;
         }
         if self.sparkle.is_none() {
+            if reminder::pressed(self.background) {
+                return;
+            }
             return log::info!(
                 "[updater] install of {} asked, with no updater here",
                 pending.version

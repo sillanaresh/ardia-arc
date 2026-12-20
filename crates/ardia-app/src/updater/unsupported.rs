@@ -30,7 +30,7 @@ pub fn default_bool(_key: &str) -> bool {
     false
 }
 pub fn set_default_bool(_key: &str, _on: bool) {}
-pub fn show_not_set_up() {}
+pub fn show_notice(_title: &str, _detail: &str) {}
 pub fn retry_after(_after: std::time::Duration) {}
 pub fn later(_after: std::time::Duration, _job: impl FnOnce() + Send + 'static) {}
 pub fn now_secs() -> i64 {

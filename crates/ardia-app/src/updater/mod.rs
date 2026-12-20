@@ -8,6 +8,7 @@ use crate::update_cadence::{self, Cadence};
 mod channel;
 mod menu_check;
 mod pending;
+mod reminder;
 mod schedule;
 mod skip;
 pub(crate) mod staged_copies;
@@ -217,6 +218,7 @@ pub(crate) fn start_for(coordinator: &std::sync::Arc<crate::coordinator::AppCoor
         platform::after_launch(coordinator);
         apply_test_pending_update(scratch);
         schedule_deferred_start(scratch, background);
+        reminder::start(coordinator);
     });
 }
 
@@ -530,7 +532,7 @@ impl Updater {
             if self.background {
                 log::info!("update checks are off in this instance");
             } else {
-                platform::show_not_set_up();
+                platform::show_notice(NOT_SET_UP_TITLE, NOT_SET_UP_DETAIL);
             }
             return;
         }

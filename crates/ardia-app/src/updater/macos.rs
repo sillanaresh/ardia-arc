@@ -221,13 +221,13 @@ pub fn set_default_bool(key: &str, on: bool) {
     let _: () = unsafe { msg_send![&*defaults, setBool: Bool::new(on), forKey: &*key] };
 }
 
-pub fn show_not_set_up() {
+pub fn show_notice(title: &str, detail: &str) {
     let alert: Option<Retained<AnyObject>> = unsafe { msg_send![class!(NSAlert), new] };
     let Some(alert) = alert else {
         return;
     };
-    let title = NSString::from_str(super::NOT_SET_UP_TITLE);
-    let detail = NSString::from_str(super::NOT_SET_UP_DETAIL);
+    let title = NSString::from_str(title);
+    let detail = NSString::from_str(detail);
     let ok = NSString::from_str("OK");
     unsafe {
         let _: () = msg_send![&*alert, setMessageText: &*title];
