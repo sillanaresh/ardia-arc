@@ -15,6 +15,7 @@ pub const ALFRED: &str = "plugin:alfred";
 pub const TURNED_OFF: &str = "Turn on";
 pub const NEEDS_A_PAGE: &str = "Needs a web page";
 pub const NOTHING_PLAYS: &str = "Nothing is playing";
+pub const SELECT_FIRST: &str = "Select text first";
 
 #[derive(Clone, Copy)]
 pub enum Run {
@@ -137,6 +138,7 @@ impl Tool {
         match self.run {
             Run::Command(Command::GoToPlayingTab) if !ready => Some(NOTHING_PLAYS.to_owned()),
             _ if !ready => Some(NEEDS_A_PAGE.to_owned()),
+            Run::Command(Command::HighlightSelection) => Some(SELECT_FIRST.to_owned()),
             Run::Command(command) => crate::keybindings::hint(state, command.id()),
             Run::Alfred(command) if !alfred_on(command, cx) => Some(TURNED_OFF.to_owned()),
             Run::Alfred(command) => cx

@@ -257,9 +257,7 @@ impl BrowserWindowView {
         let reply = self.host.highlight_selection(tab.id.clone());
         cx.spawn_in(window, async move |view, cx| {
             let outcome = reply.await.unwrap_or(HighlightOutcome::Failed);
-            let Some(message) = highlight_message(outcome) else {
-                return;
-            };
+            let message = highlight_message(outcome);
             let _ = view.update_in(cx, |view, window, cx| {
                 let toast = crate::popovers::toast::toast(
                     crate::i18n::t(message).to_owned(),
@@ -1925,14 +1923,14 @@ pub const NO_PAGE_MARKDOWN: &str = "Couldn't Copy This Page";
 pub const COPIED_HIGHLIGHTS: &str = "Copied Highlights";
 pub const NO_HIGHLIGHTS: &str = "No Highlights on This Page";
 
-pub fn highlight_message(outcome: HighlightOutcome) -> Option<&'static str> {
+pub fn highlight_message(outcome: HighlightOutcome) -> &'static str {
     match outcome {
-        HighlightOutcome::Added => None,
-        HighlightOutcome::Removed => Some("Removed Highlight"),
-        HighlightOutcome::NoSelection => Some("Select Text to Highlight"),
-        HighlightOutcome::TooLong => Some("Select Less Text to Highlight"),
-        HighlightOutcome::Private => Some("Highlights Aren't Saved in Private Windows"),
-        HighlightOutcome::Failed => Some("Couldn't Highlight on This Page"),
+        HighlightOutcome::Added => "Highlight Saved",
+        HighlightOutcome::Removed => "Removed Highlight",
+        HighlightOutcome::NoSelection => "Select Some Text First, Then Click Highlight",
+        HighlightOutcome::TooLong => "Select Less Text to Highlight",
+        HighlightOutcome::Private => "Highlights Aren't Saved in Private Windows",
+        HighlightOutcome::Failed => "Couldn't Highlight on This Page",
     }
 }
 

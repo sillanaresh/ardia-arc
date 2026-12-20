@@ -50,7 +50,7 @@ You don't need to remember any shortcut. Move the pointer to the right edge of t
 | Snooze Tab: close a tab and have it come back later | Right-click a tab |
 | Auto Reload: reload a tab every few minutes | Right-click a tab |
 | Watch for Changes: get a notification when a page or a price changes | Right-click a tab |
-| Highlights: mark text that stays marked when you return | Select text, then ⌃⌘H |
+| Highlights: mark text that stays marked when you return | Select the text first, then use Highlight Text in the Utility Belt or ⌃⌘H. Do the same again to remove it |
 | Search your highlights | Type `hl` and a space in the command bar |
 | Copy Highlights | Command bar |
 | Copy Page as Markdown: copy a clean version of a page for notes or an AI chat | Command bar |
@@ -64,7 +64,7 @@ You don't need to remember any shortcut. Move the pointer to the right edge of t
 | Copy the links of all open tabs | Sidebar menu, or the command bar |
 | Duplicate a tab in an incognito window | Right-click a tab and hold ⌥ |
 | Ask Alfred: ask questions about the page you are on, or several tabs together | Utility Belt, ⌥⌘A, or the command bar |
-| Forgotten links: up to three links a day that you saved and haven't opened | Under your tabs in the sidebar, the Utility Belt, or the command bar |
+| Forgotten links: links that you saved and haven't opened for three days | The Utility Belt or the command bar lists all of them. Up to three a day also show under your tabs in the sidebar |
 
 ### Alfred and Forgotten links
 
@@ -72,13 +72,13 @@ Both come in one plugin. It is off until you turn it on in Settings › Plugins,
 
 **Alfred** opens a panel on the right. To close it, press × at its top right, press Esc while typing, press ⌥⌘A, or click the bow tie in the Utility Belt again. The chat is still there when you open it again.
 
-It answers the same way Wingbeat does. Press the model's name under the question box to choose who answers:
+It answers the same way Wingbeat does. Press the model's name under the question box to choose who answers and how much effort it puts in. Low is quickest, Max thinks longest and uses the most of your plan, and Medium is used unless you change it:
 
 | Who answers | What it needs | What it costs |
 |---|---|---|
 | Claude: Haiku (fastest, used unless you change it), Sonnet, Opus (smartest) | Claude Code on this Mac, signed in | Nothing extra. It counts towards your Claude plan |
-| Codex: the models your ChatGPT plan offers | Codex on this Mac, signed in | Nothing extra. It counts towards your ChatGPT plan |
-| OpenRouter: free models only | A free key, pasted under ⋯ and kept in the Mac's keychain | Nothing. Some free models may keep what you send, so don't use them for private pages |
+| Codex: the newest Luna (fastest), Sol and Astra (smartest). The ones your ChatGPT plan doesn't have are faded | Codex on this Mac, signed in | Nothing extra. It counts towards your ChatGPT plan |
+| OpenRouter: free models only | A free key, pasted in Settings under ⋯ and kept in the Mac's keychain | Nothing. Some free models may keep what you send, so don't use them for private pages |
 
 Codex shows its answer all at once. The others write it word by word.
 
@@ -89,10 +89,10 @@ Answers can hold headings, nested lists, tick boxes, tables, coloured code with 
 - The text of the page you are on is sent as you see it, including when you are signed in. Think about that on bank or email pages.
 - It can't see incognito windows.
 - Return sends a question and Shift-Return starts a new line.
-- The ⋯ button holds a short note about you, so you can ask things like "Does this job suit me?", the OpenRouter key, and a button that brings back Forgotten links.
+- The ⋯ button opens Alfred's settings: which services can answer, the OpenRouter key, and a short note about you, so you can ask things like "Does this job suit me?"
 - Chats are not saved. They go away when you press New chat or quit.
 
-**Forgotten links** looks in a folder named random, later, read later, to read, reading list, reading, saved, save for later or links. It picks links you haven't opened for three days, oldest first, and shows a few. A link you don't open waits a week before it comes back. Hide puts the card away until tomorrow.
+**Forgotten links** looks in a folder named random, later, read later, to read, reading list, reading, saved, save for later or links. Click it in the Utility Belt to see every link there that you haven't opened for three days, oldest first, in Alfred's panel. If there are none, the panel says why. A small card under your tabs also brings back up to three a day. A link you don't open from the card waits a week before the card shows it again. Hide puts the card away until tomorrow.
 
 ### Name, icon and windows
 

@@ -7,7 +7,7 @@ import { get, set, path } from "ardia/storage";
 import { codexArguments, codexProblem, hearCodex } from "./codex";
 import { codexList } from "./codexlist";
 import { CHAT_ADDRESS, MODELS_ADDRESS, chatBody, freeModels, hearOpenRouter, openRouterProblem } from "./openrouter";
-import { SERVICE_NAMES } from "./service";
+import { EFFORTS, SERVICE_NAMES, effortFor } from "./service";
 import {
   LineSplitter,
   PATIENCE,
@@ -24,7 +24,7 @@ import {
 import { Turns, launch } from "./session";
 import type { Finish, Page, Turn } from "./claude";
 import type { Replayed, Started } from "./session";
-import type { Model } from "./service";
+import type { Effort, Model, Service } from "./service";
 
 export type Message = Turn & { error?: boolean; pages?: string[] };
 export type Tab = { id: string; url: string; title: string; favicon: string | null; active: boolean; asleep: boolean; unloaded: boolean; discarded: boolean; windowId: string; profile: string };
@@ -52,6 +52,7 @@ const SAVE_AFTER_MS = 400;
 const ANSWER_MS = 300_000;
 const LIST_MS = 15_000;
 const OPENROUTER_KEY = "openrouter";
+export const SERVICES: readonly Service[] = ["claude", "codex", "openrouter"];
 const hears = { claude: hear, codex: hearCodex, openrouter: hearOpenRouter };
 const idle = (model = modelOf(null), source: Source = "process"): Run => ({
   id: 0,
@@ -75,6 +76,8 @@ export const chat = {
   draft: "",
   copied: null as number | null,
   model: modelOf(null),
+  effort: "medium" as Effort,
+  off: [] as Service[],
   codex: [] as Model[],
   codexNote: "",
   openRouter: [] as Model[],
@@ -301,13 +304,14 @@ export async function ask(question: string): Promise<void> {
 
 async function begin(model: Model, system: string, message: string, found: unknown): Promise<Started> {
   const cwd = path();
-  if (model.service === "claude") return spawn("claude", argumentsFor(model.id, system), { cwd });
-  if (model.service === "codex") return spawn("codex", codexArguments(model.id.slice("codex:".length), system, String(found), model.light === true), { cwd });
-  if (!found) throw new Error("Alfred needs your OpenRouter key for this model. Add it under ⋯ at the top.");
+  const effort = effortFor(model, chat.effort);
+  if (model.service === "claude") return spawn("claude", argumentsFor(model.id, system, effort), { cwd });
+  if (model.service === "codex") return spawn("codex", codexArguments(model.id.slice("codex:".length), system, String(found), effort), { cwd });
+  if (!found) throw new Error("Alfred needs your OpenRouter key for this model. Add it in Settings, under ⋯ at the top.");
   return fetch(CHAT_ADDRESS, {
     method: "POST",
     headers: { Authorization: `Bearer ${found}`, "Content-Type": "application/json", Accept: "text/event-stream" },
-    body: chatBody(model, system, message),
+    body: chatBody(model, system, message, effort),
     stream: true,
     timeoutMs: ANSWER_MS,
   }) as Promise<Started>;
@@ -329,12 +333,38 @@ export function pickModel(model: Model): void {
   changed();
 }
 
+export function pickEffort(effort: Effort): void {
+  chat.effort = effort;
+  set("effort", effort).catch(() => {});
+  changed();
+}
+
+export function servicesOn(): Service[] {
+  return SERVICES.filter((service) => !chat.off.includes(service));
+}
+
+function firstOf(service: Service): Model | undefined {
+  return service === "claude" ? modelOf(null) : (service === "codex" ? chat.codex : chat.openRouter).find((model) => !model.locked);
+}
+
+export function switchService(service: Service): void {
+  const turningOff = !chat.off.includes(service);
+  const others = servicesOn().filter((other) => other !== service);
+  const next = turningOff && chat.model.service === service ? others.map(firstOf).find((model) => model) : chat.model;
+  if (!next || (turningOff && others.length === 0)) return;
+  chat.off = turningOff ? [...chat.off, service] : chat.off.filter((other) => other !== service);
+  set("off", chat.off).catch(() => {});
+  pickModel(next);
+}
+
 export function findModels(): void {
   if (chat.codex.length === 0) {
     chat.codexNote = "Looking for Codex…";
     codexList()
       .then(({ models }) => {
         chat.codex = models;
+        const usable = models.filter((model) => !model.locked);
+        if (chat.model.service === "codex") pickModel(usable.find((model) => model.id === chat.model.id) ?? usable[0]);
       })
       .catch((error: unknown) => {
         const problem = error instanceof Error ? error.message : String(error);
@@ -374,9 +404,11 @@ export function saveAboutMe(text: string): void {
   }, SAVE_AFTER_MS);
 }
 
-Promise.all([get("model"), get("aboutMe"), get("hasKey")])
-  .then(([model, aboutMe, hasKey]: unknown[]) => {
+Promise.all([get("model"), get("aboutMe"), get("hasKey"), get("effort"), get("off")])
+  .then(([model, aboutMe, hasKey, effort, off]: unknown[]) => {
     chat.model = modelOf(model);
+    chat.effort = EFFORTS.find((known) => known === effort) ?? "medium";
+    chat.off = SERVICES.filter((service) => Array.isArray(off) && off.includes(service));
     chat.hasKey = hasKey === true;
     chat.aboutMe = typeof aboutMe === "string" ? aboutMe : "";
     changed();

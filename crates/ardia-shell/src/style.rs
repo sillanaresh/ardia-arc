@@ -127,13 +127,17 @@ pub struct CompiledStyle {
     pub hover: Option<StyleRefinement>,
     pub active: Option<StyleRefinement>,
     pub needs_id: bool,
+    pub occludes: bool,
     pub applied: u32,
     pub unknown: Vec<SharedString>,
 }
 
 impl CompiledStyle {
     pub fn is_empty(&self) -> bool {
-        self.base == StyleRefinement::default() && self.hover.is_none() && self.active.is_none()
+        self.base == StyleRefinement::default()
+            && self.hover.is_none()
+            && self.active.is_none()
+            && !self.occludes
     }
 
     pub fn retained_bytes(&self) -> usize {
@@ -291,6 +295,11 @@ fn entry_cost(key: &str, compiled: &CompiledStyle) -> usize {
 pub fn compile(classes: &str, palette: &ThemePalette) -> CompiledStyle {
     let mut compiled = CompiledStyle::default();
     for token in clip_classes(classes).split_whitespace() {
+        if token == "occlude" {
+            compiled.occludes = true;
+            compiled.applied += 1;
+            continue;
+        }
         let (variant, body) = split_variant(token);
         let target = match variant {
             Variant::Base => &mut compiled.base,

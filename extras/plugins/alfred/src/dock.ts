@@ -1,9 +1,23 @@
 import { registerDock, unregister } from "ardia/chrome";
 
+export type View = "chat" | "pages" | "links" | "settings";
+
 const PANEL = { id: "alfred.chat", title: "Alfred", edge: "right" as const, view: "src/panel.tsx", bare: true };
+
+export const shown = { view: "chat" as View };
 
 let panel: number | null = null;
 let moving = false;
+const watchers = new Set<() => void>();
+
+export function watchView(changed: () => void): void {
+  watchers.add(changed);
+}
+
+export function show(view: View): void {
+  shown.view = view;
+  for (const changed of watchers) changed();
+}
 
 async function move(open: boolean): Promise<void> {
   if (moving || open === (panel !== null)) return;
@@ -11,19 +25,25 @@ async function move(open: boolean): Promise<void> {
   try {
     if (open) panel = await registerDock(PANEL);
     else if (panel !== null) {
-      const shown = panel;
+      const closing = panel;
       panel = null;
-      await unregister(shown);
+      await unregister(closing);
     }
   } finally {
     moving = false;
   }
 }
 
-export function toggle(): Promise<void> {
-  return move(panel === null);
+export function openAt(view: View): Promise<void> {
+  show(view);
+  return move(true);
 }
 
 export function close(): Promise<void> {
   return move(false);
+}
+
+export function toggle(): Promise<void> {
+  if (panel !== null && shown.view !== "links") return close();
+  return openAt("chat");
 }

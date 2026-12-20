@@ -243,6 +243,9 @@ impl Materializer<'_> {
                 let hover = hover.clone();
                 element = element.hover(move |base| refined(base, &hover));
             }
+            if style.occludes {
+                element = element.occlude();
+            }
         }
         let handlers = node.handlers;
         let generation = self.snapshot.generation;

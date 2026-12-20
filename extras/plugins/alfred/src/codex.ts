@@ -1,6 +1,6 @@
-import { hearing } from "./service.ts";
+import { effortsIn, hearing } from "./service.ts";
 import type { Heard } from "./claude";
-import type { Model } from "./service";
+import type { Effort, Model } from "./service";
 
 const SWITCHED_OFF = [
   "shell_tool",
@@ -21,6 +21,12 @@ const SWITCHED_OFF = [
 ];
 const TOOL_SETTINGS = ["tool_mode", "apply_patch_tool_type", "multi_agent_version"];
 const TOOL_LISTS = ["experimental_supported_tools"];
+const FAMILIES = [
+  { name: "luna", about: "Fastest, good for most pages" },
+  { name: "sol", about: "Smarter, a little slower" },
+  { name: "astra", about: "Smartest, uses more of your plan" },
+];
+const MOST_UNKNOWN = 3;
 export const MODEL_LIST_FILE = "codex-models.json";
 
 type Entry = { [key: string]: unknown };
@@ -36,18 +42,43 @@ function listIn(printed: string): { models: Entry[] } | null {
   }
 }
 
-export function codexModels(printed: string): Model[] {
-  const shown = (listIn(printed)?.models ?? []).filter((entry) => entry.visibility === "list" && typeof entry.slug === "string" && entry.slug);
+function offered(printed: string): Entry[] {
   const place = (entry: Entry) => (typeof entry.priority === "number" ? entry.priority : Number.MAX_SAFE_INTEGER);
-  return [...shown]
-    .sort((a, b) => place(a) - place(b))
-    .map((entry) => ({
-      id: `codex:${entry.slug}`,
-      service: "codex" as const,
-      name: String(entry.display_name || entry.slug),
-      about: "Uses your ChatGPT plan",
-      light: ((entry.supported_reasoning_levels as Entry[] | undefined) ?? []).some((level) => level?.effort === "low"),
-    }));
+  return (listIn(printed)?.models ?? [])
+    .filter((entry) => entry.visibility === "list" && typeof entry.slug === "string" && entry.slug)
+    .sort((a, b) => place(a) - place(b));
+}
+
+function newestOf(family: string, entries: readonly Entry[]): Entry | undefined {
+  const versionOf = (entry: Entry) => new RegExp(`^gpt-(\\d+)(?:\\.(\\d+))?-${family}$`).exec(String(entry.slug));
+  return entries
+    .flatMap((entry) => {
+      const version = versionOf(entry);
+      return version ? [{ entry, major: Number(version[1]), minor: Number(version[2] ?? 0) }] : [];
+    })
+    .sort((a, b) => b.major - a.major || b.minor - a.minor)[0]?.entry;
+}
+
+function codexModel(entry: Entry, about: string): Model {
+  const levels = Array.isArray(entry.supported_reasoning_levels) ? entry.supported_reasoning_levels : [];
+  return {
+    id: `codex:${entry.slug}`,
+    service: "codex",
+    name: String(entry.display_name || entry.slug).replace(/-(?=[A-Z])/g, " "),
+    about,
+    efforts: effortsIn(levels.map((level: Entry) => level?.effort)),
+  };
+}
+
+export function codexModels(printed: string, everything = ""): Model[] {
+  const mine = offered(printed);
+  const all = offered(everything);
+  const newest = FAMILIES.flatMap(({ name, about }) => {
+    const usable = newestOf(name, mine);
+    const entry = usable ?? newestOf(name, all);
+    return entry ? [{ ...codexModel(entry, about), ...(usable ? {} : { locked: true }) }] : [];
+  });
+  return newest.some((model) => !model.locked) ? newest : mine.slice(0, MOST_UNKNOWN).map((entry) => codexModel(entry, "Uses your ChatGPT plan"));
 }
 
 export function chatOnlyList(printed: string): string | null {
@@ -67,7 +98,7 @@ export function tomlText(text: string): string {
   return `"${safe}"`;
 }
 
-export function codexArguments(model: string, systemPrompt: string, modelList: string, light: boolean): string[] {
+export function codexArguments(model: string, systemPrompt: string, modelList: string, effort: Effort | null): string[] {
   const settings = [
     `model_catalog_json=${tomlText(modelList)}`,
     'default_permissions="alfred"',
@@ -81,7 +112,7 @@ export function codexArguments(model: string, systemPrompt: string, modelList: s
     "include_apps_instructions=false",
     "analytics.enabled=false",
     'web_search="disabled"',
-    ...(light ? ['model_reasoning_effort="low"'] : []),
+    ...(effort ? [`model_reasoning_effort="${effort}"`] : []),
     `instructions=${tomlText(systemPrompt)}`,
   ];
   return [

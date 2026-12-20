@@ -1,10 +1,10 @@
 import { command } from "ardia/chrome";
-import { toggle } from "./dock";
-import { begin, showLinks } from "./links";
+import { openAt, toggle } from "./dock";
+import { begin } from "./links";
 
 command.on((event: { command: string }) => {
   if (event.command === "alfred.toggle") void toggle();
-  else if (event.command === "alfred.links") void showLinks(true);
+  else if (event.command === "alfred.links") void openAt("links");
 });
 
 void begin();

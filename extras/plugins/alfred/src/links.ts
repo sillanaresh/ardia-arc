@@ -1,7 +1,7 @@
 import { active, activeChanged, layout, list } from "ardia/tabs";
-import { registerSlot, unregister, notify } from "ardia/chrome";
+import { registerSlot, unregister } from "ardia/chrome";
 import { get, set } from "ardia/storage";
-import { dayOf, forgotten, keepsLinks, remembered } from "./pick";
+import { dayOf, forgotten, keepsLinks, remembered, unopened } from "./pick";
 import type { Folder, Saved, Shown } from "./pick";
 
 type Found = { profile: string; folder: string; tabs: Saved[] };
@@ -33,6 +33,11 @@ function savedLinks(): Found | null {
   return { profile: here.profile, folder: folder.title, tabs: (list() as Saved[]).filter((tab) => inside.has(tab.id)) };
 }
 
+export function everyForgotten(): { folder: string | null; tabs: Saved[] } {
+  const found = savedLinks();
+  return found ? { folder: found.folder, tabs: unopened(found.tabs, new Date()) } : { folder: null, tabs: [] };
+}
+
 async function takeDown(): Promise<void> {
   const old = handle;
   handle = null;
@@ -40,16 +45,13 @@ async function takeDown(): Promise<void> {
   if (old !== null) await unregister(old);
 }
 
-async function refresh(asked: boolean): Promise<void> {
+async function refresh(): Promise<void> {
   const now = new Date();
   const today = dayOf(now);
-  if (!asked && kept.putAwayOn === today) return takeDown();
+  if (kept.putAwayOn === today) return takeDown();
   const found = savedLinks();
   const picked = found ? forgotten(found.tabs, kept.shown, now) : [];
-  if (!found || picked.length === 0) {
-    if (asked) await notify("No forgotten links", "Links show up here when you haven't opened them for 3 days. Keep them in a folder named random, read later or saved.");
-    return takeDown();
-  }
+  if (!found || picked.length === 0) return takeDown();
   kept = { shown: remembered(kept.shown, picked, found.tabs, now), putAwayOn: 0 };
   card.folder = found.folder;
   card.tabs = picked;
@@ -64,14 +66,14 @@ async function refresh(asked: boolean): Promise<void> {
   showing = next;
 }
 
-export async function showLinks(asked = false): Promise<void> {
+export async function showLinks(): Promise<void> {
   if (working) {
     again = true;
     return;
   }
   working = true;
   try {
-    await refresh(asked);
+    await refresh();
   } catch (problem) {
     console.warn("forgotten links", String(problem));
   }

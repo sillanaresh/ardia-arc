@@ -30,6 +30,7 @@ const PROVIDER_KEYWORD: &str = "hl";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Quote {
+    #[serde(default)]
     pub id: String,
     pub text: String,
     #[serde(default)]
@@ -613,6 +614,16 @@ mod tests {
             markdown(&page),
             "# A Page\n\nSource: https://a.com/p\n\n> First line.\n\n> Second line.\n"
         );
+    }
+
+    #[test]
+    fn a_new_highlight_is_read_from_the_page_before_it_has_an_id() {
+        let said = serde_json::json!(
+            r#"{"url":"https://a.com/x","title":"A","status":"added","quote":{"text":"Bats","prefix":"","suffix":" are"}}"#
+        );
+        let answer = answer_of(&said).expect("the page's answer");
+        assert_eq!(answer.status, "added");
+        assert_eq!(usable(answer.quote.unwrap()).unwrap().text, "Bats");
     }
 
     #[test]

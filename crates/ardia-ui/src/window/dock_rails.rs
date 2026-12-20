@@ -44,7 +44,7 @@ impl DockFocus {
 
 pub const HEADER: f32 = 28.0;
 pub const SPLITTER: f32 = 6.0;
-const CALM: f32 = 0.82;
+const CALM: f32 = 0.55;
 
 #[derive(Clone)]
 pub struct RailPlan {

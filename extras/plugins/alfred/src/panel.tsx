@@ -1,17 +1,36 @@
 import type { ViewContext } from "ardia/ui";
 import { Favicon, FollowScroll, Icon, IconButton, Markdown, TextInput } from "ardia/widgets";
-import { activeChanged, open, updated } from "ardia/tabs";
+import { activate, activeChanged, open, updated } from "ardia/tabs";
 import { writeText } from "ardia/clipboard";
-import { ask, askAgain, changed, chat, findModels, pagesChosen, pagesToAdd, pickModel, saveAboutMe, saveKey, startAgain, stop, watch } from "./chat";
+import {
+  SERVICES,
+  ask,
+  askAgain,
+  changed,
+  chat,
+  findModels,
+  pagesChosen,
+  pagesToAdd,
+  pickEffort,
+  pickModel,
+  saveAboutMe,
+  saveKey,
+  servicesOn,
+  startAgain,
+  stop,
+  switchService,
+  watch,
+} from "./chat";
 import { MODELS } from "./claude";
-import { close } from "./dock";
-import { showLinks } from "./links";
+import { close, show, shown, watchView } from "./dock";
+import { everyForgotten } from "./links";
 import { KEYS_PAGE } from "./openrouter";
-import { SERVICE_NAMES } from "./service";
+import { since } from "./pick";
+import { SERVICE_NAMES, effortFor } from "./service";
 import type { Message, Tab } from "./chat";
-import type { Model } from "./service";
+import type { View } from "./dock";
+import type { Effort, Model, Service } from "./service";
 
-type View = "chat" | "pages" | "more";
 type Idea = { text: string; icon: string };
 
 const ONE_PAGE: Idea[] = [
@@ -26,6 +45,8 @@ const SEVERAL: Idea[] = [
   { text: "What do these have in common?", icon: "link" },
 ];
 const COPIED_MS = 1400;
+const EFFORT_NAMES: { [effort in Effort]: string } = { low: "Low", medium: "Medium", high: "High", max: "Max" };
+const CARD = "flex flex-col rounded-[13px] bg-elevated border border-ink/10 shrink-0";
 
 const nameOf = (tab: Tab): string => tab.title || tab.url;
 
@@ -47,23 +68,37 @@ function Quiet(props: { label: string; onPress: () => void }) {
   );
 }
 
-function Header(props: { pages: Tab[]; view: View; setView: (view: View) => void }) {
+function titles(view: View, pages: Tab[]): [string, string] {
+  if (view === "links") return ["Forgotten Links", "Not opened for 3 days or more"];
+  if (view === "settings") return ["Settings", "How Alfred answers"];
+  return ["Alfred", reading(pages)];
+}
+
+function Header(props: { pages: Tab[]; view: View }) {
   const chatting = props.view === "chat";
+  const [title, about] = titles(props.view, props.pages);
   return (
     <div class="flex flex-row items-center gap-[10px] pl-3 pr-2 pt-3 pb-2 shrink-0">
-      <div class="flex items-center justify-center size-[34px] rounded-full bg-ink shrink-0">
-        <Icon name="ardia.alfred" size={23} color="elevated" />
+      <div class="flex items-center justify-center size-[34px] rounded-full bg-ink/7 shrink-0">
+        <Icon name={props.view === "links" ? "bookmark" : "ardia.alfred"} size={props.view === "links" ? 16 : 23} color="ink" />
       </div>
       <div class="flex flex-col flex-1 min-w-0">
-        <div class="text-[15px] leading-tight font-semibold text-ink">Alfred</div>
-        <div class="text-xs text-ink/60 truncate">{reading(props.pages)}</div>
+        <div class="text-[15px] leading-tight font-semibold text-ink">{title}</div>
+        <div class="text-xs text-ink/60 truncate">{about}</div>
       </div>
       <div class="flex flex-row items-center shrink-0">
         {chatting && chat.messages.length > 0 ? <IconButton name="square.and.pencil" label="New chat" onPress={startAgain} /> : null}
         {chatting ? (
-          <IconButton name="ellipsis" label="More" onPress={() => props.setView("more")} />
+          <IconButton
+            name="ellipsis"
+            label="Settings"
+            onPress={() => {
+              findModels();
+              show("settings");
+            }}
+          />
         ) : (
-          <IconButton name="chevron.left" label="Back to the chat" onPress={() => props.setView("chat")} />
+          <IconButton name="chevron.left" label="Back to the chat" onPress={() => show("chat")} />
         )}
         <IconButton name="xmark" label="Close Alfred" onPress={() => close()} />
       </div>
@@ -93,7 +128,7 @@ function Said(props: { message: Message; newest: boolean; copied: boolean; onCop
   if (message.role === "user") {
     return (
       <div class="flex flex-col items-end w-full shrink-0">
-        <div class="max-w-[86%] px-[13px] py-2 rounded-[15px] bg-ink text-[14px] leading-[21px] text-elevated">{message.text}</div>
+        <div class="max-w-[86%] px-[13px] py-2 rounded-[15px] bg-ink/7 text-[14px] leading-[21px] text-ink">{message.text}</div>
       </div>
     );
   }
@@ -160,48 +195,106 @@ function Pages(props: { onDone: () => void }) {
   );
 }
 
+function Forgotten() {
+  const { folder, tabs } = everyForgotten();
+  const now = new Date();
+  if (tabs.length === 0) {
+    return (
+      <div class="flex flex-col flex-1 min-h-0 gap-1 px-4 py-3">
+        <div class="text-sm font-semibold text-ink">{folder ? `Nothing forgotten in ${folder}` : "No folder for saved links yet"}</div>
+        <div class="text-sm text-ink/60">
+          {folder
+            ? "You opened every link there in the last 3 days. The ones you leave longer will show up here."
+            : "Make a sidebar folder named Read Later, Saved or Random and put links in it. The ones you don't open for 3 days show up here."}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div class="flex flex-col flex-1 min-h-0 px-2 pb-2 overflow-y-scroll">
+      <div class="px-2 pt-1 pb-2 text-xs text-ink/60 shrink-0">{`${tabs.length} in your ${folder} folder, oldest first`}</div>
+      {tabs.map((tab) => (
+        <div key={tab.id} class="flex flex-row items-center gap-[10px] h-[46px] px-2 rounded-[11px] cursor-pointer shrink-0 hover:bg-ink/5" onClick={() => void activate(tab.id)}>
+          <Favicon url={tab.url} favicon={tab.favicon ?? undefined} title={tab.title} size={16} />
+          <div class="flex flex-col flex-1 min-w-0">
+            <div class="text-sm text-ink truncate">{tab.title || tab.url}</div>
+            <div class="text-xs text-ink/60 truncate">{`Last opened ${since(tab.lastActiveAt, now)}`}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function aboutService(service: Service): string {
+  if (service === "claude") return "Uses your Claude plan";
+  if (service === "codex") return chat.codex.length > 0 ? "Uses your ChatGPT plan" : chat.codexNote || "Uses your ChatGPT plan";
+  return chat.hasKey ? "Free models, with your key" : "Free models, needs a free key";
+}
+
+function Switch(props: { on: boolean }) {
+  return (
+    <div class={`flex flex-row items-center w-[34px] h-[20px] p-[2px] rounded-full shrink-0 ${props.on ? "justify-end bg-ink/70" : "justify-start bg-ink/20"}`}>
+      <div class="size-[16px] rounded-full bg-elevated shadow-xs" />
+    </div>
+  );
+}
+
+function Services() {
+  return (
+    <div class="flex flex-col gap-2 shrink-0">
+      <div class="text-sm font-semibold text-ink">Who can answer</div>
+      <div class={CARD}>
+        {SERVICES.map((service) => (
+          <div key={service} class="flex flex-row items-center gap-3 px-3 py-[9px] cursor-pointer" onClick={() => switchService(service)}>
+            <div class="flex flex-col flex-1 min-w-0">
+              <div class="text-sm font-medium text-ink">{SERVICE_NAMES[service]}</div>
+              <div class="text-xs text-ink/60 truncate">{aboutService(service)}</div>
+            </div>
+            <Switch on={!chat.off.includes(service)} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function OpenRouterKey() {
   return (
     <div class="flex flex-col gap-2 shrink-0">
       <div class="flex flex-row items-center justify-between">
-        <div class="text-sm font-semibold text-ink">OpenRouter</div>
+        <div class="text-sm font-semibold text-ink">OpenRouter key</div>
         {chat.hasKey ? <Quiet label="Remove key" onPress={() => void saveKey("")} /> : <Quiet label="Get a free key" onPress={() => void open(KEYS_PAGE)} />}
       </div>
       {chat.hasKey ? (
-        <div class="text-xs text-ink/60">Your key is saved in this Mac's keychain. Pick a free model below the question box.</div>
+        <div class="text-xs text-ink/60">Your key is saved in this Mac's keychain.</div>
       ) : (
         <div class="flex flex-col gap-2">
-          <div class="flex flex-col rounded-[12px] bg-elevated border border-ink/10">
+          <div class={CARD}>
             <TextInput class="px-3 py-[10px]" multiline placeholder="Paste your key, then press Return" onSubmit={(key: string) => void saveKey(key)} />
           </div>
-          <div class="text-xs text-ink/60">Optional. It adds free models from other companies. Some of them may keep what you send, so don't use them for private pages.</div>
+          <div class="text-xs text-ink/60">Optional. Some free models may keep what you send, so don't use them for private pages.</div>
         </div>
       )}
     </div>
   );
 }
 
-function More(props: { about: string; onAbout: (text: string) => void }) {
+function Settings(props: { about: string; onAbout: (text: string) => void }) {
   return (
     <div class="flex flex-col flex-1 min-h-0 gap-5 px-4 py-3 overflow-y-scroll">
+      <Services />
+      {chat.off.includes("openrouter") ? null : <OpenRouterKey />}
       <div class="flex flex-col gap-2 shrink-0">
         <div class="text-sm font-semibold text-ink">About you</div>
-        <div class="flex flex-col rounded-[12px] bg-elevated border border-ink/10">
+        <div class={CARD}>
           <TextInput class="px-3 py-[10px]" multiline placeholder="For example: product manager, Hyderabad" value={props.about} onChange={props.onAbout} />
         </div>
-        <div class="text-xs text-ink/60">Alfred keeps this in mind, so you can ask things like “Does this job suit me?” It is saved as you type, stays on this Mac, and is sent with your questions.</div>
+        <div class="text-xs text-ink/60">Alfred keeps this in mind, so you can ask things like “Does this job suit me?” It stays on this Mac and is sent with your questions.</div>
       </div>
-      <div class="flex flex-row items-center gap-3 px-3 py-[10px] rounded-[12px] bg-elevated border border-ink/10 cursor-pointer shrink-0 hover:bg-ink/5" onClick={() => showLinks(true)}>
-        <Icon name="bookmark" size={16} color="ink" />
-        <div class="flex flex-col flex-1 min-w-0">
-          <div class="text-sm font-medium text-ink">Forgotten Links</div>
-          <div class="text-xs text-ink/60">Bring back links you never opened</div>
-        </div>
-      </div>
-      <OpenRouterKey />
-      <div class="flex flex-col gap-2 shrink-0">
+      <div class="flex flex-col gap-1 shrink-0">
         <div class="text-sm font-semibold text-ink">What Alfred can see</div>
-        <div class="text-xs text-ink/60">Only the pages shown above the question box, and only when you send a question. Alfred can't click, type or change anything. Your question and those pages go to the service you pick: Claude Code and Codex use your own plans, and OpenRouter uses its free models.</div>
+        <div class="text-xs text-ink/60">Only the pages shown above the question box, and only when you ask. They go to the service you pick. Alfred can't click, type or change anything.</div>
       </div>
     </div>
   );
@@ -225,41 +318,84 @@ function Chip(props: { tab: Tab }) {
   );
 }
 
-function ModelRow(props: { model: Model; onPick: (model: Model) => void }) {
-  const model = props.model;
+function Choice(props: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <div class="flex flex-row items-center gap-2 h-[32px] px-2 rounded-[9px] cursor-pointer shrink-0 hover:bg-ink/5" onClick={() => props.onPick(model)}>
-      <div class="text-sm font-medium text-ink truncate min-w-0 max-w-[180px]">{model.name}</div>
-      <div class="flex-1 text-xs text-ink/60 truncate min-w-0">{model.about}</div>
-      {chat.model.id === model.id ? <Icon name="checkmark" size={11} color="ink" /> : null}
+    <div
+      class={`flex flex-1 items-center justify-center h-[26px] rounded-lg text-xs cursor-pointer ${props.on ? "bg-elevated text-ink font-medium shadow-xs" : "text-ink/60 hover:text-ink"}`}
+      onClick={() => props.onPress()}
+    >
+      {props.label}
     </div>
   );
 }
 
-function ServiceModels(props: { name: string; models: readonly Model[]; note?: string; onNote?: () => void; onPick: (model: Model) => void }) {
+function ModelRow(props: { model: Model }) {
+  const model = props.model;
+  if (model.locked) {
+    return (
+      <div class="flex flex-row items-center gap-2 h-[36px] px-2 shrink-0">
+        <div class="flex-1 text-sm text-ink/40 truncate min-w-0">{model.name}</div>
+        <div class="px-[7px] py-[2px] rounded-md bg-ink/5 text-[11px] text-ink/60 shrink-0">Needs ChatGPT Plus</div>
+      </div>
+    );
+  }
   return (
-    <div class="flex flex-col shrink-0">
-      <div class="px-2 pt-2 pb-1 text-[11px] font-medium text-ink/50">{props.name}</div>
-      {props.models.map((model) => (
-        <ModelRow key={model.id} model={model} onPick={props.onPick} />
-      ))}
-      {props.models.length === 0 && props.note ? (
-        <div class={`flex items-center min-h-[30px] px-2 rounded-[9px] text-xs text-ink/60 ${props.onNote ? "cursor-pointer hover:bg-ink/5" : ""}`} onClick={() => props.onNote?.()}>
-          {props.note}
+    <div class="flex flex-row items-center gap-2 h-[36px] px-2 rounded-[9px] cursor-pointer shrink-0 hover:bg-ink/5" onClick={() => pickModel(model)}>
+      <div class="text-sm font-medium text-ink truncate min-w-0 max-w-[180px]">{model.name}</div>
+      <div class="flex-1 text-xs text-ink/60 truncate min-w-0">{model.about}</div>
+      {chat.model.id === model.id ? <Icon name="checkmark" size={12} color="ink" /> : null}
+    </div>
+  );
+}
+
+function modelsOf(service: Service): readonly Model[] {
+  if (service === "claude") return MODELS;
+  return service === "codex" ? chat.codex : chat.openRouter;
+}
+
+function Picker(props: { service: Service; onService: (service: Service) => void; onKey: () => void }) {
+  const services = servicesOn();
+  const models = modelsOf(props.service);
+  const needsKey = props.service === "openrouter" && !chat.hasKey;
+  return (
+    <div class="absolute bottom-full left-0 right-0 mb-[6px] occlude flex flex-col gap-2 p-2 rounded-[15px] bg-elevated border border-ink/10 shadow-lg">
+      <div class="absolute inset-0 rounded-[14px] bg-elevated" />
+      {services.length > 1 ? (
+        <div class="flex flex-row p-[3px] rounded-[10px] bg-ink/7 shrink-0">
+          {services.map((service) => (
+            <Choice key={service} label={SERVICE_NAMES[service]} on={service === props.service} onPress={() => props.onService(service)} />
+          ))}
+        </div>
+      ) : null}
+      <div class="flex flex-col max-h-[216px] overflow-y-scroll shrink-0">
+        {models.map((model) => (
+          <ModelRow key={model.id} model={model} />
+        ))}
+        {models.length > 0 ? null : needsKey ? (
+          <div class="flex items-center h-[36px] px-2 rounded-[9px] text-sm text-ink cursor-pointer hover:bg-ink/5" onClick={() => props.onKey()}>
+            Add a free key to use these models
+          </div>
+        ) : (
+          <div class="px-2 py-2 text-xs text-ink/60">{chat.codexNote}</div>
+        )}
+      </div>
+      {chat.model.service === props.service && chat.model.efforts.length > 0 ? (
+        <div class="flex flex-row items-center gap-3 pl-2 pt-2 border-t border-ink/10 shrink-0">
+          <div class="text-xs text-ink/60 shrink-0">Effort</div>
+          <div class="flex flex-row flex-1 p-[3px] rounded-[10px] bg-ink/7">
+            {chat.model.efforts.map((effort) => (
+              <Choice key={effort} label={EFFORT_NAMES[effort]} on={effortFor(chat.model, chat.effort) === effort} onPress={() => pickEffort(effort)} />
+            ))}
+          </div>
         </div>
       ) : null}
     </div>
   );
 }
 
-function Models(props: { onPick: (model: Model) => void; onKey: () => void }) {
-  return (
-    <div class="flex flex-col pb-1 max-h-[300px] overflow-y-scroll shrink-0">
-      <ServiceModels name={SERVICE_NAMES.claude} models={MODELS} onPick={props.onPick} />
-      <ServiceModels name={SERVICE_NAMES.codex} models={chat.codex} note={chat.codexNote} onPick={props.onPick} />
-      <ServiceModels name={SERVICE_NAMES.openrouter} models={chat.openRouter} note="Add a free key to use this" onNote={props.onKey} onPick={props.onPick} />
-    </div>
-  );
+function modelLabel(): string {
+  const effort = effortFor(chat.model, chat.effort);
+  return effort ? `${chat.model.name} · ${EFFORT_NAMES[effort]}` : chat.model.name;
 }
 
 function Send(props: { ready: boolean; onSend: () => void }) {
@@ -271,22 +407,23 @@ function Send(props: { ready: boolean; onSend: () => void }) {
     );
   }
   return (
-    <div class={`flex items-center justify-center size-[30px] rounded-full shrink-0 ${props.ready ? "bg-ink cursor-pointer" : "bg-ink/25"}`} onClick={() => props.onSend()}>
-      <Icon name="arrow.up" size={14} color="elevated" />
+    <div class={`flex items-center justify-center size-[30px] rounded-full shrink-0 ${props.ready ? "bg-ink cursor-pointer" : "bg-ink/7"}`} onClick={() => props.onSend()}>
+      <Icon name="arrow.up" size={14} color={props.ready ? "elevated" : "ink"} />
     </div>
   );
 }
 
 export default function Alfred(_props: {}, cx: ViewContext<{}>) {
-  const [view, setView] = cx.useState<View>("chat");
+  const view = shown.view;
   const [draft, setDraft] = cx.useState<string>(() => chat.draft);
   const [about, setAbout] = cx.useState<string>(() => chat.aboutMe);
-  const [choosing, setChoosing] = cx.useState<boolean>(false);
+  const [choosing, setChoosing] = cx.useState<Service | null>(null);
   const [focus, setFocus] = cx.useState<number>(0);
   const watching = cx.useRef<boolean>(false);
   if (!watching.current) {
     watching.current = true;
     watch(() => cx.notify());
+    watchView(() => cx.notify());
     activeChanged.on(() => cx.notify());
     updated.on(() => cx.notify());
   }
@@ -299,18 +436,20 @@ export default function Alfred(_props: {}, cx: ViewContext<{}>) {
   const send = (text: string) => {
     if (!text.trim() || chat.busy) return;
     write("");
-    setChoosing(false);
-    setView("chat");
+    setChoosing(null);
+    show("chat");
     typeAgain();
     void ask(text);
   };
   const ideas = pages.length > 1 ? SEVERAL : pages.length === 1 ? [...ONE_PAGE, ...(chat.aboutMe ? [SUITS_ME] : [])] : [];
 
   return (
-    <div class="flex flex-col size-full text-ink">
-      <Header pages={pages} view={view} setView={setView} />
-      {view === "more" ? (
-        <More
+    <div class="relative flex flex-col size-full text-ink">
+      <Header pages={pages} view={view} />
+      {view === "links" ? (
+        <Forgotten />
+      ) : view === "settings" ? (
+        <Settings
           about={about}
           onAbout={(text: string) => {
             setAbout(text);
@@ -320,7 +459,7 @@ export default function Alfred(_props: {}, cx: ViewContext<{}>) {
       ) : view === "pages" ? (
         <Pages
           onDone={() => {
-            setView("chat");
+            show("chat");
             typeAgain();
           }}
         />
@@ -329,8 +468,9 @@ export default function Alfred(_props: {}, cx: ViewContext<{}>) {
       ) : (
         <Welcome ideas={ideas} onPick={send} />
       )}
-      {view === "more" ? null : (
-        <div class="flex flex-col mx-2 mb-2 p-[10px] rounded-[15px] bg-elevated border border-ink/10 shadow-xs shrink-0">
+      {choosing ? <div class="absolute inset-0 occlude" onClick={() => setChoosing(null)} /> : null}
+      {view === "links" || view === "settings" ? null : (
+        <div class="relative flex flex-col mx-2 mb-2 p-[10px] rounded-[15px] bg-elevated border border-ink/10 shadow-xs shrink-0">
           <div class="flex flex-row flex-wrap items-center gap-1">
             {pages.map((tab) => (
               <Chip key={tab.id} tab={tab} />
@@ -344,7 +484,7 @@ export default function Alfred(_props: {}, cx: ViewContext<{}>) {
                 }}
               />
             )}
-            {view === "pages" ? null : <Quiet label="+ Add a tab" onPress={() => setView("pages")} />}
+            {view === "pages" ? null : <Quiet label="+ Add a tab" onPress={() => show("pages")} />}
           </div>
           <div class="flex flex-col">
             <TextInput
@@ -356,29 +496,26 @@ export default function Alfred(_props: {}, cx: ViewContext<{}>) {
               value={draft}
               onChange={write}
               onSubmit={send}
-              onCancel={() => (view === "chat" ? close() : setView("chat"))}
+              onCancel={() => (choosing ? setChoosing(null) : view === "chat" ? close() : show("chat"))}
             />
           </div>
           {choosing ? (
-            <Models
-              onPick={(model) => {
-                pickModel(model);
-                setChoosing(false);
-                typeAgain();
-              }}
+            <Picker
+              service={choosing}
+              onService={setChoosing}
               onKey={() => {
-                setChoosing(false);
-                setView("more");
+                setChoosing(null);
+                show("settings");
               }}
             />
           ) : null}
           <div class="flex flex-row items-center justify-between">
             <div class="flex flex-row items-center gap-[5px] h-[26px] px-2 rounded-lg cursor-pointer hover:bg-ink/5" onClick={() => {
                 if (!choosing) findModels();
-                setChoosing(!choosing);
+                setChoosing(choosing ? null : chat.model.service);
               }}
             >
-              <div class="text-xs text-ink/60">{chat.model.name}</div>
+              <div class="text-xs text-ink/60">{modelLabel()}</div>
               <Icon name={choosing ? "chevron.up" : "chevron.down"} size={8} color="ink" />
             </div>
             <Send ready={draft.trim().length > 0} onSend={() => send(draft)} />

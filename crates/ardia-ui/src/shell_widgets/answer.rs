@@ -30,6 +30,7 @@ const COLUMN_GAP: f32 = 16.0;
 const NARROWEST_COLUMN: f32 = 90.0;
 const WIDEST_COLUMN: f32 = 420.0;
 const CORNER: f32 = 10.0;
+const READING: f32 = 0.86;
 const COPIED: Duration = Duration::from_millis(1500);
 
 pub struct MarkdownWidget;
@@ -43,9 +44,8 @@ struct Answer {
 
 pub(crate) fn markdown_heading_size(level: u8) -> f32 {
     match level {
-        1 => type_size::display(),
-        2 => type_size::large(),
-        3 => type_size::title(),
+        1 => type_size::large(),
+        2 => type_size::title(),
         _ => type_size::body(),
     }
 }
@@ -155,7 +155,7 @@ impl Page<'_> {
         Words {
             size: reading_size(),
             weight: FontWeight::NORMAL,
-            ink: self.ink,
+            ink: self.ink.opacity(READING),
         }
     }
 

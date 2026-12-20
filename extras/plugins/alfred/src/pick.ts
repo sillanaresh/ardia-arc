@@ -18,14 +18,17 @@ export function dayOf(now: Date): number {
   return Math.floor(local / DAY_MS);
 }
 
+export function unopened(saved: readonly Saved[], now: Date): Saved[] {
+  return saved
+    .filter((tab) => /^https?:/.test(tab.url) && now.getTime() - tab.lastActiveAt >= FORGOTTEN_AFTER_DAYS * DAY_MS)
+    .sort((a, b) => a.lastActiveAt - b.lastActiveAt);
+}
+
 export function forgotten(saved: readonly Saved[], shown: Shown, now: Date): Saved[] {
   const today = dayOf(now);
   const picked = saved.some((tab) => shown[tab.id] === today);
-  return saved
-    .filter((tab) => /^https?:/.test(tab.url))
-    .filter((tab) => now.getTime() - tab.lastActiveAt >= FORGOTTEN_AFTER_DAYS * DAY_MS)
+  return unopened(saved, now)
     .filter((tab) => (picked ? shown[tab.id] === today : shown[tab.id] === undefined || today - shown[tab.id] >= REST_DAYS))
-    .sort((a, b) => a.lastActiveAt - b.lastActiveAt)
     .slice(0, MOST_LINKS);
 }
 

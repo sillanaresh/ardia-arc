@@ -39,8 +39,8 @@ async function printed(command: string, args: string[]): Promise<string> {
 }
 
 async function load(): Promise<CodexList> {
-  const text = await printed("codex", ["debug", "models"]);
-  const models = codexModels(text);
+  const [text, everything] = await Promise.all([printed("codex", ["debug", "models"]), printed("codex", ["debug", "models", "--bundled"]).catch(() => "")]);
+  const models = codexModels(text, everything);
   const safe = chatOnlyList(text);
   if (!safe || models.length === 0) throw new Error("Codex didn't say which models it has. Open Terminal, type codex, sign in, then try again.");
   await writeFile(MODEL_LIST_FILE, safe);

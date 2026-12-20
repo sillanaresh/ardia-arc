@@ -132,9 +132,9 @@ fn feature_headings_read_the_type_scale() {
     assert_eq!(
         sizes,
         vec![
-            type_size::display(),
             type_size::large(),
             type_size::title(),
+            type_size::body(),
             type_size::body(),
         ]
     );

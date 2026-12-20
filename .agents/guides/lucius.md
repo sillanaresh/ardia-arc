@@ -112,7 +112,8 @@ Changing any of these loses data or signs the owner out:
 | Alfred is a plugin with no tools | The browser itself stays free of AI code, as `AGENTS.md` asks. A page can't make it do anything, because it can only write text |
 | Alfred runs the installed `claude` or `codex`, or OpenRouter's free models, never a paid API | The owner asked for this. `src/claude.ts`, `src/codex.ts` and `src/openrouter.ts` are ports of Wingbeat's `ClaudeCode.swift`, `Codex.swift` and `AIChatService.swift`; when Wingbeat's options change, change them here too |
 | Codex always gets its model list from `chatOnlyList` | Codex decides a model's tools from that list. Without the file it would offer tools for files and commands. `codexlist.ts` writes it again each time Lucius starts |
-| The panel of a `bare` dock is nearly opaque (`CALM` in `dock_rails.rs`) | The owner found the space's colour too strong behind text |
+| The panel of a `bare` dock is about half see-through (`CALM` in `dock_rails.rs`), and Alfred uses solid ink only for a ready Send button | With no fill the owner found the space's colour too strong behind text, and at 82% too solid and loud |
+| Alfred shows only the newest Luna, Sol and Astra (`FAMILIES` in `codex.ts`) | The owner doesn't want old models listed. `codex debug models` says what the plan has, and the `--bundled` list says what exists, so a missing one is shown faded |
 | Every feature a person starts by hand goes in the Utility Belt | The owner doesn't remember shortcuts. A shortcut can exist as well, and the belt shows it under the name. Features that act on one tab in the sidebar stay in its menu too |
 | Comparing tabs has no separate feature | The owner turned it down. Asking about several tabs covers it |
 | Snoozed, watched and auto-reloading tabs never sync | They belong to this Mac only |

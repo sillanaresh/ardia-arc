@@ -1,10 +1,10 @@
-import { hearing } from "./service.ts";
-import type { Model } from "./service";
+import { EFFORTS, effortsIn, hearing } from "./service.ts";
+import type { Effort, Model } from "./service";
 
 export const MODELS: readonly Model[] = [
-  { id: "claude-haiku-5-5", service: "claude", name: "Haiku", about: "Fastest, good for most pages" },
-  { id: "claude-sonnet-5-5", service: "claude", name: "Sonnet", about: "Smarter, a little slower" },
-  { id: "claude-opus-5-5", service: "claude", name: "Opus", about: "Smartest, uses more of your plan" },
+  { id: "claude-haiku-5-5", service: "claude", name: "Haiku", about: "Fastest, good for most pages", efforts: EFFORTS },
+  { id: "claude-sonnet-5-5", service: "claude", name: "Sonnet", about: "Smarter, a little slower", efforts: EFFORTS },
+  { id: "claude-opus-5-5", service: "claude", name: "Opus", about: "Smartest, uses more of your plan", efforts: EFFORTS },
 ];
 export const PATIENCE = 4;
 export const MOST_MESSAGES = 10;
@@ -28,14 +28,14 @@ const numberOf = (value: unknown): number | null => (typeof value === "number" ?
 const textOf = (value: unknown): string => (typeof value === "string" ? value : "");
 
 export function modelOf(saved: unknown): Model {
-  const { id, service, name, about, light, room } = hearing(saved) as Partial<Model>;
+  const { id, service, name, about, efforts, room } = hearing(saved) as Partial<Model>;
   if ((service === "codex" || service === "openrouter") && id?.startsWith(`${service}:`) && name) {
-    return { id, service, name, about: about ?? "", light: light === true, ...(typeof room === "number" ? { room } : {}) };
+    return { id, service, name, about: about ?? "", efforts: effortsIn(efforts), ...(typeof room === "number" ? { room } : {}) };
   }
   return MODELS.find((model) => model.id === saved || model.id === id) ?? MODELS[0];
 }
 
-export function argumentsFor(model: string, systemPrompt: string): string[] {
+export function argumentsFor(model: string, systemPrompt: string, effort: Effort | null): string[] {
   return [
     "-p",
     "--input-format",
@@ -51,6 +51,7 @@ export function argumentsFor(model: string, systemPrompt: string): string[] {
     "none",
     "--model",
     model,
+    ...(effort ? ["--effort", effort] : []),
     "--tools",
     "",
     "--system-prompt",

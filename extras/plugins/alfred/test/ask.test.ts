@@ -3,10 +3,13 @@ import test from "node:test";
 import { LineSplitter, MOST_PAGE_CHARACTERS, argumentsFor, hear, inputLine, modelOf, pagesText, problemOf, prompt, recent } from "../src/claude.ts";
 import { chatOnlyList, codexArguments, codexModels, codexProblem, hearCodex, tomlText } from "../src/codex.ts";
 import { chatBody, freeModels, hearOpenRouter, openRouterProblem } from "../src/openrouter.ts";
+import { effortFor } from "../src/service.ts";
 import { DAY_MS, dayOf, forgotten, keepsLinks, remembered, since } from "../src/pick.ts";
 
 test("Claude Code is given no tools, files or saved setup", () => {
-  const args = argumentsFor("claude-haiku-5-5", "Be brief.");
+  const args = argumentsFor("claude-haiku-5-5", "Be brief.", "high");
+  assert.equal(args[args.indexOf("--effort") + 1], "high");
+  assert.ok(!argumentsFor("claude-haiku-5-5", "Be brief.", null).includes("--effort"));
   assert.equal(args[args.indexOf("--tools") + 1], "");
   assert.ok(args.includes("--safe-mode") && args.includes("--no-session-persistence") && args.includes("--strict-mcp-config"));
   assert.equal(modelOf("gone").id, "claude-haiku-5-5");
@@ -86,17 +89,33 @@ ${JSON.stringify({
 })}`;
 
 test("Codex is given no tools, files or saved setup, and only its own models are offered", () => {
-  assert.deepEqual(codexModels(CODEX_LIST).map((model) => [model.id, model.light]), [["codex:a", true], ["codex:b", false]]);
+  assert.deepEqual(codexModels(CODEX_LIST).map((model) => [model.id, model.efforts]), [["codex:a", ["low"]], ["codex:b", []]]);
   const [first] = JSON.parse(chatOnlyList(CODEX_LIST) ?? "").models;
   assert.deepEqual([first.tool_mode, first.apply_patch_tool_type, first.multi_agent_version, first.experimental_supported_tools, first.keep], [null, null, null, [], 1]);
   assert.equal(chatOnlyList("nothing"), null);
-  const args = codexArguments("a", 'Say "hi"\n', "/tmp/list.json", true);
+  const args = codexArguments("a", 'Say "hi"\n', "/tmp/list.json", "low");
+  assert.ok(args.includes('model_reasoning_effort="low"'));
   for (const wanted of ["--ignore-user-config", "--strict-config", "--ephemeral", 'web_search="disabled"', "mcp_servers={}", 'model_catalog_json="/tmp/list.json"', 'instructions="Say \\"hi\\"\\n"']) {
     assert.ok(args.includes(wanted), wanted);
   }
   assert.equal(args[args.indexOf("shell_tool") - 1], "--disable");
   assert.equal(args[args.length - 1], "-");
   assert.equal(tomlText("a\u0001\\"), '"a\\u0001\\\\"');
+});
+
+test("Codex shows the newest of each kind, and marks the ones the plan doesn't have", () => {
+  const listOf = (...slugs: string[]) => JSON.stringify({ models: slugs.map((slug, priority) => ({ slug, display_name: slug.replace("gpt", "GPT").replace("-luna", "-Luna"), visibility: "list", priority })) });
+  const everything = listOf("gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna", "gpt-5.6-luna");
+  const free = codexModels(listOf("gpt-5.6-luna", "gpt-6-luna"), everything);
+  assert.deepEqual(free.map((model) => [model.id, model.locked === true]), [["codex:gpt-6-luna", false], ["codex:gpt-6.2-sol", true], ["codex:gpt-6.3-astra", true]]);
+  assert.equal(free[0].name, "GPT-6 Luna");
+  assert.ok(codexModels(everything, everything).every((model) => !model.locked));
+});
+
+test("an effort a model doesn't have falls back to the nearest lower one", () => {
+  const model = { id: "x", service: "openrouter" as const, name: "X", about: "", efforts: ["low", "medium", "high"] as const };
+  assert.equal(effortFor(model, "max"), "high");
+  assert.equal(effortFor({ ...model, efforts: [] }, "max"), null);
 });
 
 test("Codex's lines and problems are understood", () => {
@@ -121,7 +140,7 @@ test("OpenRouter offers only free chat models, and its stream is read as it come
     }),
   );
   assert.deepEqual(listed.map((model) => model.name), ["Any free model", "Good"]);
-  assert.equal(JSON.parse(chatBody(listed[1], "s", "m")).model, "x/good:free");
+  assert.equal(JSON.parse(chatBody(listed[1], "s", "m", null)).model, "x/good:free");
   assert.deepEqual(hearOpenRouter('data: {"choices":[{"delta":{"content":"hi"}}]}'), { kind: "text", text: "hi" });
   assert.equal(hearOpenRouter(": OPENROUTER PROCESSING").kind, "other");
   assert.equal(hearOpenRouter("data: [DONE]").kind, "finished");
