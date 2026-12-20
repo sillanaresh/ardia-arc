@@ -44,7 +44,6 @@ impl DockFocus {
 
 pub const HEADER: f32 = 28.0;
 pub const SPLITTER: f32 = 6.0;
-const CALM: f32 = 0.55;
 
 #[derive(Clone)]
 pub struct RailPlan {
@@ -272,7 +271,7 @@ pub fn rail(
         .rounded(px(radius))
         .map(|rail| {
             if bare {
-                rail.bg(p.popover_fill.opacity(CALM))
+                rail.bg(p.popover_fill.alpha(1.0))
             } else {
                 rail.bg(p.card).border_1().border_color(p.card_edge)
             }
