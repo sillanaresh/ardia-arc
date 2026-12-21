@@ -108,6 +108,8 @@ Changing any of these loses data or signs the owner out:
 | Stay on Ardia instead of moving to another Arc-style browser | It has the closest base and frequent Chromium updates, and the Arc work is already in it |
 | Arc parts are switches in the theme file | Ardia's own look keeps working, so merges and tests stay manageable |
 | The floating sidebar is 84% the space's colour and 16% the blurred page behind it, in light themes with no transparency | Measured from Arc. The docked sidebar is solid in both |
+| Picking a colour in Settings keeps the blend made for each colour. Only Reset removes it | Ardia's swatches in Settings threw the blend away, so the owner lost the Arc blend by trying Grey and going back to Purple. The menu on a space already kept it |
+| The owner's Arc blend is Purple with `{"stops":[{"color":{"r":0.8741,"g":0.8721,"b":0.9871,"a":1},"x":0.35,"y":0.3},{"color":{"r":0.993,"g":0.9253,"b":0.9313,"a":1},"x":0.65,"y":0.7}],"intensity":1,"grain":0,"texture":"grain","translucency":0,"angle":132,"mode":"auto"}` | Measured from Arc, which can't be measured again after it closes. If it is ever lost, send it as `theme` with `"color":"purple"` to `profiles.setLook` on the control socket. Stock Purple is darker and has no pink |
 | Ardia's updater is removed from the app | An update from Ardia would replace Lucius |
 | `ArdiaLoginKeychain` is set in the app's `Info.plist` | Without it a personal build can't read saved passwords and signs the owner out everywhere |
 | New lists in the command bar show open tabs, not history | Arc does this, and the owner noticed sites they had never opened |

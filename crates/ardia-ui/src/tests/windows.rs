@@ -597,6 +597,25 @@ fn settings_panes_controls_popups_and_history_work_end_to_end(cx: &mut TestAppCo
     assert_eq!(s.cfg().appearance, Appearance::Dark);
     s.clicks(&["settings-pane:Profiles", "preset:green"]);
     assert_eq!(s.first_profile().color.preset(), ProfileColor::Green);
+    let blend = std::sync::Arc::new(crate::theme_editor::preset_starting_theme(
+        ardia_theme::RgbaColor::rgb8(223, 222, 252),
+    ));
+    s.host.dispatch(Action::UpdateProfile {
+        profile: s.first_profile().id.clone(),
+        patch: ardia_state::ProfilePatch {
+            theme: Some(Some(blend.clone())),
+            ..ardia_state::ProfilePatch::default()
+        },
+    });
+    s.cx.run_until_parked();
+    s.click("preset:neutral");
+    assert_eq!(s.first_profile().theme, None);
+    s.clicks(&["preset:green", "preset:green"]);
+    assert_eq!(
+        s.first_profile().theme.as_ref(),
+        Some(&blend),
+        "trying another colour keeps the edited one"
+    );
 
     let mut s = Win::settings(cx);
     assert!(!s.read(SettingsWindowView::can_go_back));

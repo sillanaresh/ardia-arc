@@ -473,7 +473,6 @@ pub fn swatches(
                 profile: profile.clone(),
                 patch: ProfilePatch {
                     color: Some(color),
-                    theme: Some(None),
                     ..ProfilePatch::default()
                 },
             })))

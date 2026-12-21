@@ -117,7 +117,6 @@ fn swatch(
                     profile,
                     patch: ProfilePatch {
                         color: Some(color),
-                        theme: Some(None),
                         ..ProfilePatch::default()
                     },
                 }),

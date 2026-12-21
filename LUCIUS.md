@@ -96,6 +96,7 @@ Answers can hold headings, nested lists, tick boxes, tables, coloured code with 
 
 ### Name, icon and windows
 
+- Your space's colour is Purple with the blend measured from Arc. You can try other colours in Settings › Profiles and come back to Purple: the blend is kept. Only Reset there removes it.
 - The app is called Lucius and has the Armor bat icon. The bat is an original drawing.
 - If you quit in full screen, Lucius opens in full screen. A window you have never resized opens as large as the screen.
 

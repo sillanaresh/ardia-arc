@@ -191,7 +191,6 @@ pub fn apply_choices(host: &dyn UiHost, state: &BrowserState, choices: &SetupCho
             profile,
             patch: ardia_state::ProfilePatch {
                 color: Some(color),
-                theme: Some(None),
                 ..ardia_state::ProfilePatch::default()
             },
         });
