@@ -62,11 +62,64 @@ Not copied, on purpose or because we never found the rule:
 
 - the grey backing that Arc sometimes puts behind a hovered row's close button
 - the second line under a pinned tab, such as "2 Recent"
-- dark mode, split view, Little Arc, the archive and the right-click menus. The owner was asked for a recording of these and none came, so they still look like Ardia's
+- dark mode, split view, Little Arc, the library and the right-click menus. They still look like Ardia's. Arc's versions are written down in the next section, ready to copy if the owner asks
 
 **The sidebar is finished.** On 21 December the owner compared both side by side, called them about 95% the same, felt that the top right of the Lucius sidebar may be slightly darker, and said to leave it. Don't adjust it unless they ask.
 
-The Arc recordings are in `.context/arc-compare` and `.context/tmp/rec2` of the `nashville` workspace on this Mac. They show private pages, so git ignores them and they must never be pushed. Archiving that workspace deletes them.
+The Arc recordings and pictures are in `.context/arc-compare` and `.context/tmp/rec2` of the `nashville` workspace on this Mac. They show private pages, so git ignores them and they must never be pushed. Archiving that workspace deletes them.
+
+## Arc's other views, measured on 21 December 2026
+
+Recorded from Arc 1.178.2 the day before it closed, in a 1280 by 776 window with Arc's default space colour. The pictures are in `.context/arc-compare/final/arc-last`, with the element positions in the `tree-*.txt` files beside them. Sizes are in points and colours are sRGB. The owner has not asked for these to be copied yet.
+
+**Window.** View > Appearance (Automatic, Light, Dark) changes the whole window, not only pages. Outside full screen the desktop shows through the sidebar while Arc is in front, and the sidebar turns plain when another window is in front.
+
+**Split view**
+
+- The panes sit side by side with a gap of 10 and the same rounded corners as a single page. A handle 2 wide and 24 tall sits in the middle of the gap.
+- The active pane has a border 2 wide in the space's strong colour, `#1f2aff` in light mode and `#2f39ff` in dark. The other pane has none.
+- Each pane has its own bar, 32 tall with a hairline under it, which takes the colour of the page. The active one shows Back, Forward, Reload, Copy Link with the site name in the middle, Site Controls, the split menu and Close. The other shows Back, Forward, the site name and Close.
+- Back, Forward and Reload leave the top of the sidebar while a split is open.
+- In the sidebar the pair is one selected row, 36 tall, holding two grey chips 26 tall with an icon and a title each. Pointing at the row shows a cross on each chip. When the pair isn't selected the chips lose their fill.
+- Add Split View is Control Shift =. It opens an empty pane with the command bar over it, and closing a pane is Control Shift -.
+- Split menu: Move Left, Move Right | Add Right Split, Add Left Split | Separate Tab from Split, Convert to Vertical Split View | Share Split View.
+
+**Little Arc**
+
+- Option Command N opens only a command bar, 490 by 329, near the top right of the screen. Its suggestions are sites, not open tabs, and it has a cross on the right.
+- Once a page loads, the window grows to nearly the whole screen. It has no sidebar and one bar 47 tall in the space's colour: window buttons, an address field 31 tall with the site name in the middle, extensions, Copy Link, and a white button "Open in Space 1 ⌘O" with the space's name in its colour.
+- A closed Little Arc page goes to the archive.
+
+**Library**
+
+- The button at the bottom left replaces the sidebar with a rail 112 wide and a list 305 wide. The page slides to the right and keeps its size.
+- The rail holds Media, Downloads, Easels, Spaces, Boosts and Archived Tabs, each an icon in the space's strong colour above a bold name. The current one has a grey fill. A back arrow is at the bottom left.
+- Downloads and Archived Tabs have a search field and a Filter button, then rows with an icon, a title and a grey second line, grouped by day (Today, Yesterday, 3 days ago).
+- Spaces shows each space as a tall card with its tabs, a theme brush, a move handle and a menu, and a round plus button beside it.
+
+**Right-click menus.** They are ordinary macOS menus without icons.
+
+| On | Items, with a bar where Arc draws a line |
+| --- | --- |
+| A tab | Copy Link, Share \| Change Icon, Rename, Mute, Customize Page \| Open in Split View, Duplicate, Move to \| Archive Tab, Archive Tabs Below |
+| A pinned tab | The same, with Edit Pinned Page after Customize Page, and Remove Pin in place of the two archive items |
+| A split pair | Share Split View \| Separate All Tabs, Add Tab, Convert to Vertical Split View \| Tab Options, with a submenu for each tab \| Change Icon, Rename \| Duplicate, Move to \| Archive Item, Archive Tabs Below |
+| A folder | Share Folder \| New Nested Folder, Turn into Space, Copy All Links \| Change Icon, Rename \| Duplicate, Move to \| Delete |
+| The space name, or empty space in the sidebar | Change Space Icon, Rename Space, Edit Theme Color, Set Profile \| New Folder, Live Folders \| Share Space \| Manage Spaces \| Delete Space |
+| The plus button (a normal click) | New Space, New Folder \| New Easel, New Boost \| New Split, New Tab. This one has icons and shortcuts, and New Tab at the bottom starts selected |
+
+**Dark mode colours.** The window is see-through, so these include a little of a dark blue desktop.
+
+| Part | Colour |
+| --- | --- |
+| Sidebar, top to bottom | `#0d1333` to `#140e27` |
+| Address field | `#252c48` |
+| Selected row | `#4b5068` |
+| Command bar | `#1a1a1a` to `#383835`, neutral, with the page blurred behind it |
+| Selected row in the command bar | `#454cdc` |
+| Little Arc command bar | `#18181c` |
+| Plus menu, and its selected row | `#050627` and `#2e3391` |
+| Sidebar that slides out, top to bottom | `#28283e` to `#300f23`, with the page and desktop blurred behind it and a thin light edge |
 
 ## Traps that cost us time
 
