@@ -135,9 +135,13 @@ pub fn ink(c: &Chrome) -> ToolbarInk {
 }
 
 pub fn ink_for(c: &Chrome, tab: Option<&Tab>) -> ToolbarInk {
+    ink_from(c, tab, c.state.settings.extend_website_color)
+}
+
+fn ink_from(c: &Chrome, tab: Option<&Tab>, from_page: bool) -> ToolbarInk {
     let p = c.p;
     let site = tab
-        .filter(|tab| c.state.settings.extend_website_color && !tab.url.is_empty())
+        .filter(|tab| from_page && !tab.url.is_empty())
         .and_then(|tab| {
             if c.host.reader_status(&tab.id).active {
                 Some(crate::pages::reader::reader_ground(c.look.dark))

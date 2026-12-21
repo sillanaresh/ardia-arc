@@ -5,7 +5,7 @@ use gpui::{Modifiers, TestAppContext};
 use super::motion_check::{visual, with_view};
 use super::support::{Browser, SteppedClock, send_and_park, setting};
 use super::theme_layout::wear;
-use crate::content::toolbar::arc_pane::{ROOMY_WIDTH, ROW, parts};
+use crate::content::toolbar::arc_pane::{FRAME, ROOMY_WIDTH, ROW, parts};
 use crate::msg::Msg;
 use crate::site::SiteMsg;
 use crate::site::model::{PageSelection, SelectionRect};
@@ -120,10 +120,10 @@ fn without_the_switch_a_split_keeps_ardias_handles(cx: &mut TestAppContext) {
 
 #[test]
 fn a_narrow_pane_keeps_back_the_address_site_controls_and_close() {
-    let narrow = parts(ROOMY_WIDTH - 1.0, true);
-    assert!(!narrow.forward && !narrow.reload && !narrow.split_menu);
+    let narrow = parts(ROOMY_WIDTH - 1.0, true, true);
+    assert!(!narrow.sidebar && !narrow.forward && !narrow.reload && !narrow.split_menu);
     assert!(narrow.site_controls);
-    let resting = parts(ROOMY_WIDTH, false);
+    let resting = parts(ROOMY_WIDTH, false, true);
     assert!(resting.forward);
     assert!(!resting.reload && !resting.site_controls && !resting.split_menu);
 }
@@ -181,4 +181,46 @@ fn the_selection_bubble_stays_over_the_pane_with_the_text(cx: &mut TestAppContex
         .bounds(cx, selector("pane", &second))
         .expect("a pane");
     assert!(bubble.left() >= pane.left() && bubble.right() <= pane.right());
+}
+
+#[gpui::test]
+fn a_split_is_framed_and_offers_the_hidden_sidebar(cx: &mut TestAppContext) {
+    let _clock = SteppedClock::start();
+    let _look = wear(serde_json::json!({"layout": {"show": ["arcSplit"]}}));
+    let browser = Browser::open_with(cx, |host| host.enable_page_slots());
+    setting(&browser, cx, "addressBar", "sidebar");
+    setting(&browser, cx, "pageFrame", 0);
+    setting(&browser, cx, "autoHideTabs", true);
+    let first = browser.active();
+    let second = browser.new_tab(cx, "https://second.example");
+    browser.settle_split_motion(cx);
+    let width = with_view(&browser, cx, |view, _, _| {
+        let layout = view.layout.expect("a layout");
+        assert_eq!(layout.frame.inset, 0.0, "one page fills the window");
+        layout.width
+    });
+    browser.split_tabs(
+        cx,
+        vec![first.clone(), second.clone()],
+        Orientation::Horizontal,
+    );
+    browser.settle_split_motion(cx);
+    let left = browser
+        .bounds(cx, selector("arc-pane", &first))
+        .expect("the left bar");
+    let right = browser
+        .bounds(cx, selector("arc-pane", &second))
+        .expect("the right bar");
+    assert_eq!(f32::from(left.left()), FRAME);
+    assert_eq!(f32::from(left.top()), FRAME);
+    assert_eq!(f32::from(right.left() - left.right()), FRAME);
+    assert_eq!(f32::from(right.right()), width - FRAME);
+    let button = browser
+        .bounds(cx, "arc-pane-sidebar")
+        .expect("the sidebar button");
+    assert!(left.contains(&button.center()));
+    browser.click(cx, "arc-pane-sidebar");
+    browser.settle_split_motion(cx);
+    assert!(!browser.state().auto_hides_tabs(browser.window.as_str()));
+    assert!(browser.bounds(cx, "arc-pane-sidebar").is_none());
 }

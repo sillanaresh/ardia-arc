@@ -4342,11 +4342,16 @@ impl BrowserWindowView {
 
     fn inset(&self, window: &Window, menu_bar_shown: bool) -> f32 {
         let full_screen = self.window_full_screen(window);
-        self.state.page_frame_inset_under_menu_bar(
+        let chosen = self.state.page_frame_inset_under_menu_bar(
             self.window_id.as_str(),
             full_screen,
             menu_bar_shown,
-        )
+        );
+        if crate::content::toolbar::arc_pane::wanted(&self.state, &self.window_id) {
+            chosen.max(crate::content::toolbar::arc_pane::FRAME)
+        } else {
+            chosen
+        }
     }
 
     fn menu_bar_shown(&self, window: &Window, page_full: bool) -> bool {
@@ -5494,7 +5499,7 @@ impl BrowserWindowView {
         }
         if !developer_bar
             && !page_full
-            && crate::content::toolbar::arc_pane::wanted(&state, &self.window_id, &layout)
+            && crate::content::toolbar::arc_pane::wanted(&state, &self.window_id)
         {
             layout.toolbar = crate::content::toolbar::arc_pane::ROW.height;
             self.layout = Some(layout);

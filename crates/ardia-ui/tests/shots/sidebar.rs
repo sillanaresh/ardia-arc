@@ -724,6 +724,13 @@ pub(super) fn shoot_the_arc_peek() {
             on("https://timeout.example/"),
         )
     };
+    shot.act(Action::UpdatePage {
+        tab: right.clone(),
+        update: ardia_state::actions::PageUpdate {
+            theme_color: Some(Some(ardia_theme::color::RgbaColor::hex(0x255897))),
+            ..Default::default()
+        },
+    });
     shot.act(Action::SplitTabs {
         tabs: vec![left.clone(), right],
         orientation: ardia_state::model::Orientation::Horizontal,

@@ -10,7 +10,7 @@ use gpui::{AnyElement, MouseButton, SharedString, div, prelude::*};
 use super::pane::{PaneControlLook, pane_controls};
 use super::{
     Band, Bar, DIVIDER, FieldButtons, PaneBadges, PaneBar, PaneOverflow, PaneRow, ToolbarInk,
-    band_corners, ink_for, insecure, page_button, page_host_label, popover_is, send_all,
+    band_corners, ink_from, insecure, page_button, page_host_label, popover_is, send_all,
 };
 use crate::content::nav_buttons::{HistoryButton, NavPlace, ReloadButton, back_msgs, history_of};
 use crate::msg::Msg;
@@ -30,7 +30,9 @@ pub const ROW: toolbar::ToolbarRow = toolbar::ToolbarRow {
     field_button: 24.0,
     ..toolbar::COMPACT
 };
-pub const NAV_CENTERS: [f32; 3] = [21.0, 58.0, 95.0];
+pub const FRAME: f32 = 10.0;
+pub const NAV_FIRST: f32 = 21.0;
+pub const NAV_STEP: f32 = 37.0;
 pub const CONTROLS_RIGHT: f32 = 8.0;
 pub const CONTROLS_GAP: f32 = 6.0;
 pub const ROOMY_WIDTH: f32 = 360.0;
@@ -44,9 +46,9 @@ pub fn enabled() -> bool {
     ardia_theme::theme_look::shows(PART)
 }
 
-pub fn wanted(state: &BrowserState, window: &WindowId, layout: &ChromeLayout) -> bool {
+pub fn wanted(state: &BrowserState, window: &WindowId) -> bool {
     enabled()
-        && layout.layout == EffectiveLayout::ArcSidebar
+        && state.effective_layout(window.as_str()) == EffectiveLayout::ArcSidebar
         && state
             .active_tab(window.as_str())
             .is_some_and(|tab| state.split_of(tab.id.as_str()).is_some())
@@ -66,6 +68,7 @@ pub fn row(state: &BrowserState, layout: &ChromeLayout) -> &'static toolbar::Too
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Parts {
+    pub sidebar: bool,
     pub forward: bool,
     pub reload: bool,
     pub site_controls: bool,
@@ -73,15 +76,55 @@ pub struct Parts {
     pub side: f32,
 }
 
-pub fn parts(width: f32, focused: bool) -> Parts {
+pub fn parts(width: f32, focused: bool, sidebar_hidden: bool) -> Parts {
     let roomy = width >= ROOMY_WIDTH;
+    let sidebar = sidebar_hidden && width >= ROOMY_WIDTH + 2.0 * NAV_STEP;
     Parts {
+        sidebar,
         forward: roomy,
         reload: roomy && focused,
         site_controls: focused,
         split_menu: roomy && focused,
-        side: if roomy { FULL_SIDE } else { TIGHT_SIDE },
+        side: match (roomy, sidebar) {
+            (_, true) => FULL_SIDE + NAV_STEP,
+            (true, false) => FULL_SIDE,
+            (false, false) => TIGHT_SIDE,
+        },
     }
+}
+
+impl Parts {
+    fn nav_center(self, slot: usize) -> f32 {
+        NAV_FIRST + NAV_STEP * (slot + usize::from(self.sidebar)) as f32
+    }
+}
+
+fn sidebar_button(c: &Chrome, ink: ToolbarInk) -> AnyElement {
+    let tip = crate::content::find_bar::with_shortcut(
+        "Show Tabs",
+        crate::keybindings::hint(c.state, "toggleSidebar"),
+    );
+    div()
+        .absolute()
+        .left(px(NAV_FIRST - ROW.button / 2.0))
+        .top(px(ROW.center - ROW.button / 2.0))
+        .on_mouse_down(MouseButton::Right, window_menu::control_press)
+        .child(
+            IconButton::new(
+                "arc-pane-sidebar",
+                super::tabs_toggle_icon(c.state, c.window.id.as_str()),
+                c.p,
+            )
+            .selector("arc-pane-sidebar")
+            .square(ROW.button, ROW.button_radius)
+            .glyph(toolbar::GLYPH)
+            .color(ink.icon)
+            .fills(ink.hover, ink.pressed)
+            .observed_control(crate::press_telemetry::dead_click::SIDEBAR_TOGGLE)
+            .tooltip(tip, c.p)
+            .on_click(c.emit.click(Msg::command("toggleSidebar"))),
+        )
+        .into_any_element()
 }
 
 fn navigation(c: &Chrome, tab: &Arc<Tab>, ink: ToolbarInk, parts: Parts) -> Vec<AnyElement> {
@@ -98,13 +141,13 @@ fn navigation(c: &Chrome, tab: &Arc<Tab>, ink: ToolbarInk, parts: Parts) -> Vec<
         (
             "arc-pane-back",
             HistoryDirection::Back,
-            NAV_CENTERS[0],
+            parts.nav_center(0),
             "back",
         ),
         (
             "arc-pane-forward",
             HistoryDirection::Forward,
-            NAV_CENTERS[1],
+            parts.nav_center(1),
             "forward",
         ),
     ] {
@@ -135,7 +178,7 @@ fn navigation(c: &Chrome, tab: &Arc<Tab>, ink: ToolbarInk, parts: Parts) -> Vec<
                 id: "arc-pane-reload",
                 tab: Some(Arc::clone(tab)),
                 loading: tab.live.loading,
-                place: NavPlace::centered(NAV_CENTERS[2], &ROW),
+                place: NavPlace::centered(parts.nav_center(2), &ROW),
                 ink,
                 hint: crate::keybindings::hint(c.state, "reload"),
                 p: *c.p,
@@ -267,7 +310,7 @@ fn trailing(c: &Chrome, tab: &Tab, ink: ToolbarInk, parts: Parts) -> AnyElement 
 }
 
 pub(super) fn bar(c: &Chrome, pane: &PaneBar) -> AnyElement {
-    let ink = ink_for(c, pane.tab.map(|tab| tab.as_ref()));
+    let ink = ink_from(c, pane.tab.map(|tab| tab.as_ref()), true);
     let ink = ToolbarInk {
         icon: ink.secondary,
         ..ink
@@ -278,7 +321,10 @@ pub(super) fn bar(c: &Chrome, pane: &PaneBar) -> AnyElement {
         row: &ROW,
         pressed: None,
     };
-    let parts = parts(pane.width, pane.focused);
+    let sidebar_hidden = pane.row == PaneRow::Leading
+        && c.state.auto_hides_tabs(c.window.id.as_str())
+        && c.state.settings.show_sidebar_button;
+    let parts = parts(pane.width, pane.focused, sidebar_hidden);
     let key = pane
         .tab
         .map_or_else(|| c.window.id.to_string(), |tab| tab.id.to_string());
@@ -305,6 +351,7 @@ pub(super) fn bar(c: &Chrome, pane: &PaneBar) -> AnyElement {
             top_left,
             top_right,
         })
+        .when(parts.sidebar, |this| this.child(sidebar_button(c, ink)))
         .when_some(pane.tab, |this, tab| {
             this.children(navigation(c, tab, ink, parts))
                 .child(address(&bar, tab, parts.side))

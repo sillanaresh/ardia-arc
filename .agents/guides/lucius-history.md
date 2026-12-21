@@ -42,7 +42,7 @@ Most confusion about "it looked different before" came from this. A picture from
    - `glassTintWithTheme`, `extendWebsiteColor` and `appIconTintWithTheme` off
    - The space's colour: Purple with the blend written in `lucius.md`
 
-The owner uses light mode, full screen and the sidebar that slides out at the left edge. Check that combination first. `try.sh` copies the first two places and sets the classic style, the sidebar address bar and the command bar for new tabs. It has an empty profile, so it shows the stock colour of a new space, not the owner's blend.
+The owner uses light mode, full screen and the sidebar that slides out at the left edge. Check that combination first. `try.sh` copies the first two places and sets the classic style, the sidebar address bar, the command bar for new tabs, page frame 0 and website colours off. It has an empty profile, so it shows the stock colour of a new space, not the owner's blend.
 
 ## What we know about Arc
 
@@ -76,9 +76,9 @@ Recorded from Arc 1.178.2 the day before it closed, in a 1280 by 776 window with
 
 **Split view**
 
-- The panes sit side by side with a gap of 10 and the same rounded corners as a single page. A handle 2 wide and 24 tall sits in the middle of the gap.
+- A split always has a frame of 10 around it and a gap of 10, with rounded corners, also in full screen with the sidebar hidden, where a single page fills the screen. The border lies on the page's own edge, not in the gap. A handle 2 wide and 24 tall sits in the middle of the gap.
 - The active pane has a border 2 wide in the space's strong colour, `#1f2aff` in light mode and `#2f39ff` in dark. The other pane has none.
-- Each pane has its own bar, 32 tall with a hairline under it, which takes the colour of the page. The active one shows Back, Forward, Reload, Copy Link with the site name in the middle, Site Controls, the split menu and Close. The other shows Back, Forward, the site name and Close.
+- Each pane has its own bar, 32 tall with a hairline under it, which takes the colour at the top of the page. When the sidebar is hidden, the first pane has the sidebar button before Back. The active one shows Back, Forward, Reload, Copy Link with the site name in the middle, Site Controls, the split menu and Close. The other shows Back, Forward, the site name and Close.
 - Back, Forward and Reload leave the top of the sidebar while a split is open.
 - In the sidebar the pair is one selected row, 36 tall, holding two grey chips 26 tall with an icon and a title each. Pointing at the row shows a cross on each chip. When the pair isn't selected the chips lose their fill.
 - Add Split View is Control Shift =. It opens an empty pane with the command bar over it, and closing a pane is Control Shift -.
@@ -124,7 +124,7 @@ Recorded from Arc 1.178.2 the day before it closed, in a 1280 by 776 window with
 ## Traps that cost us time
 
 **Colours and pictures**
-- A test copy that differs from the owner's settings looks fine while theirs is wrong. That is how the rosy bubble was missed.
+- A test copy that differs from the owner's settings looks fine while theirs is wrong. That is how the rosy bubble was missed, and how the split view first shipped without its frame and page colours. When the owner changes a setting that affects the look, add it to `try.sh`.
 - Measure before you explain a colour. Two guesses given to the owner were wrong: the wallpaper, and that picking Purple was safe.
 - `screencapture` fails while the screen is locked or when the window is on another full-screen Space. `arc-shot.sh` works with the screen locked. The recorder in `ARDIA_FRAME_TAP` leaves out pages, icons and see-through layers, and the main window stops drawing while the screen is locked.
 - Speed measured with the screen locked is meaningless, because little is drawn.

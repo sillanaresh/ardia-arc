@@ -1313,7 +1313,7 @@ fn focus_ring(c: &Chrome, frame: PaneFrame, area: Rect, pane: Rect) -> AnyElemen
     let ring = crate::primitives::theme_bridge::hsla(ring);
     let (ring_width, mut outset) = focus_ring_metrics(c.layout.frame.split_gap, frame.framed);
     if arc {
-        outset = ring_width;
+        outset = 0.0;
     }
     let drop = crate::sidebar::tab_strip::peek_drop(&c.window.id, c.layout);
     let pane = Rect::new(pane.x, pane.y + drop, pane.w, pane.h - drop);
