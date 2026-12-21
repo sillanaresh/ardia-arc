@@ -448,7 +448,7 @@ pub(super) const ARC_THEME: &str = r##"{
     "iconDisabled": "rgba(0,0,0,0.27)"
   },
   "metrics": { "rowHeight": 36, "rowGap": 5, "sidebarWidth": 228 },
-  "layout": { "show": ["spaceName", "arcFolders", "arcCommandBar", "arcFieldButtons", "arcRows", "arcToolbar", "arcToast", "plainPanels"] }
+  "layout": { "show": ["spaceName", "arcFolders", "arcCommandBar", "arcFieldButtons", "arcRows", "arcToolbar", "arcToast", "plainPanels", "arcSplit", "arcMenus"] }
 }"##;
 
 fn arc_tab(host: &MockUiHost, window: &WindowId, url: &str, title: &str) -> TabId {
@@ -536,6 +536,13 @@ pub(super) fn arc_space(host: &MockUiHost) {
                 ..Default::default()
             },
         });
+    }
+}
+
+fn rest(shot: &mut Shot) {
+    for _ in 0..40 {
+        ardia_ui::sidebar::motion_clock::advance(FRAME);
+        shot.settle();
     }
 }
 
@@ -698,6 +705,46 @@ pub(super) fn shoot_the_arc_peek() {
         shot.settle();
     }
     shot.film_frame("arc-qr", 0, 900, 700);
+    shot.act(Action::SetPopover {
+        window: shot.window.clone(),
+        popover: None,
+    });
+    let (left, right) = {
+        let state = shot.host.store().snapshot();
+        let on = |url: &str| {
+            state
+                .tabs
+                .values()
+                .find(|tab| tab.url == url)
+                .map(|tab| tab.id.clone())
+                .expect("the tab is open")
+        };
+        (
+            on("https://www.google.com/"),
+            on("https://timeout.example/"),
+        )
+    };
+    shot.act(Action::SplitTabs {
+        tabs: vec![left.clone(), right],
+        orientation: ardia_state::model::Orientation::Horizontal,
+    });
+    rest(&mut shot);
+    shot.film_frame("arc-split", 0, 1512, 949);
+    let split = shot
+        .host
+        .store()
+        .snapshot()
+        .split_of(left.as_str())
+        .map(|split| split.id.clone())
+        .expect("the split is open");
+    shot.act(Action::FlipSplit { split });
+    rest(&mut shot);
+    shot.film_frame("arc-split-stacked", 0, 1512, 949);
+    shot.act(Action::ToggleSidebar {
+        window: shot.window.clone(),
+    });
+    rest(&mut shot);
+    shot.film_frame("arc-split-alone", 0, 1512, 949);
     ardia_theme::theme_file::set_base_theme(None);
     ardia_theme::theme_look::set_active_look(None);
 }

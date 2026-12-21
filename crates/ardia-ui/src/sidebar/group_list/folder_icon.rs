@@ -178,9 +178,13 @@ pub(crate) fn arc_space_tint(tints: &[RgbaColor], saturation: f32) -> Option<Rgb
     strongest_hue(tints).map(|hue| from_hsv(hue, saturation, 1.0))
 }
 
+pub(crate) fn arc_strong_tint(tints: &[RgbaColor]) -> Option<RgbaColor> {
+    arc_space_tint(tints, ARC_STROKE_SATURATION)
+}
+
 pub(crate) fn arc_palette(tints: &[RgbaColor]) -> Option<folder_art::FolderPalette> {
     let hue = strongest_hue(tints)?;
-    let stroke = from_hsv(hue, ARC_STROKE_SATURATION, 1.0);
+    let stroke = arc_strong_tint(tints)?;
     let face = from_hsv(hue, ARC_FACE_SATURATION, 1.0);
     let flap = mixed(face, stroke, ARC_FLAP_MIX);
     Some(folder_art::FolderPalette {

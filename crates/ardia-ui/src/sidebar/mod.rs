@@ -883,7 +883,8 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
                 .into_any_element(),
         );
     }
-    if arc && shown.page {
+    let in_pane = crate::content::toolbar::arc_pane::shown(c.layout);
+    if arc && shown.page && !in_pane {
         trailing.push(
             div()
                 .flex_none()
@@ -914,7 +915,7 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
             Msg::command(action.command),
         ));
     }
-    if shown.site_controls {
+    if shown.site_controls && !in_pane {
         trailing.push(
             div()
                 .flex_none()

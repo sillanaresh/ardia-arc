@@ -766,10 +766,11 @@ fn header_tools(c: &Chrome, nav: ArcNav) -> Vec<AnyElement> {
                 .into_any_element(),
         );
     }
-    let Some(tab) = c
-        .active
-        .filter(|_| !minimal && !ardia_theme::theme_look::hides("navButtons"))
-    else {
+    let Some(tab) = c.active.filter(|_| {
+        !minimal
+            && !ardia_theme::theme_look::hides("navButtons")
+            && !crate::content::toolbar::arc_pane::shown(c.layout)
+    }) else {
         return out;
     };
     let history = history_of(c.state, tab, c.host.as_ref());

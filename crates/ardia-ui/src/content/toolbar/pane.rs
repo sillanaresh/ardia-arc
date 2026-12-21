@@ -52,7 +52,7 @@ impl PaneBadges {
     }
 
     pub fn bar_height(self, state: &BrowserState, layout: &ChromeLayout, rect: Rect) -> f32 {
-        let height = toolbar::row(state.settings.compact_toolbar).height;
+        let height = super::arc_pane::row(state, layout).height;
         if has_lower_row(layout, rect.y) && self.fits(rect.w) && rect.h >= height {
             height
         } else {

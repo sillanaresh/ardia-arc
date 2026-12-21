@@ -5492,6 +5492,13 @@ impl BrowserWindowView {
             layout.toolbar = height;
             self.layout = Some(layout);
         }
+        if !developer_bar
+            && !page_full
+            && crate::content::toolbar::arc_pane::wanted(&state, &self.window_id, &layout)
+        {
+            layout.toolbar = crate::content::toolbar::arc_pane::ROW.height;
+            self.layout = Some(layout);
+        }
         let toolbar_row = layout.toolbar;
         layout.align_toolbar_lights(full_toolbar_row);
         layout.toolbar_row = toolbar_row;

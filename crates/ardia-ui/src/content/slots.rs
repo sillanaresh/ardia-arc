@@ -30,7 +30,11 @@ pub(super) fn divider_mark(
             .h(px(h))
             .rounded_full()
             .bg(mark)
-            .opacity(0.0)
+            .opacity(if crate::content::toolbar::arc_pane::shown(c.layout) {
+                crate::primitives::tokens::opacity::TINT_HOVER
+            } else {
+                0.0
+            })
             .group_hover(group.clone(), |style| {
                 style.opacity(crate::primitives::tokens::opacity::TINT_HOVER)
             })

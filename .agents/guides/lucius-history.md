@@ -62,7 +62,7 @@ Not copied, on purpose or because we never found the rule:
 
 - the grey backing that Arc sometimes puts behind a hovered row's close button
 - the second line under a pinned tab, such as "2 Recent"
-- dark mode, split view, Little Arc, the library and the right-click menus. They still look like Ardia's. Arc's versions are written down in the next section, ready to copy if the owner asks
+- dark mode, Little Arc and the library. They still look like Ardia's. Arc's versions are written down in the next section, ready to copy if the owner asks
 
 **The sidebar is finished.** On 21 December the owner compared both side by side, called them about 95% the same, felt that the top right of the Lucius sidebar may be slightly darker, and said to leave it. Don't adjust it unless they ask.
 
@@ -70,7 +70,7 @@ The Arc recordings and pictures are in `.context/arc-compare` and `.context/tmp/
 
 ## Arc's other views, measured on 21 December 2026
 
-Recorded from Arc 1.178.2 the day before it closed, in a 1280 by 776 window with Arc's default space colour. The pictures are in `.context/arc-compare/final/arc-last`, with the element positions in the `tree-*.txt` files beside them. Sizes are in points and colours are sRGB. The owner has not asked for these to be copied yet.
+Recorded from Arc 1.178.2 the day before it closed, in a 1280 by 776 window with Arc's default space colour. The pictures are in `.context/arc-compare/final/arc-last`, with the element positions in the `tree-*.txt` files beside them. Sizes are in points and colours are sRGB. Split view and the right-click menus were copied the same day (`arcSplit`, `arcMenus`). The rest was not.
 
 **Window.** View > Appearance (Automatic, Light, Dark) changes the whole window, not only pages. Outside full screen the desktop shows through the sidebar while Arc is in front, and the sidebar turns plain when another window is in front.
 

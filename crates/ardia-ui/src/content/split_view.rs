@@ -1303,8 +1303,18 @@ fn card_drop_targets(c: &Chrome, panes: Vec<(TabId, Rect)>) -> AnyElement {
 }
 
 fn focus_ring(c: &Chrome, frame: PaneFrame, area: Rect, pane: Rect) -> AnyElement {
-    let ring = crate::primitives::theme_bridge::hsla(c.look.theme.power_up_hue());
-    let (ring_width, outset) = focus_ring_metrics(c.layout.frame.split_gap, frame.framed);
+    let arc = crate::content::toolbar::arc_pane::shown(c.layout);
+    let ring = arc
+        .then(|| {
+            crate::sidebar::group_list::folder_icon::arc_strong_tint(&c.look.theme.window_tint)
+        })
+        .flatten()
+        .unwrap_or_else(|| c.look.theme.power_up_hue());
+    let ring = crate::primitives::theme_bridge::hsla(ring);
+    let (ring_width, mut outset) = focus_ring_metrics(c.layout.frame.split_gap, frame.framed);
+    if arc {
+        outset = ring_width;
+    }
     let drop = crate::sidebar::tab_strip::peek_drop(&c.window.id, c.layout);
     let pane = Rect::new(pane.x, pane.y + drop, pane.w, pane.h - drop);
     let ring_box = Rect::new(

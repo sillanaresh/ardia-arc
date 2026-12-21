@@ -25,6 +25,7 @@ use crate::primitives::theme_bridge::hsla;
 use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
 
+pub mod arc_pane;
 mod edge_motion;
 mod incognito;
 mod little_extensions;
@@ -1577,6 +1578,9 @@ pub struct PaneBar<'a> {
 }
 
 fn pane_bar(c: &Chrome, pane: PaneBar, feed: &ToolbarFeed) -> AnyElement {
+    if arc_pane::shown(c.layout) {
+        return arc_pane::bar(c, &pane);
+    }
     let window = c.window.id.as_str();
     let left = pane.left;
     let key = pane.tab.map(|t| t.id.as_str());

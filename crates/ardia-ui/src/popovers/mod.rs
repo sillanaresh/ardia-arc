@@ -1,3 +1,4 @@
+pub mod arc_menu;
 pub mod arc_toast;
 pub mod auto_reload_menu;
 pub mod cast;

@@ -77,7 +77,7 @@ git push mine HEAD:main
 5. Bring the name back. Cherry-pick the reverted commit without committing, then run `python3 scripts/personal/rename.py`, which also renames Ardia's new text. Read its diff. New file paths may need a line in `BARE`, and new technical names may need a rule in `KEEP`.
 6. If the engine changed, `engine/engine-key.sh --platform macos` prints a new key. When `packages/ardiacore/prebuilt-engines.tsv` has no row for it, find the matching `engine-<first 12 characters>` release on Ardia's GitHub and add a row. Check that the checksum matches both GitHub's digest and the published `.sha256` file. Never build Chromium for this.
 7. Run the tests for the crates you merged. Many new Ardia tests expect Ardia's own sizes or timing. Change those numbers only after you have confirmed that the Lucius behaviour is the intended one.
-8. Draw the Arc sidebar with `scripts/personal/arc-shot.sh <label>` and compare `arc-pinned-active` with the drawing from before the merge. Tests don't notice a lost Arc detail: the Chromium 159 update quietly gave the New Tab row a fill that Arc doesn't have, and the owner found it.
+8. Draw the Arc sidebar with `scripts/personal/arc-shot.sh <label>` and compare `arc-pinned-active` and the three `arc-split` drawings with the ones from before the merge. Tests don't notice a lost Arc detail: the Chromium 159 update quietly gave the New Tab row a fill that Arc doesn't have, and the owner found it.
 9. Build, try the Arc layout, install, push, and tell the owner the Chromium version and anything that now behaves differently.
 
 Look at changed defaults as well: `git diff lucius-before-update HEAD -- crates/ardia-state/src/settings.rs`. Tell the owner about any they would notice.
@@ -86,10 +86,12 @@ Look at changed defaults as well: `git diff lucius-before-update HEAD -- crates/
 
 | Part | Files |
 | --- | --- |
-| Arc look switches (`spaceName`, `arcFolders`, `arcCommandBar`, `arcFieldButtons`, `arcRows`, `arcToolbar`, `arcToast`, `utilityBelt`, `dragCapture`, `plainPanels`) | `crates/ardia-theme/src/theme_look.rs`, switched on by `scripts/personal/install.sh` |
+| Arc look switches (`spaceName`, `arcFolders`, `arcCommandBar`, `arcFieldButtons`, `arcRows`, `arcToolbar`, `arcToast`, `utilityBelt`, `dragCapture`, `plainPanels`, `arcSplit`, `arcMenus`) | `crates/ardia-theme/src/theme_look.rs`, switched on by `scripts/personal/install.sh` |
 | Sidebar, space name row, footer | `crates/ardia-ui/src/sidebar`, `sidebar/space_row.rs` |
 | Command bar and address dropdown | `crates/ardia-ui/src/omnibox/view.rs`, `omnibox/view/arc.rs` |
 | One plain colour for every panel, menu, card, button and page (`plainPanels`) | `WindowTreatment::for_panels` in `crates/ardia-theme/src/window_treatment.rs`, read by `Look::panels` and `Palette::theme_panel` in `crates/ardia-ui/src/look.rs`. Guarded by `crates/ardia-ui/src/tests/plain_panels.rs` and a check in `scripts/gpui-invariants.test.mjs` |
+| Split view: a bar on each pane, the blue border, grey chips (`arcSplit`) | `crates/ardia-ui/src/content/toolbar/arc_pane.rs`. It works by giving the layout a 32 point toolbar row while a split is open, so the page starts under the bar. The border colour is `arc_strong_tint` in `sidebar/group_list/folder_icon.rs` and the chips are `arc_chip_tones` in `sidebar/drag.rs`. Panels and bubbles that belong to a page are placed by `pane_under_bar` in `site/render.rs`, so they stay in the pane in use |
+| Right-click menus in Arc's order (`arcMenus`) | `crates/ardia-ui/src/popovers/arc_menu.rs`. The lists `TAB`, `TABS`, `FOLDER` and `SPACE` hold item keys in order. An item that isn't in a list lands under More by itself, so a new Ardia item is never lost |
 | Short messages at the top right | `crates/ardia-ui/src/popovers/arc_toast.rs` |
 | Screenshots start with a plain crosshair | `crates/ardia-ui/src/window/capture`, on with `dragCapture`. Space switches to Ardia's way of picking a part of the page |
 | Highlight and Remove Highlight in the selection bubble | `crates/ardia-ui/src/site/selection.rs`. `highlight.js` selects a whole highlight when it is clicked, so the bubble opens for it. A new `SiteAnswer` must also be listed in `prompt_msg` in `site/mod.rs`, or its click does nothing |

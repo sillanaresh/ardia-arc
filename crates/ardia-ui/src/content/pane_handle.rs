@@ -101,7 +101,8 @@ pub fn pane_handles(
     hovered: Option<&TabId>,
 ) -> Option<AnyElement> {
     let window = c.window.id.as_str();
-    let toolbarless = c.layout.layout == EffectiveLayout::ArcSidebar;
+    let toolbarless = c.layout.layout == EffectiveLayout::ArcSidebar
+        && !crate::content::toolbar::arc_pane::shown(c.layout);
     let covered = peek_covers(c.state, window);
     let in_split = panes.len() > 1;
     let plate = crate::window::caption_buttons::page_corner_plate(c.layout)

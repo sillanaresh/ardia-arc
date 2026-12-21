@@ -13,7 +13,7 @@ use crate::content::toolbar_menus;
 use crate::host::{NativeMenuItem, UiHost};
 use crate::look::Palette;
 use crate::msg::{Emit, MenuTarget, Msg};
-use crate::popovers::menu_items;
+use crate::popovers::{arc_menu, menu_items};
 use crate::primitives::controls::{MenuRow, popover, section_label, separator};
 use crate::primitives::icons::{Icon, icon};
 use crate::primitives::list::wrapped_step;
@@ -400,6 +400,33 @@ pub fn tile_folder_actions(c: &Chrome, folder: &str) -> Vec<MenuEntry> {
     ]
 }
 
+fn space_items(c: &Chrome, profile: &ardia_state::ProfileId) -> Vec<MenuEntry> {
+    crate::profiles::menu::profile_item_menu(
+        c.state,
+        profile,
+        crate::profiles::menu::anchor_at(c.ui.menu.as_ref().map(|menu| menu.1)),
+    )
+}
+
+fn sidebar_items(c: &Chrome) -> Vec<MenuEntry> {
+    menu_items::with_symbols(
+        menu_items::sidebar_menu_with(
+            c.state,
+            c.window,
+            ardia_state::platform::PlatformProfile::current()
+                .capabilities
+                .shared_folder_menus()
+                && !c.window.profile_id.is_incognito(),
+        ),
+        menu_items::SIDEBAR_SYMBOLS,
+    )
+}
+
+fn space_menu(c: &Chrome) -> Vec<MenuEntry> {
+    let entries = sections(vec![space_items(c, &c.window.profile_id), sidebar_items(c)]);
+    arc_menu::arranged(entries, arc_menu::SPACE)
+}
+
 pub fn menu_entries(c: &Chrome, target: &MenuTarget) -> Option<Vec<MenuEntry>> {
     let (state, window) = (c.state, c.window);
     Some(match target {
@@ -420,13 +447,25 @@ pub fn menu_entries(c: &Chrome, target: &MenuTarget) -> Option<Vec<MenuEntry>> {
                 .tab(tab.as_str())
                 .map(|t| tab_extras(c, t))
                 .unwrap_or_default();
-            menu_items::tab_or_selection_full(state, window, tab, &targets, &extras)
+            let selection = &window.chrome.selection;
+            let order = if selection.len() > 1 && selection.contains(tab) {
+                arc_menu::TABS
+            } else {
+                arc_menu::TAB
+            };
+            arc_menu::arranged(
+                menu_items::tab_or_selection_full(state, window, tab, &targets, &extras),
+                order,
+            )
         }
         MenuTarget::Group(group) => {
             let shared = shared_folder_menu(c, state, group);
-            menu_items::with_symbols(
-                menu_items::group_menu_with(state, window, group, c.look.dark, &shared),
-                menu_items::GROUP_SYMBOLS,
+            arc_menu::arranged(
+                menu_items::with_symbols(
+                    menu_items::group_menu_with(state, window, group, c.look.dark, &shared),
+                    menu_items::GROUP_SYMBOLS,
+                ),
+                arc_menu::FOLDER,
             )
         }
         MenuTarget::Profile => menu_items::profile_menu(state, window),
@@ -452,22 +491,15 @@ pub fn menu_entries(c: &Chrome, target: &MenuTarget) -> Option<Vec<MenuEntry>> {
                 )
             })
             .unwrap_or_default(),
-        MenuTarget::ProfileItem(profile) => crate::profiles::menu::profile_item_menu(
-            state,
-            profile,
-            crate::profiles::menu::anchor_at(c.ui.menu.as_ref().map(|menu| menu.1)),
-        ),
-        MenuTarget::NewTab => menu_items::with_symbols(
-            menu_items::sidebar_menu_with(
-                state,
-                window,
-                ardia_state::platform::PlatformProfile::current()
-                    .capabilities
-                    .shared_folder_menus()
-                    && !window.profile_id.is_incognito(),
-            ),
-            menu_items::SIDEBAR_SYMBOLS,
-        ),
+        MenuTarget::ProfileItem(profile) => {
+            if arc_menu::enabled() && *profile == window.profile_id {
+                space_menu(c)
+            } else {
+                arc_menu::arranged(space_items(c, profile), arc_menu::SPACE)
+            }
+        }
+        MenuTarget::NewTab if arc_menu::enabled() => space_menu(c),
+        MenuTarget::NewTab => sidebar_items(c),
         MenuTarget::SidebarOverflow | MenuTarget::StripOverflow => {
             let devices = c
                 .host

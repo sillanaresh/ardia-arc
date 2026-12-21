@@ -36,6 +36,8 @@ Never install Ardia from its website on the same Mac. Ardia and Lucius share the
 - The command bar (⌘T) floats over the page, and ⌘L opens over the address field. Both list the tabs you already have open, not sites from your history.
 - When the sidebar is hidden, move the pointer to the left edge to see it.
 - Copying an address shows Arc's "Copied Current URL" message.
+- In a split, each page has its own small bar with Back, Forward, the site name and Close. The page in use also has Reload, Copy Link, Site Controls and the split menu, and a border in the space's strong colour.
+- The right-click menus of tabs, folders and the space follow Arc's order and have no icons. Everything that Arc doesn't have is under **More** in the same menu.
 
 ### Extra features
 
@@ -49,21 +51,21 @@ You don't need to remember any shortcut. Move the pointer to the right edge of t
 
 | Feature | Where to find it |
 | --- | --- |
-| Snooze Tab: close a tab and have it come back later | Right-click a tab |
-| Auto Reload: reload a tab every few minutes | Right-click a tab |
-| Watch for Changes: get a notification when a page or a price changes | Right-click a tab |
+| Snooze Tab: close a tab and have it come back later | Right-click a tab › More |
+| Auto Reload: reload a tab every few minutes | Right-click a tab › More |
+| Watch for Changes: get a notification when a page or a price changes | Right-click a tab › More |
 | Highlights: mark text that stays marked when you return | Select the text and press Highlight in the bubble above it. To remove one, click the yellow text and press Remove Highlight. Highlight Text in the Utility Belt and ⌃⌘H do both as well |
 | Search your highlights | Type `hl` and a space in the command bar |
 | Copy Highlights | Command bar |
 | Copy Page as Markdown: copy a clean version of a page for notes or an AI chat | Command bar |
-| QR code for the page | Right-click a tab, or the command bar |
+| QR code for the page | Right-click a tab › More, or the command bar |
 | Open every link in selected text | Select text, then right-click |
 | Only the tab in front plays sound | Settings › Tabs |
-| Mute Other Tabs | Right-click a tab while another tab plays sound |
+| Mute Other Tabs | Right-click a tab › More, while another tab plays sound |
 | Go to Tab Playing Sound | Command bar |
-| Close every tab from one site, or tabs not viewed in a week | Right-click a tab › Close Tabs |
-| Sort tabs by when you last viewed them | Sidebar menu › Sort Tabs |
-| Copy the links of all open tabs | Sidebar menu, or the command bar |
+| Close every tab from one site, or tabs not viewed in a week | Right-click a tab › More › Close Tabs |
+| Sort tabs by when you last viewed them | Right-click empty space in the sidebar › More › Sort Tabs |
+| Copy the links of all open tabs | Right-click empty space in the sidebar › More, or the command bar |
 | Duplicate a tab in an incognito window | Right-click a tab and hold ⌥ |
 | Ask Alfred: ask questions about the page you are on, or several tabs together | Utility Belt, ⌥⌘A, or the command bar |
 | Forgotten links: links that you saved and haven't opened for three days | The Utility Belt or the command bar lists all of them |

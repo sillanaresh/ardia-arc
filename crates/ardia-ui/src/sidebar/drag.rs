@@ -4109,12 +4109,37 @@ pub fn pane_steps(
 }
 
 pub fn active_pane_tones(c: &Chrome) -> (Hsla, Hsla) {
+    if crate::content::toolbar::arc_pane::enabled() {
+        let tones = arc_chip_tones(c.p.dark);
+        return (tones.rest, tones.hover);
+    }
     let (selected, accent) = sidebar_tones(c);
     let (rest, hover) = pane_steps(selected, accent, c.p.dark, c.look.theme.roles.text_tab);
     (hsla(rest), hsla(hover))
 }
 
+pub const ARC_CHIP_STEPS: PaneSteps = PaneSteps {
+    rest: 0.077,
+    hover: 0.11,
+    pressed: 0.14,
+    selected: 0.077,
+};
+
+pub fn arc_chip_tones(dark: bool) -> PaneTones {
+    let level = if dark { 1.0 } else { 0.0 };
+    let at = |alpha: f64| gpui::hsla(0.0, 0.0, level, alpha as f32);
+    PaneTones {
+        rest: at(ARC_CHIP_STEPS.rest),
+        hover: at(ARC_CHIP_STEPS.hover),
+        pressed: at(ARC_CHIP_STEPS.pressed),
+        selected: at(ARC_CHIP_STEPS.selected),
+    }
+}
+
 pub fn split_pane_tones(c: &Chrome, row_active: bool) -> PaneTones {
+    if crate::content::toolbar::arc_pane::enabled() {
+        return arc_chip_tones(c.p.dark);
+    }
     let (sidebar_color, accent) = sidebar_surface(c);
     let roles = &c.look.theme.roles;
     let surface = if row_active {

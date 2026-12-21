@@ -29,20 +29,47 @@ pub fn page_panel(name: &str) -> bool {
 pub fn page_anchor(c: &Chrome, sidebar_toggle: bool) -> PageAnchor {
     let has_toolbar = c.layout.toolbar > 0.0 && !c.layout.sidebar_shows_address();
     let page = c.layout.page();
-    PageAnchor {
-        url_left: has_toolbar.then(|| {
+    let url_left = if crate::content::toolbar::arc_pane::shown(c.layout) {
+        Some(0.0)
+    } else {
+        has_toolbar.then(|| {
             c.layout.card.x + crate::content::toolbar::breadcrumb_x(sidebar_toggle)
                 - crate::content::toolbar::FIELD_TEXT_LEFT
                 - page.x
-        }),
+        })
+    };
+    PageAnchor {
+        url_left,
         sidebar_right: c.layout.trailing,
     }
+}
+
+fn pane_under_bar(c: &Chrome, page: Rect) -> Rect {
+    let split = c
+        .active
+        .filter(|_| crate::content::toolbar::arc_pane::shown(c.layout))
+        .and_then(|tab| c.state.split_of(tab.id.as_str()));
+    let Some(split) = split else {
+        return page;
+    };
+    crate::content::held_viewport::visible_pane_rects(c, split, page)
+        .into_iter()
+        .find(|(tab, _)| c.is_active(tab))
+        .map_or(page, |(_, pane)| {
+            let bar = if pane.y > 0.0 {
+                crate::content::toolbar::arc_pane::ROW.height
+            } else {
+                0.0
+            };
+            Rect::new(page.x + pane.x, page.y + pane.y + bar, pane.w, pane.h - bar)
+        })
 }
 
 fn popover_page(c: &Chrome, page: Rect) -> Rect {
     if !c.layout.sidebar_shows_address() {
         return page;
     }
+    let page = pane_under_bar(c, page);
     beside_peek(page, c.layout.peek, c.layout.trailing)
 }
 
@@ -98,7 +125,7 @@ pub fn page_layer(
         c,
         &tab.id,
         tab.zoom,
-        page,
+        pane_under_bar(c, page),
         ui.selection_shown.as_ref(),
         ui.selection_highlighted,
     );
@@ -160,7 +187,8 @@ fn popover_place(c: &Chrome, page: Rect, popover: &Popover, sidebar_toggle: bool
 }
 
 fn recorded_button_anchor(c: &Chrome) -> Option<Rect> {
-    let in_sidebar = c.layout.sidebar_shows_address();
+    let in_sidebar =
+        c.layout.sidebar_shows_address() && !crate::content::toolbar::arc_pane::shown(c.layout);
     let button = crate::window::hover_hold::site_button_bounds(c.window.id.as_str(), in_sidebar)?;
     let point = |value| crate::scale::points(value);
     Some(Rect::new(
