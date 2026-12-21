@@ -2,6 +2,8 @@
 
 This repository is a fork of Ardia. It builds **Lucius**, one person's daily browser on macOS (Apple Silicon). `LUCIUS.md` explains it to the owner. This guide is for the agent doing the work.
 
+`.agents/guides/lucius-history.md` holds what the code can't tell you: decisions that were reversed, the rules read from Arc, traps, and a checklist for adding things. Read it before you change the look, a Lucius feature or the scripts. These guides win over compaction summaries, private memory and old commit messages.
+
 The rest of `AGENTS.md` was written for the Ardia project. Where it talks about issues, pull requests, reviewers, the Land gate, releases or CI, skip it: none of that runs here. Its rules on focus, user data, comments and attribution still apply.
 
 ## The goal, in order
@@ -11,13 +13,26 @@ The rest of `AGENTS.md` was written for the Ardia project. Where it talks about 
 3. It has the latest Chromium security fixes.
 4. It gains small, useful features.
 
+## Where things stand (21 December 2026)
+
+- Installed: everything on `mine/main`. The base is Ardia `0.2.52-nightly.7` with Chromium 159.0.8154.112.
+- The Arc look is finished and accepted, including the sidebar's colour. Don't reopen it unless the owner asks.
+- Nothing is half built. What is open is under "Waiting or planned" at the end.
+- Update this section when any of it changes.
+
 ## Working with the owner
+
+- Messages are often dictated. "RDA", "RDI" or "huddy" means Ardia, "Lucia" means Lucius, "utility bell" means the Utility Belt. Work out the meaning; ask only if it changes what you do.
+- "Install" means build if needed, then run `install.sh`. "Update Lucius" means the steps under "Bringing in Ardia's latest code". "Just tell me your thoughts" means change nothing.
+- They want an honest opinion, including disagreement, and one clear rule instead of many small choices. When they are unsure, recommend and explain in a line or two.
+- When something looks wrong to them, trust that first and measure. They have usually been right.
+- They care about tokens, battery and time as much as the result. Keep the battery well above empty.
 
 - Make the routine choices yourself. Explain results in short, plain sentences, without jargon.
 - Run only the tests a change needs, and run them once. Don't leave background jobs running.
 - Say plainly what you checked and what you couldn't. Don't report something as fixed if you only reasoned about it.
-- The owner's Lucius is usually open. Never quit it, replace it, drive it or write to its data folder. Install only when it is closed.
-- Don't raise the "Ardia Safe Storage" keychain prompt. It doesn't come back after normal rebuilds.
+- The owner's Lucius is usually open. Never quit it, replace it, drive it or write to its data folder. `install.sh` waits for it to close. The one exception so far: when the owner asked for their space's colour back, it was set with `profiles.setLook` on the control socket of the open app.
+- Don't mention the "Ardia Safe Storage" keychain prompt. It doesn't come back after normal rebuilds.
 
 ## Repository rules
 
@@ -109,6 +124,7 @@ Changing any of these loses data or signs the owner out:
 | Arc parts are switches in the theme file | Ardia's own look keeps working, so merges and tests stay manageable |
 | The floating sidebar is 84% the space's colour and 16% the blurred page behind it, in light themes with no transparency | Measured from Arc. The docked sidebar is solid in both |
 | Picking a colour in Settings keeps the blend made for each colour. Only Reset removes it | Ardia's swatches in Settings threw the blend away, so the owner lost the Arc blend by trying Grey and going back to Purple. The menu on a space already kept it |
+| The sidebar's colour and sizes stay as they are | The owner compared it with Arc on 21 December, accepted it at about 95% and said the last small difference at the top right is fine |
 | The owner's Arc blend is Purple with `{"stops":[{"color":{"r":0.8741,"g":0.8721,"b":0.9871,"a":1},"x":0.35,"y":0.3},{"color":{"r":0.993,"g":0.9253,"b":0.9313,"a":1},"x":0.65,"y":0.7}],"intensity":1,"grain":0,"texture":"grain","translucency":0,"angle":132,"mode":"auto"}` | Measured from Arc, which can't be measured again after it closes. If it is ever lost, send it as `theme` with `"color":"purple"` to `profiles.setLook` on the control socket. Stock Purple is darker and has no pink |
 | Ardia's updater is removed from the app | An update from Ardia would replace Lucius |
 | `ArdiaLoginKeychain` is set in the app's `Info.plist` | Without it a personal build can't read saved passwords and signs the owner out everywhere |
@@ -128,4 +144,8 @@ Changing any of these loses data or signs the owner out:
 ## Waiting or planned
 
 - **Passkeys.** Apple must approve `com.apple.developer.web-browser.public-key-credential` for `io.github.sillanaresh.ardia`. Then the owner makes a macOS App Development profile with that App ID. Run `ARDIA_PROVISIONING_PROFILE=<file> scripts/personal/personalize-build.sh`, then install. `ArdiaActsAs` keeps the existing data folder. Afterwards the owner sets Lucius as the default browser again and allows the keychain prompt and the camera, microphone and notification prompts once more.
+- **For the owner to confirm, when they mention it:** the crosshair pointer shows when a screenshot starts; the Auto Reload, Watch and Snooze menus open from the Utility Belt; Lucius no longer flashes at a small size when it opens. A hidden copy can't show these.
+- **Not yet seen with real data:** a reminder for a new Ardia release, and the Forgotten Links list across several folders.
+- **History from Arc.** Arc's goes back further than Lucius's. Only the owner can import it, in Lucius, with only History ticked.
+- **Codex.** Sol and Astra need a paid ChatGPT plan. The free plan has Luna only and a small limit.
 - **More for Alfred.** It only reads today. Letting it click, search or fill in forms needs the owner's agreement first, because a web page could then try to steer it.

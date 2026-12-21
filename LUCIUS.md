@@ -2,7 +2,9 @@
 
 Lucius is a personal Mac browser that looks and works like Arc. It is built from [Ardia](https://github.com/ardia-browser/ardia), an open source browser that runs on Chromium, the same engine as Chrome.
 
-This page explains what is different from Ardia, how updates work, and how to go back to an older version. If you are an AI agent about to change or update Lucius, read [`.agents/guides/lucius.md`](.agents/guides/lucius.md) as well.
+This page explains what is different from Ardia, how updates work, and how to go back to an older version. If you are an AI agent about to change or update Lucius, read [`.agents/guides/lucius.md`](.agents/guides/lucius.md) and [`.agents/guides/lucius-history.md`](.agents/guides/lucius-history.md) as well.
+
+To start with a new agent, open this repository and say: "Read LUCIUS.md and the two Lucius guides, then …" followed by what you want.
 
 ## How updates work
 

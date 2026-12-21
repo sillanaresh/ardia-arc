@@ -2,7 +2,7 @@
 
 Ardia is a macOS-first Chromium browser (GPUI/Rust desktop app in `crates/`, ArdiaCore Chromium framework in `engine/`, Expo phone app in `apps/phone/`, shared cores in `packages/`).
 
-**This repository is a personal fork that builds Lucius, an Arc-style browser. Read `.agents/guides/lucius.md` before any other work: it says which rules below apply here and how to build, install, update and push.**
+**This repository is a personal fork that builds Lucius, an Arc-style browser. Read `.agents/guides/lucius.md` before any other work: it says which rules below apply here and how to build, install, update and push. `.agents/guides/lucius-history.md` records decisions that changed and traps.**
 
 This file holds universal rules and pointers. Read the domain guide in `.agents/guides/` or the nearest nested `AGENTS.md` before working in that area.
 
@@ -54,7 +54,7 @@ Load the relevant guide or skill on demand before starting work in that area:
 
 | Area | Read this |
 | --- | --- |
-| Lucius, the personal build: changes, decisions, updates, install | `.agents/guides/lucius.md` (for the owner: `LUCIUS.md`) |
+| Lucius, the personal build: changes, decisions, updates, install | `.agents/guides/lucius.md`, then `.agents/guides/lucius-history.md` for reversed decisions, Arc's rules and traps (for the owner: `LUCIUS.md`) |
 | Architecture, stack, ArdiaCore map, UX decisions | `.agents/guides/architecture.md` |
 | GPUI checks, rendering/color/shadows, AX tree, test traps, lldb | `.agents/guides/gpui.md` |
 | Chromium Engine CI, seeds, patch series, publishing, prebuilt tables | `.agents/guides/engine.md` |
