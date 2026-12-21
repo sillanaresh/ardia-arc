@@ -76,22 +76,24 @@ pub(crate) fn theme_backdrop_layer(
     radius: f32,
     border: f32,
     p: &Palette,
-) -> gpui::Stateful<VisualEffect> {
-    let backdrop = p.theme_backdrop;
-    visual_effect(backdrop.material)
-        .id("theme-backdrop")
-        .blending(VisualEffectBlending::WithinWindow)
-        .state(VisualEffectState::Active)
-        .emphasized(true)
-        .appearance(backdrop.appearance)
-        .layers(backdrop.layers)
-        .absolute()
-        .inset_0()
-        .rounded(px(concentric(radius, border)))
+) -> Option<gpui::Stateful<VisualEffect>> {
+    let backdrop = p.theme_backdrop?;
+    Some(
+        visual_effect(backdrop.material)
+            .id("theme-backdrop")
+            .blending(VisualEffectBlending::WithinWindow)
+            .state(VisualEffectState::Active)
+            .emphasized(true)
+            .appearance(backdrop.appearance)
+            .layers(backdrop.layers)
+            .absolute()
+            .inset_0()
+            .rounded(px(concentric(radius, border))),
+    )
 }
 
-pub fn popover_material(radius: f32, p: &Palette) -> [AnyElement; 1] {
-    [theme_backdrop_layer(radius, POPOVER_BORDER, p).into_any_element()]
+pub fn popover_material(radius: f32, p: &Palette) -> Option<AnyElement> {
+    theme_backdrop_layer(radius, POPOVER_BORDER, p).map(IntoElement::into_any_element)
 }
 
 pub fn surface(glass: bool, radius: f32, p: &Palette) -> gpui::Div {

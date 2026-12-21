@@ -74,7 +74,7 @@ pub fn panel_surface(p: &Palette, corner: f32, level: ShadowLevel) -> PageHoleSh
                 .border(px(HAIRLINE))
                 .border_color(p.panel_border)
                 .shadow(shadows(&level, p.dark))
-                .child(theme_backdrop_layer(corner, HAIRLINE, p))
+                .children(theme_backdrop_layer(corner, HAIRLINE, p))
         },
         corner,
     )
@@ -573,8 +573,9 @@ mod tests {
                         .visual_effect_regions
                         .first()
                         .expect("the toast's material");
-                    let layers_match = region.material == p.theme_backdrop.material
-                        && region.layers.as_deref() == Some(&p.theme_backdrop.layers);
+                    let backdrop = p.theme_backdrop.expect("the panel's backdrop");
+                    let layers_match = region.material == backdrop.material
+                        && region.layers.as_deref() == Some(&backdrop.layers);
                     let material = region.order;
                     let border = scene
                         .quads

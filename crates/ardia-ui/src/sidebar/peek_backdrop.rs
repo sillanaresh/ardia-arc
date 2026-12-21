@@ -159,13 +159,14 @@ pub(crate) fn hover_card_surface(
     let radius = ardia_theme::tokens::radius::card();
     look.p
         .sidebar_hover_panel(panel.w(px(frame.w)), radius, |shell| {
-            shell
-                .shadow(panel_shadow(look))
-                .shadow_outside_only()
-                .child(
-                    SidebarBackdrop::new("hover-card-backdrop", look, window, frame, radius)
-                        .painted(painted),
-                )
+            let shell = shell.shadow(panel_shadow(look)).shadow_outside_only();
+            if look.panels.is_plain() {
+                return shell.bg(look.p.theme_panel);
+            }
+            shell.child(
+                SidebarBackdrop::new("hover-card-backdrop", look, window, frame, radius)
+                    .painted(painted),
+            )
         })
         .child(body)
         .when(!look.glass, |this| this.child(panel_rim(look, radius)))

@@ -38,7 +38,7 @@ start() {
 import json, sys
 with open(sys.argv[1]) as f:
     config = json.load(f)
-config.setdefault("settings", {}).update({"addressBar": "sidebar", "newTabOpens": "commandBar"})
+config.setdefault("settings", {}).update({"addressBar": "sidebar", "newTabOpens": "commandBar", "interfaceStyle": "classic"})
 with open(sys.argv[2], "w") as f:
     json.dump(config, f, indent=2)
 PY

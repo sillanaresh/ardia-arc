@@ -138,7 +138,7 @@ pub fn info_button(c: &Chrome) -> AnyElement {
         .size(px(INFO_BOX))
         .rounded(px(INFO_BOX / 2.0))
         .when(light, |this| {
-            this.bg(gpui::white()).shadow(vec![shadow(
+            this.bg(c.p.theme_panel).shadow(vec![shadow(
                 gpui::black().opacity(INFO_SHADOW_INK),
                 INFO_SHADOW_Y,
                 INFO_SHADOW_BLUR,

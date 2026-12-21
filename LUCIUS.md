@@ -92,7 +92,7 @@ Answers can hold headings, nested lists, tick boxes, tables, coloured code with 
 - The ⋯ button opens Alfred's settings: which services can answer, the OpenRouter key, and a short note about you, so you can ask things like "Does this job suit me?"
 - Chats are not saved. They go away when you press New chat or quit.
 
-**Forgotten links** looks in a folder named random, later, read later, to read, reading list, reading, saved, save for later or links. Click it in the Utility Belt to see every link there that you haven't opened for three days, oldest first, in Alfred's panel. There is no upper limit, so a link from six months ago is still there. It leaves the list when you open it or take it out of the folder. If there are none, the panel says why.
+**Forgotten links** looks in every folder in the sidebar of the space you are in, whatever its name. Click it in the Utility Belt to see every link in them that you haven't opened for three days, oldest first, in Alfred's panel. Each row names the folder it is in. There is no upper limit, so a link from six months ago is still there. It leaves the list when you open it or take it out of the folder. If there are none, the panel says why.
 
 ### Name, icon and windows
 

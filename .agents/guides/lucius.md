@@ -50,6 +50,7 @@ git push mine HEAD:main
 - A hidden copy can't show full screen, menus, alerts or anything that needs focus. Only the owner can confirm those, so ask them to look.
 - The Arc look comes from the theme file, not from code defaults. A copy without `arc.json` shows Ardia's look.
 - `scripts/personal/arc-shot.sh <label>` draws the Arc sidebar, command bar and menus without a running app, into `.context/shots`. `scripts/personal/arc-shot.sh <label> utility-belt` draws the Utility Belt in light and dark, and works while the screen is locked. Its sizes match a real Arc screenshot to the pixel, so measure there before changing a size.
+- After any change to a colour, panel, button or card, run `node --test --test-name-pattern="own backdrop|hard-coded white" scripts/gpui-invariants.test.mjs` and `cargo test -p ardia-ui --lib -- plain_panels`. They fail when something picks up the space's colour or a hand-picked white. Two other checks in that file, for file length and for spacing and opacity numbers, already fail on Lucius's sizes measured from Arc and Wingbeat.
 - For any other picture without a running app, draw the window with `gpui::HeadlessAppContext`. `crates/ardia-app/tests/password_popover.rs` is a working example.
 
 ## Bringing in Ardia's latest code
@@ -70,9 +71,10 @@ Look at changed defaults as well: `git diff lucius-before-update HEAD -- crates/
 
 | Part | Files |
 | --- | --- |
-| Arc look switches (`spaceName`, `arcFolders`, `arcCommandBar`, `arcFieldButtons`, `arcRows`, `arcToolbar`, `arcToast`, `utilityBelt`, `dragCapture`) | `crates/ardia-theme/src/theme_look.rs`, switched on by `scripts/personal/install.sh` |
+| Arc look switches (`spaceName`, `arcFolders`, `arcCommandBar`, `arcFieldButtons`, `arcRows`, `arcToolbar`, `arcToast`, `utilityBelt`, `dragCapture`, `plainPanels`) | `crates/ardia-theme/src/theme_look.rs`, switched on by `scripts/personal/install.sh` |
 | Sidebar, space name row, footer | `crates/ardia-ui/src/sidebar`, `sidebar/space_row.rs` |
 | Command bar and address dropdown | `crates/ardia-ui/src/omnibox/view.rs`, `omnibox/view/arc.rs` |
+| One plain colour for every panel, menu, card, button and page (`plainPanels`) | `WindowTreatment::for_panels` in `crates/ardia-theme/src/window_treatment.rs`, read by `Look::panels` and `Palette::theme_panel` in `crates/ardia-ui/src/look.rs`. Guarded by `crates/ardia-ui/src/tests/plain_panels.rs` and a check in `scripts/gpui-invariants.test.mjs` |
 | Short messages at the top right | `crates/ardia-ui/src/popovers/arc_toast.rs` |
 | Screenshots start with a plain crosshair | `crates/ardia-ui/src/window/capture`, on with `dragCapture`. Space switches to Ardia's way of picking a part of the page |
 | Highlight and Remove Highlight in the selection bubble | `crates/ardia-ui/src/site/selection.rs`. `highlight.js` selects a whole highlight when it is clicked, so the bubble opens for it. A new `SiteAnswer` must also be listed in `prompt_msg` in `site/mod.rs`, or its click does nothing |
@@ -114,7 +116,7 @@ Changing any of these loses data or signs the owner out:
 | Alfred is a plugin with no tools | The browser itself stays free of AI code, as `AGENTS.md` asks. A page can't make it do anything, because it can only write text |
 | Alfred runs the installed `claude` or `codex`, or OpenRouter's free models, never a paid API | The owner asked for this. `src/claude.ts`, `src/codex.ts` and `src/openrouter.ts` are ports of Wingbeat's `ClaudeCode.swift`, `Codex.swift` and `AIChatService.swift`; when Wingbeat's options change, change them here too |
 | Codex always gets its model list from `chatOnlyList` | Codex decides a model's tools from that list. Without the file it would offer tools for files and commands. `codexlist.ts` writes it again each time Lucius starts |
-| The panel of a `bare` dock (`dock_rails.rs`), the Utility Belt's wheel and short messages are white, or neutral grey in dark mode. Never let the space's colour through them | The owner's space is pink. At 0%, 55% and 82% fill the panel looked rosy, and the owner turned down all three. Alfred uses solid ink only for a ready Send button |
+| Only the sidebar and the frame around the page show the space's colour. Everything else is white, or neutral grey in dark mode, and takes it from the shared `plainPanels` colours. Never fix one panel's colour by hand | The owner's space is pink and the owner uses the classic look, where Ardia fills panels with the window's colour. Fixing the wheel, the messages and Alfred's panel one by one left the selection bubble rosy. `try.sh` uses the classic look too, so a hidden copy shows what the owner sees |
 | Alfred shows only the newest Luna, Sol and Astra (`FAMILIES` in `codex.ts`) | The owner doesn't want old models listed. `codex debug models` says what the plan has, and the `--bundled` list says what exists, so a missing one is shown faded |
 | Forgotten Links show only in Alfred's panel, not in the sidebar | The owner saw no point in having them in two places, and Arc's sidebar has no such card |
 | Every feature a person starts by hand goes in the Utility Belt | The owner doesn't remember shortcuts. A shortcut can exist as well, and the belt shows it under the name. Features that act on one tab in the sidebar stay in its menu too |

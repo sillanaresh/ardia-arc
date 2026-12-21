@@ -445,7 +445,7 @@ fn wheel(
     let dark = c.p.surface_dark;
     let grey = |light: f32, night: f32| gpui::hsla(0.0, 0.0, if dark { night } else { light }, 1.0);
     let ink = if dark { grey(1.0, 0.96) } else { c.p.text_tab };
-    let paper = grey(1.0, 0.13);
+    let paper = c.look.surface().p.theme_panel;
     let line = ink.opacity(if dark { 0.14 } else { 0.12 });
     let glow = gpui::black().opacity(if dark { 0.5 } else { 0.16 });
     let alfred = belt.alfred.value(now);

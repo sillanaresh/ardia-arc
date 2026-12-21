@@ -18,7 +18,6 @@ pub const RADIUS: f32 = 12.0;
 pub const HAIRLINE: f32 = 0.5;
 const LINE_INK: f32 = 0.14;
 const BUTTON_INK: f32 = 0.05;
-const DARK_FILL: f32 = 0.17;
 pub const PAD_LEFT: f32 = 11.5;
 pub const PAD_RIGHT: f32 = 11.25;
 const PAD_ALONE: f32 = 16.0;
@@ -128,11 +127,7 @@ pub fn pill(c: &Chrome, toast: &Toast) -> PageHoleShell<gpui::Div> {
             .rounded(px(RADIUS))
             .border(px(HAIRLINE))
             .border_color(c.p.text.opacity(LINE_INK))
-            .bg(if c.look.dark {
-                gpui::hsla(0.0, 0.0, DARK_FILL, 1.0)
-            } else {
-                gpui::white()
-            })
+            .bg(c.p.theme_panel)
             .shadow(vec![shadow(
                 gpui::black().opacity(SHADOW_INK),
                 SHADOW_Y,

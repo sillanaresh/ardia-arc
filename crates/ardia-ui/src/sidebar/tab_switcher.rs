@@ -1806,13 +1806,13 @@ fn switcher_panel(
     let grain = painted_backdrop.and_then(|painted| painted.grain);
     let include_mean_grain = grain.is_none();
     let vibrancy = crate::primitives::theme_bridge::vibrancy_under(c.look.dark);
-    let tint: Hsla = crate::primitives::theme_bridge::rgba(c.look.treatment.base_tint).into();
+    let tint: Hsla = crate::primitives::theme_bridge::rgba(c.look.panels.base_tint).into();
     let width_bits = panel_width.to_bits();
     let height_bits = panel_height.to_bits();
     let (backdrop, fill) = THEME_PANEL_CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
         if let Some(hit) = cache.as_ref()
-            && hit.treatment == c.look.treatment
+            && hit.treatment == c.look.panels
             && hit.dark == c.look.dark
             && hit.width_bits == width_bits
             && hit.height_bits == height_bits
@@ -1823,25 +1823,25 @@ fn switcher_panel(
         }
         let fill = if include_mean_grain {
             crate::primitives::theme_bridge::themed_fill(
-                &c.look.treatment,
+                &c.look.panels,
                 [panel_width, panel_height],
                 vibrancy,
             )
         } else {
             crate::primitives::theme_bridge::themed_fill_without_grain(
-                &c.look.treatment,
+                &c.look.panels,
                 [panel_width, panel_height],
                 vibrancy,
             )
         };
         let backdrop = crate::sidebar::peek_backdrop::peek_backdrop(
-            &c.look.treatment,
+            &c.look.panels,
             window_active,
             [panel_width, panel_height],
             crate::window::layout::Rect::new(0.0, 0.0, panel_width, panel_height),
         );
         *cache = Some(CachedThemePanel {
-            treatment: c.look.treatment.clone(),
+            treatment: c.look.panels.clone(),
             dark: c.look.dark,
             width_bits,
             height_bits,

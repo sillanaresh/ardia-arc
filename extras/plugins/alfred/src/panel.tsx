@@ -223,29 +223,29 @@ function Pages(props: { onDone: () => void }) {
 }
 
 function Forgotten() {
-  const { folder, tabs } = everyForgotten();
+  const { hasFolders, tabs } = everyForgotten();
   const now = new Date();
   if (tabs.length === 0) {
     return (
       <div class="flex flex-col flex-1 min-h-0 gap-1 px-4 py-3">
-        <div class="text-sm font-semibold text-ink">{folder ? `Nothing forgotten in ${folder}` : "No folder for saved links yet"}</div>
+        <div class="text-sm font-semibold text-ink">{hasFolders ? "Nothing forgotten" : "No folders yet"}</div>
         <div class="text-sm text-ink/60">
-          {folder
-            ? "You opened every link there in the last 3 days. The ones you leave longer will show up here."
-            : "Make a sidebar folder named Read Later, Saved or Random and put links in it. The ones you don't open for 3 days show up here."}
+          {hasFolders
+            ? "You opened every link in your folders in the last 3 days. The ones you leave longer will show up here."
+            : "Make a folder in the sidebar and put links in it. The ones you don't open for 3 days show up here."}
         </div>
       </div>
     );
   }
   return (
     <div class="flex flex-col flex-1 min-h-0 px-2 pb-2 overflow-y-scroll">
-      <div class="px-2 pt-1 pb-2 text-xs text-ink/60 shrink-0">{`${tabs.length} in your ${folder} folder, oldest first`}</div>
+      <div class="px-2 pt-1 pb-2 text-xs text-ink/60 shrink-0">{`${tabs.length} in your folders, oldest first`}</div>
       {tabs.map((tab) => (
         <div key={tab.id} class="flex flex-row items-center gap-[10px] h-[46px] px-2 rounded-[11px] cursor-pointer shrink-0 hover:bg-ink/5" onClick={() => void activate(tab.id)}>
           <Favicon url={tab.url} favicon={tab.favicon ?? undefined} title={tab.title} size={16} />
           <div class="flex flex-col flex-1 min-w-0">
             <div class="text-sm text-ink truncate">{tab.title || tab.url}</div>
-            <div class="text-xs text-ink/60 truncate">{`Last opened ${since(tab.lastActiveAt, now)}`}</div>
+            <div class="text-xs text-ink/60 truncate">{`${tab.folder} · Last opened ${since(tab.lastActiveAt, now)}`}</div>
           </div>
         </div>
       ))}

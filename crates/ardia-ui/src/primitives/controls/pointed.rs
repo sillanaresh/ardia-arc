@@ -98,8 +98,10 @@ fn paint_pointer(bounds: Bounds<Pixels>, x: f32, up: bool, p: &Palette, window: 
         if let Ok(path) = fill.build() {
             window.paint_path(path, p.theme_panel);
         }
-        if window.composites_visual_effects() {
-            let mut backdrop = p.theme_backdrop;
+        if let Some(mut backdrop) = p
+            .theme_backdrop
+            .filter(|_| window.composites_visual_effects())
+        {
             let area = Rect::new(
                 (material.left() - bounds.left()).into(),
                 (material.top() - bounds.top()).into(),

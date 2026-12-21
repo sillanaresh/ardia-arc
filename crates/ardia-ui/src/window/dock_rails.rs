@@ -271,7 +271,7 @@ pub fn rail(
         .rounded(px(radius))
         .map(|rail| {
             if bare {
-                rail.bg(p.popover_fill.alpha(1.0))
+                rail.bg(p.theme_panel)
             } else {
                 rail.bg(p.card).border_1().border_color(p.card_edge)
             }

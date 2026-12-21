@@ -570,6 +570,18 @@ function threadSleeps(source) {
   return code.match(new RegExp(sleeps.join("|"), "g"))?.length ?? 0;
 }
 
+test("only the window frame, the sidebar and the pages read a space's own backdrop", () => {
+  const found = rust(ui)
+    .filter((path) => /\blook(?:\(\))?\s*\.\s*treatment\b|\.treatment\(\)/.test(production(read(path))))
+    .map((path) => path.replace(/^crates\/ardia-ui\/src\//, ""));
+  assert.deepEqual(found.sort(), [
+    "look.rs",
+    "sidebar/peek_backdrop.rs",
+    "window/browser_window.rs",
+    "window/sidebar_peek.rs",
+  ], "a panel, menu, card or button takes its colours from Look::panels and the Palette, never from the space's treatment");
+});
+
 test("production code drops test modules at any indent", () => {
   const source = "fn live() {}\nmod inner {\n    #[cfg(test)]\n    mod tests {\n        fn t() { sleep(); }\n    }\n}\n";
   assert.ok(!production(source).includes("sleep"));
@@ -1526,6 +1538,8 @@ const paperSurfaces = {
   [`${ui}/ntp/extras.rs::postage_stamp`]: { hits: 1, why: "a stamp printed on the release notes page, which is light paper in both appearances" },
   [`${ui}/settings/sync_sheets.rs::recovery_kit_sheet`]: { hits: 1, why: "the recovery kit preview is a picture of a printed white page" },
   [`${ui}/settings/sync_sheets.rs::connect_sheet`]: { hits: 1, why: "a QR code needs a light quiet zone to scan in either appearance" },
+  [`${ui}/site/qr_panel.rs::code_card`]: { hits: 1, why: "a QR code needs a light quiet zone to scan in either appearance" },
+  [`${ui}/omnibox/view/arc.rs::tile`]: { hits: 1, why: "Arc's command bar puts the chosen row's site icon on white over the space's colour" },
 };
 
 test("UI surfaces paint the theme, never a hard-coded white", () => {

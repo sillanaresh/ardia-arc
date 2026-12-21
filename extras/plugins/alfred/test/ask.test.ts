@@ -4,7 +4,7 @@ import { LineSplitter, MOST_PAGE_CHARACTERS, argumentsFor, hear, inputLine, mode
 import { chatOnlyList, codexArguments, codexModels, codexProblem, hearCodex, tomlText } from "../src/codex.ts";
 import { chatBody, freeModels, hearOpenRouter, openRouterProblem } from "../src/openrouter.ts";
 import { effortFor } from "../src/service.ts";
-import { DAY_MS, keepsLinks, since, unopened } from "../src/pick.ts";
+import { DAY_MS, inFolders, since, unopened } from "../src/pick.ts";
 
 test("Claude Code is given no tools, files or saved setup", () => {
   const args = argumentsFor("claude-haiku-5-5", "Be brief.", "high");
@@ -65,8 +65,11 @@ test("saved links not opened for three days come back, the oldest first", () => 
   assert.deepEqual(unopened(tabs, now).map((tab) => tab.id), ["b", "a", "c"]);
 });
 
-test("folders are known by name", () => {
-  assert.ok(keepsLinks(" Random ") && keepsLinks("Read later") && !keepsLinks("Work"));
+test("links count in any folder, whatever its name", () => {
+  const tab = (id: string) => ({ id, url: "https://a.b", title: id, favicon: null, lastActiveAt: 0 });
+  const places = [{ id: "a", groupId: "1" }, { id: "b", groupId: "2" }, { id: "c", groupId: null }, { id: "d", groupId: "gone" }];
+  const found = inFolders(["a", "b", "c", "d", "e"].map(tab), places, [{ id: "1", title: "Work" }, { id: "2", title: " " }]);
+  assert.deepEqual(found.map((link) => [link.id, link.folder]), [["a", "Work"], ["b", "Unnamed folder"]]);
   assert.equal(since(now.getTime() - 21 * DAY_MS, now), "3 weeks ago");
 });
 

@@ -272,8 +272,8 @@ pub fn peek_overlay(
     let list = buttons(c, tab);
     let scrim = if p.dark { SCRIM_DARK } else { SCRIM_LIGHT };
     let vibrancy = vibrancy_under(p.dark);
-    let fill = themed_fill(&c.look.treatment, [card.w, card.h], vibrancy);
-    let tint: Hsla = rgba(c.look.treatment.base_tint).into();
+    let fill = themed_fill(&c.look.panels, [card.w, card.h], vibrancy);
+    let tint: Hsla = rgba(c.look.panels.base_tint).into();
     let bar_buttons = if placement == PeekButtons::Top {
         list.len()
     } else {

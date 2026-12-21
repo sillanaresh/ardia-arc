@@ -57,7 +57,7 @@ impl Palette {
                     .border_color(gpui::transparent_black())
                     .shadow(shadows(&shadow::POPOVER, self.dark))
                     .relative()
-                    .child(theme_backdrop_layer(corner, HAIRLINE, self))
+                    .children(theme_backdrop_layer(corner, HAIRLINE, self))
                     .child(toast_tint(self, corner))
             },
             corner,

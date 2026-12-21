@@ -982,6 +982,9 @@ fn ink_chroma(c: RgbaColor) -> f64 {
 const STOCK_GO_PRESET: ProfileColor = ProfileColor::Plum;
 
 fn look_go_button(roles: &mut ColorRoles, inks: &[RgbaColor]) {
+    if crate::theme_look::shows(crate::theme_look::PLAIN_PANELS) {
+        return;
+    }
     let stock = tokens::roles(roles.dark);
     let go = |r: &ColorRoles| [r.go_button, r.go_button_hover, r.go_button_pressed];
     if go(roles) != go(stock) {
@@ -1358,6 +1361,7 @@ impl Theme {
             Some(custom) => WindowTreatment::custom(custom.clone(), self.roles.dark),
             None => WindowTreatment::preset(&self.backdrop.tint, self.roles.dark),
         }
+        .with_plain_pages()
     }
 
     pub fn tinted(&self) -> Theme {

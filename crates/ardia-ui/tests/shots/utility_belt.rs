@@ -39,6 +39,8 @@ fn shoot(appearance: &str, name: &str) {
         })
         .expect("the window resizes");
     shot.settle();
+    offer_the_highlight(&mut shot);
+    shot.film_frame(name, 4, 1280, 720);
     shot.pointer(Point {
         x: Pixels::from(900.0),
         y: Pixels::from(360.0),
@@ -66,6 +68,33 @@ fn shoot(appearance: &str, name: &str) {
     input::click(&mut shot, beside, 1);
     glide(&mut shot);
     shot.film_frame(name, 3, 1280, 720);
+}
+
+fn offer_the_highlight(shot: &mut Shot) {
+    let tab = shot
+        .host
+        .store()
+        .snapshot()
+        .active_tab(shot.window.as_str())
+        .map(|tab| tab.id.clone())
+        .expect("the open tab");
+    shot.host.offer_highlight(tab.clone(), true);
+    shot.host.set_page_selection(
+        tab,
+        Some(ardia_ui::site::model::PageSelection {
+            text: "a few words".into(),
+            rect: ardia_ui::site::model::SelectionRect {
+                x: 300.0,
+                y: 200.0,
+                width: 90.0,
+                height: 18.0,
+            },
+        }),
+    );
+    shot.host
+        .signal()
+        .emit(ardia_ui::host_data::HostTopics::SITE);
+    glide(shot);
 }
 
 fn scroll(shot: &mut Shot, at: Point<Pixels>, delta: ScrollDelta) {

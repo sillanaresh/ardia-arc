@@ -213,7 +213,7 @@ pub struct Palette {
     pub glass_panel_tint: Hsla,
     pub glass: bool,
     pub theme_panel: Hsla,
-    pub theme_backdrop: crate::sidebar::peek_backdrop::PeekBackdrop,
+    pub theme_backdrop: Option<crate::sidebar::peek_backdrop::PeekBackdrop>,
 }
 
 impl Palette {
@@ -238,7 +238,8 @@ impl Palette {
                 role(roles)
             }
         };
-        let theme_panel = crate::primitives::controls::theme_panel_fill(treatment);
+        let panels = treatment.for_panels();
+        let theme_panel = crate::primitives::controls::theme_panel_fill(&panels);
         Palette {
             page_css: register_page_css(roles),
             text: c(roles.text_primary),
@@ -352,15 +353,15 @@ impl Palette {
             glass_panel_tint: c(panel_glass_tint(theme, roles.panel, 0.0)),
             glass: false,
             theme_panel,
-            theme_backdrop: {
+            theme_backdrop: (!panels.is_plain()).then(|| {
                 let nominal = crate::primitives::theme_bridge::NOMINAL_BACKDROP_SIZE;
                 crate::sidebar::peek_backdrop::peek_backdrop(
-                    treatment,
+                    &panels,
                     true,
                     nominal,
                     crate::window::layout::Rect::new(0.0, 0.0, nominal[0], nominal[1]),
                 )
-            },
+            }),
         }
     }
 }
@@ -409,6 +410,7 @@ pub struct Look {
     key: LookKey,
     pub theme: Theme,
     pub treatment: WindowTreatment,
+    pub panels: WindowTreatment,
     pub p: Palette,
     pub dark: bool,
     pub glass: bool,
@@ -560,7 +562,9 @@ impl Look {
         }
         let glass_tint = GlassLook::of(&state.settings).tint;
         let glass = glass_shown(&state.settings, liquid_glass_available());
-        p.glass_panel_tint = hsla(panel_glass_tint(&theme, theme.roles.panel, glass_tint));
+        let panels = treatment.for_panels();
+        let panel_tint = if panels.is_plain() { 0.0 } else { glass_tint };
+        p.glass_panel_tint = hsla(panel_glass_tint(&theme, theme.roles.panel, panel_tint));
         p.glass = glass;
         Look {
             glass_tint,
@@ -568,6 +572,7 @@ impl Look {
             high_contrast: theme.high_contrast_text,
             theme,
             treatment,
+            panels,
             p,
             dark,
             glass,
