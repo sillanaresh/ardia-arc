@@ -24,7 +24,8 @@ pub(super) fn menu_slot(target: &MenuTarget) -> Option<(SlotId, Option<&str>)> {
 }
 
 pub(crate) fn customized(window: &str, target: &MenuTarget) -> bool {
-    menu_slot(target).is_some_and(|(slot, key)| shown_for(slot, window, key))
+    *target == MenuTarget::Create
+        || menu_slot(target).is_some_and(|(slot, key)| shown_for(slot, window, key))
 }
 
 impl BrowserWindowView {

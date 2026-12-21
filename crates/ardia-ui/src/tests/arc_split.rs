@@ -14,6 +14,20 @@ fn selector(prefix: &str, tab: &TabId) -> &'static str {
     Box::leak(format!("{prefix}:{tab}").into_boxed_str())
 }
 
+fn point_at_sidebar(browser: &Browser, cx: &mut TestAppContext) {
+    let at = browser
+        .bounds(cx, "clear-divider")
+        .expect("the sidebar")
+        .center();
+    for nudge in [0.0, 1.0] {
+        visual(browser, cx).simulate_mouse_move(
+            at + gpui::point(gpui::px(nudge), gpui::px(0.0)),
+            None,
+            Modifiers::default(),
+        );
+    }
+}
+
 fn split(cx: &mut TestAppContext, orientation: Orientation) -> (Browser, TabId, TabId) {
     let browser = Browser::open_with(cx, |host| host.enable_page_slots());
     setting(&browser, cx, "addressBar", "sidebar");
@@ -30,13 +44,18 @@ fn each_pane_wears_its_own_bar_only_while_split(cx: &mut TestAppContext) {
     let _clock = SteppedClock::start();
     let _look = wear(serde_json::json!({"layout": {"show": ["arcSplit", "arcFieldButtons"]}}));
     let (browser, first, second) = split(cx, Orientation::Horizontal);
-    let in_field = ["field-copy", "field-site-trailing"];
-    for button in in_field {
-        assert!(
-            browser.bounds(cx, button).is_none(),
-            "{button} sits in the pane during a split"
-        );
-    }
+    let shown = |cx: &mut TestAppContext| {
+        ["field-copy", "field-share", "field-site-trailing"]
+            .map(|button| browser.bounds(cx, button).is_some())
+    };
+    let page = browser
+        .bounds(cx, selector("pane", &second))
+        .expect("a pane")
+        .center();
+    visual(&browser, cx).simulate_mouse_move(page, None, Modifiers::default());
+    assert_eq!(shown(cx), [false; 3], "nothing until the pointer comes");
+    point_at_sidebar(&browser, cx);
+    assert_eq!(shown(cx), [true, true, false]);
     for tab in [&first, &second] {
         let bar = browser
             .bounds(cx, selector("arc-pane", tab))
@@ -77,9 +96,8 @@ fn each_pane_wears_its_own_bar_only_while_split(cx: &mut TestAppContext) {
     );
     browser.settle_split_motion(cx);
     assert!(browser.bounds(cx, selector("arc-pane", &first)).is_none());
-    for button in in_field {
-        assert!(browser.bounds(cx, button).is_some(), "{button} comes back");
-    }
+    point_at_sidebar(&browser, cx);
+    assert_eq!(shown(cx), [true, false, true]);
     with_view(&browser, cx, |view, _, _| {
         assert_eq!(view.layout.expect("a layout").toolbar, 0.0);
     });
@@ -223,4 +241,57 @@ fn a_split_is_framed_and_offers_the_hidden_sidebar(cx: &mut TestAppContext) {
     browser.settle_split_motion(cx);
     assert!(!browser.state().auto_hides_tabs(browser.window.as_str()));
     assert!(browser.bounds(cx, "arc-pane-sidebar").is_none());
+}
+
+#[gpui::test]
+fn a_page_is_framed_only_beside_a_docked_sidebar(cx: &mut TestAppContext) {
+    let _clock = SteppedClock::start();
+    let _look = wear(serde_json::json!({"layout": {"show": ["arcSplit"]}}));
+    let browser = Browser::open_with(cx, |host| host.enable_page_slots());
+    setting(&browser, cx, "addressBar", "sidebar");
+    setting(&browser, cx, "pageFrame", 0);
+    let inset = |cx: &mut TestAppContext| {
+        browser.settle_split_motion(cx);
+        with_view(&browser, cx, |view, _, _| {
+            view.layout.expect("a layout").frame.inset
+        })
+    };
+    assert_eq!(inset(cx), FRAME);
+    setting(&browser, cx, "autoHideTabs", true);
+    assert_eq!(inset(cx), 0.0);
+}
+
+#[gpui::test]
+fn pointing_at_a_split_row_offers_both_crosses(cx: &mut TestAppContext) {
+    let _clock = SteppedClock::start();
+    let _look = wear(serde_json::json!({"layout": {"show": ["arcSplit"]}}));
+    let (browser, first, second) = split(cx, Orientation::Horizontal);
+    let at = browser
+        .bounds(cx, selector("split-pane", &first))
+        .expect("a chip")
+        .center();
+    for nudge in [0.0, 1.0] {
+        visual(&browser, cx).simulate_mouse_move(
+            at + gpui::point(gpui::px(nudge), gpui::px(0.0)),
+            None,
+            Modifiers::default(),
+        );
+    }
+    for tab in [&first, &second] {
+        assert!(
+            browser
+                .bounds(cx, selector("split-pane-close", tab))
+                .is_some()
+        );
+    }
+}
+
+#[gpui::test]
+fn the_window_buttons_sit_where_arcs_do(cx: &mut TestAppContext) {
+    let _look = wear(serde_json::json!({"layout": {"show": ["arcToolbar"]}}));
+    let browser = Browser::open(cx);
+    setting(&browser, cx, "addressBar", "sidebar");
+    with_view(&browser, cx, |view, _, _| {
+        assert_eq!(view.layout.expect("a layout").lights, Some([20.0, 24.0]));
+    });
 }

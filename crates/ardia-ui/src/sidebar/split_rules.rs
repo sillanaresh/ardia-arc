@@ -12,7 +12,7 @@ use crate::primitives::favicon::{Favicon, render_favicon};
 use crate::scale::px;
 use crate::sidebar::drag;
 use crate::sidebar::tab_row::{
-    PANE_CLOSE_INSET, PANE_GAP, PANE_ICON, PANE_INSET, PANE_LABEL_GAP, PANE_LEADING,
+    PANE_CLOSE_INSET, PANE_GAP, PANE_INSET, PANE_LEADING, pane_icon, pane_label_gap,
     pane_title_size, split_pane_shape,
 };
 use crate::window::chrome::{Chrome, tab_title};
@@ -59,7 +59,7 @@ pub fn ghost_panes(c: &Chrome, ids: &[TabId]) -> drag::GhostArt {
         .collect();
     drag::GhostArt::Panes(GhostPanes {
         panes: Rc::new(panes),
-        icon: c.look.icon_points(PANE_ICON),
+        icon: c.look.icon_points(pane_icon()),
         title_size: c.points(pane_title_size()),
     })
 }
@@ -87,7 +87,7 @@ pub fn ghost_pane_chips(panes: &GhostPanes, ink: Hsla, p: &Palette) -> AnyElemen
                 .child(
                     div()
                         .flex_none()
-                        .mr(px(PANE_LABEL_GAP))
+                        .mr(px(pane_label_gap()))
                         .child(render_favicon(&pane.favicon, panes.icon, p)),
                 )
                 .child(

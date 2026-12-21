@@ -494,6 +494,7 @@ pub fn split_menu(
         .entry();
     let symbols: &[(&str, &'static str)] = &[
         ("addRight", "rectangle.righthalf.inset.filled"),
+        ("addLeft", "rectangle.lefthalf.inset.filled"),
         ("addBottom", "rectangle.bottomhalf.inset.filled"),
         ("arrange", "arrow.left.arrow.right"),
         ("moveLeft", "rectangle.lefthalf.inset.filled.arrow.left"),
@@ -521,23 +522,34 @@ pub fn split_menu(
         ("close", "xmark"),
         ("closeSplit", "xmark.square"),
     ];
+    let adds = [
+        (
+            "addRight",
+            "Add Right Split",
+            Icon::HalfRight,
+            SplitSide::Right,
+            "openSplitPane",
+        ),
+        (
+            "addLeft",
+            "Add Left Split",
+            Icon::HalfLeft,
+            SplitSide::Left,
+            "openSplitPaneLeft",
+        ),
+        (
+            "addBottom",
+            "Add Bottom Split",
+            Icon::HalfBottom,
+            SplitSide::Bottom,
+            "openSplitPaneBelow",
+        ),
+    ];
     let menu = sections(vec![
-        vec![
-            add(
-                "addRight",
-                "Add Right Split",
-                Icon::HalfRight,
-                SplitSide::Right,
-                "openSplitPane",
-            ),
-            add(
-                "addBottom",
-                "Add Bottom Split",
-                Icon::HalfBottom,
-                SplitSide::Bottom,
-                "openSplitPaneBelow",
-            ),
-        ],
+        adds.into_iter()
+            .filter(|(key, ..)| *key != "addLeft" || crate::popovers::arc_menu::enabled())
+            .map(|(key, title, glyph, side, command)| add(key, title, glyph, side, command))
+            .collect(),
         vec![
             MenuEntry::submenu("arrange", "Arrange", Some(Icon::SwapHorizontal), arrange),
             remove,

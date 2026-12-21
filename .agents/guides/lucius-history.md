@@ -51,6 +51,9 @@ Arc closes on 22 December 2026. Sizes and colours measured from it are in the co
 - The command bar and the address dropdown open and close in a single frame, with no animation.
 - The New Tab row has no fill when nothing happens. It is drawn as selected while the command bar for a new tab is open.
 - The arrow before Clear shows only while the current tab is a pinned one.
+- Clear and the buttons in the address field show only while the pointer is over the sidebar. Without it the line runs to the full width and the field shows only the site name. In a split the field shows Copy Link and Share.
+- A page beside the docked sidebar has a frame of 10, rounded corners and a soft shadow. One page with the sidebar hidden fills the window. We saw the docked frame in a window, and assume the same in full screen.
+- A tab's row drops the site's own name: "Bat" for "Bat - Wikipedia". A longer title that only mentions the site stays whole, and so does a name the owner typed.
 - Only the current pinned tab shows the unload dash. Other open pinned tabs show a cross.
 - A title that is too long ends in an ellipsis. It doesn't fade.
 - The sidebar that slides out is a floating panel. Both of its corners at the top are rounded, there is a small gap around it, and it closes quickly when the pointer leaves.
@@ -76,12 +79,12 @@ Recorded from Arc 1.178.2 the day before it closed, in a 1280 by 776 window with
 
 **Split view**
 
-- A split always has a frame of 10 around it and a gap of 10, with rounded corners, also in full screen with the sidebar hidden, where a single page fills the screen. The border lies on the page's own edge, not in the gap. A handle 2 wide and 24 tall sits in the middle of the gap.
+- A split always has a frame of 10 around it and a gap of 10, with rounded corners, also in full screen with the sidebar hidden, where a single page fills the screen. The border lies on the page's own edge, not in the gap. A handle 2 wide and 24 tall sits in the middle of the gap, black at 20%, and 50% under the pointer. Around every page is a black shadow of 28% with a blur of 3 and no offset.
 - The active pane has a border 2 wide in the space's strong colour, `#1f2aff` in light mode and `#2f39ff` in dark. The other pane has none.
-- Each pane has its own bar, 32 tall with a hairline under it, which takes the colour at the top of the page. When the sidebar is hidden, the first pane has the sidebar button before Back. The active one shows Back, Forward, Reload, Copy Link with the site name in the middle, Site Controls, the split menu and Close. The other shows Back, Forward, the site name and Close.
+- Each pane has its own bar, 32 tall with a hairline under it, which takes the colour at the top of the page. When the sidebar is hidden, the first pane has the sidebar button before Back. The active one shows Back, Forward, Reload, Copy Link with the site name in the middle, Site Controls, the split menu and Close. The other shows Back, Forward, the site name and Close. The site name itself is centred and the link hangs to its left. On a light page the name is black at 60%, the icons 55% and a resting arrow 25%. On a dark page they are white at 75%, 67% and 25%.
 - Back, Forward and Reload leave the top of the sidebar while a split is open.
 - In the sidebar the pair is one selected row, 36 tall, holding two grey chips 26 tall with an icon and a title each. Pointing at the row shows a cross on each chip. When the pair isn't selected the chips lose their fill.
-- Add Split View is Control Shift =. It opens an empty pane with the command bar over it, and closing a pane is Control Shift -.
+- Add Split View is Control Shift =. It opens a pale pane that says "Search or Enter URL…" with the command bar over the window, and closing a pane is Control Shift -.
 - Split menu: Move Left, Move Right | Add Right Split, Add Left Split | Separate Tab from Split, Convert to Vertical Split View | Share Split View.
 
 **Little Arc**
@@ -124,6 +127,8 @@ Recorded from Arc 1.178.2 the day before it closed, in a 1280 by 776 window with
 ## Traps that cost us time
 
 **Colours and pictures**
+- Changing what a menu target means changes every button that opens it. Giving the empty sidebar the space's menu also gave it to the plus button, and that shipped. Search for the target before changing it.
+- "Everything is done" was said before every Arc picture had been compared with the same scene in Lucius. The owner found the split view, and a full comparison then found about ten more. Compare every picture, also with the pointer over things, before saying so.
 - A test copy that differs from the owner's settings looks fine while theirs is wrong. That is how the rosy bubble was missed, and how the split view first shipped without its frame and page colours. When the owner changes a setting that affects the look, add it to `try.sh`.
 - Measure before you explain a colour. Two guesses given to the owner were wrong: the wallpaper, and that picking Purple was safe.
 - `screencapture` fails while the screen is locked or when the window is on another full-screen Space. `arc-shot.sh` works with the screen locked. The recorder in `ARDIA_FRAME_TAP` leaves out pages, icons and see-through layers, and the main window stops drawing while the screen is locked.

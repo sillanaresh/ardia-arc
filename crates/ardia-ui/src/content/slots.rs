@@ -18,29 +18,34 @@ pub(super) fn divider_mark(
     group: SharedString,
     mark: Hsla,
 ) -> AnyElement {
+    let arc = crate::content::toolbar::arc_pane::shown(c.layout);
     let stock = || {
-        let (w, h) = if divider.vertical {
-            (HANDLE_THICKNESS, HANDLE_LENGTH)
+        use crate::content::toolbar::arc_pane::{HANDLE, HANDLE_HOVER, HANDLE_REST};
+        use crate::primitives::tokens::opacity::{MUTED, TINT_HOVER};
+        let (thickness, length) = if arc {
+            HANDLE
         } else {
-            (HANDLE_LENGTH, HANDLE_THICKNESS)
+            (HANDLE_THICKNESS, HANDLE_LENGTH)
+        };
+        let (rest, hovered, pressed) = if arc {
+            (HANDLE_REST, HANDLE_HOVER, HANDLE_HOVER)
+        } else {
+            (0.0, TINT_HOVER, MUTED)
+        };
+        let (w, h) = if divider.vertical {
+            (thickness, length)
+        } else {
+            (length, thickness)
         };
         div()
             .id(("split-handle-mark", key))
             .w(px(w))
             .h(px(h))
             .rounded_full()
-            .bg(mark)
-            .opacity(if crate::content::toolbar::arc_pane::shown(c.layout) {
-                crate::primitives::tokens::opacity::TINT_HOVER
-            } else {
-                0.0
-            })
-            .group_hover(group.clone(), |style| {
-                style.opacity(crate::primitives::tokens::opacity::TINT_HOVER)
-            })
-            .group_active(group, |style| {
-                style.opacity(crate::primitives::tokens::opacity::MUTED)
-            })
+            .bg(if arc { c.p.text } else { mark })
+            .opacity(rest)
+            .group_hover(group.clone(), |style| style.opacity(hovered))
+            .group_active(group, |style| style.opacity(pressed))
             .into_any_element()
     };
     let slot = SlotId::ContentSplitDivider;

@@ -4347,7 +4347,7 @@ impl BrowserWindowView {
             full_screen,
             menu_bar_shown,
         );
-        if crate::content::toolbar::arc_pane::wanted(&self.state, &self.window_id) {
+        if crate::content::toolbar::arc_pane::framed(&self.state, &self.window_id) {
             chosen.max(crate::content::toolbar::arc_pane::FRAME)
         } else {
             chosen

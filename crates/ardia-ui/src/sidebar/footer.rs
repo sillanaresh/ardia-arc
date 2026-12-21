@@ -735,6 +735,7 @@ fn bottom_field_band(c: &Chrome) -> f32 {
 pub const ARC_BAR_SIDE: f32 = 6.5;
 pub const ARC_BAR_BOTTOM: f32 = 8.5;
 pub const ARC_BAR_PLUS: f32 = 17.0;
+pub const ARC_BAR_CLOSE: f32 = 13.5;
 pub const ARC_BAR_ARCHIVE: f32 = 18.0;
 
 pub fn arc_bar(c: &Chrome) -> bool {
@@ -870,6 +871,7 @@ fn stock_footer(c: &Chrome, position: f32) -> Option<AnyElement> {
     let footer_update = in_footer_update(c);
     let arc = arc_bar(c);
     let side_room = footer_side_room(c);
+    let card_open = matches!(c.ui.menu, Some((MenuTarget::Create, _)));
     let emit = c.emit.clone();
     Some(
         window_drag(div())
@@ -918,10 +920,22 @@ fn stock_footer(c: &Chrome, position: f32) -> Option<AnyElement> {
                         .child(arc_bar_button(
                             c,
                             "arc-bar-new",
-                            crate::primitives::icons::Icon::Plus,
-                            ARC_BAR_PLUS,
+                            if card_open {
+                                crate::primitives::icons::Icon::XMark
+                            } else {
+                                crate::primitives::icons::Icon::Plus
+                            },
+                            if card_open {
+                                ARC_BAR_CLOSE
+                            } else {
+                                ARC_BAR_PLUS
+                            },
                             "New",
-                            MenuTarget::NewTab,
+                            if crate::popovers::arc_menu::enabled() {
+                                MenuTarget::Create
+                            } else {
+                                MenuTarget::NewTab
+                            },
                         )),
                 )
             })

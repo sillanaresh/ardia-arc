@@ -127,16 +127,17 @@ pub const ARC_CONTROL_RIGHT: f32 = 8.0;
 pub const ARC_LINK_GLYPH: (f32, SymbolWeight) = (14.0, SymbolWeight::Medium);
 pub const ARC_LINK_RISE: f32 = 0.5;
 pub const ARC_SITE_GLYPH: (f32, SymbolWeight) = (17.5, SymbolWeight::Regular);
+pub const ARC_SHARE_GLYPH: (f32, SymbolWeight) = (15.0, SymbolWeight::Medium);
 
 pub fn arc_field_buttons() -> bool {
     ardia_theme::theme_look::shows(ARC_FIELD_PART)
 }
 
-pub fn arc_buttons(insecure: bool) -> FieldButtons {
+pub fn arc_buttons(insecure: bool, pointed: bool) -> FieldButtons {
     FieldButtons {
         leading: insecure,
-        site_controls: !insecure,
-        page: true,
+        site_controls: pointed && !insecure,
+        page: pointed,
     }
 }
 
@@ -538,7 +539,11 @@ fn address_field(c: &Chrome) -> AnyElement {
                             .truncate()
                             .text_size(px(crate::primitives::tokens::type_size::body()))
                             .text_color(p.placeholder)
-                            .child(SharedString::new_static(FIELD_PLACEHOLDER)),
+                            .child(SharedString::new_static(if arc_field_buttons() {
+                                crate::omnibox::view::arc::PLACEHOLDER
+                            } else {
+                                FIELD_PLACEHOLDER
+                            })),
                     )
                     .children(accessories)
             } else {
@@ -777,8 +782,9 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
     let arc = arc_field_buttons();
     let always = arc
         || c.state.settings.address_bar_buttons == ardia_state::settings::AddressBarButtons::Always;
+    let pointed = !arc || clear_divider::sidebar_pointed(c);
     let shown = if arc {
-        arc_buttons(insecure)
+        arc_buttons(insecure, pointed)
     } else {
         field_buttons(always, actions_hovered, insecure)
     };
@@ -866,6 +872,7 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
     );
     let mut trailing = Vec::new();
     if arc
+        && pointed
         && let Some(row) = field_accessories(
             c,
             true,
@@ -884,7 +891,7 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
         );
     }
     let in_pane = crate::content::toolbar::arc_pane::shown(c.layout);
-    if arc && shown.page && !in_pane {
+    if arc && shown.page {
         trailing.push(
             div()
                 .flex_none()
@@ -913,6 +920,16 @@ fn field_page(c: &Chrome, show_incognito: bool) -> Vec<AnyElement> {
             false,
             action.tip,
             Msg::command(action.command),
+        ));
+    }
+    if arc && shown.page && in_pane {
+        trailing.push(arc_field_control(
+            c,
+            "field-share",
+            (Icon::Share, ARC_SHARE_GLYPH),
+            false,
+            SharedString::new_static("Share"),
+            Msg::Share(tab.id.clone()),
         ));
     }
     if shown.site_controls && !in_pane {
@@ -2311,14 +2328,17 @@ mod tests {
     #[test]
     fn arc_field_buttons_sit_on_arcs_28_point_pitch() {
         assert_eq!(
-            arc_buttons(false),
+            arc_buttons(false, true),
             FieldButtons {
                 leading: false,
                 site_controls: true,
                 page: true,
             }
         );
-        assert!(arc_buttons(true).leading && !arc_buttons(true).site_controls);
+        assert!(arc_buttons(true, true).leading && !arc_buttons(true, true).site_controls);
+        assert!(arc_buttons(true, false).leading && !arc_buttons(true, false).page);
+        let resting = arc_buttons(false, false);
+        assert!(!resting.leading && !resting.page && !resting.site_controls);
         assert_eq!(ARC_CONTROL_PITCH, 28.0);
         assert_eq!(
             FIELD_CONTROL_BOX / 2.0 + ARC_EXTENSION_GAP + ARC_CONTROL_BOX / 2.0,

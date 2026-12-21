@@ -32,12 +32,15 @@ Never install Ardia from its website on the same Mac. Ardia and Lucius share the
 - The sidebar matches Arc's sizes, fonts, icons, colours and spacing. These were measured from screen recordings of Arc.
 - The space name sits above the pinned tabs. Click it to fold or unfold them.
 - Folders, tab rows, the Clear line and the New Tab row look and behave like Arc's.
-- The address field is in the sidebar, with Copy Link and Site Controls.
+- The address field is in the sidebar. Copy Link, Site Controls and Clear appear when the pointer is over the sidebar.
+- When the sidebar stays open, the page has a small frame and a soft shadow around it. When it is hidden, the page fills the window.
+- The plus button at the bottom of the sidebar opens a card with New Space, New Folder, New Split and New Tab.
+- Tab names leave out the site's own name, so "Bat - Wikipedia" shows as "Bat".
 - The command bar (⌘T) floats over the page, and ⌘L opens over the address field. Both list the tabs you already have open, not sites from your history.
 - When the sidebar is hidden, move the pointer to the left edge to see it.
 - Copying an address shows Arc's "Copied Current URL" message.
 - In a split, each page has its own small bar with Back, Forward, the site name and Close. The page in use also has Reload, Copy Link, Site Controls and the split menu, and a border in the space's strong colour.
-- The right-click menus of tabs, folders and the space follow Arc's order and have no icons. Everything that Arc doesn't have is under **More** in the same menu.
+- The right-click menus of tabs, split pairs, folders and the space follow Arc's order and wording and have no icons. Archive Tab closes a tab, and you find it again with the box at the bottom left of the sidebar. Everything that Arc doesn't have is under **More** in the same menu.
 
 ### Extra features
 

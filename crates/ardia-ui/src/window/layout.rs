@@ -494,7 +494,7 @@ fn docked_layout(input: LayoutInput, morph: FloatMorph) -> ChromeLayout {
         height - 2.0 * inset,
     );
     let lights_center = if arc {
-        lights::ARC_CENTER
+        crate::sidebar::header::arc_lights_center()
     } else {
         lights::center(inset, input.compact)
     };

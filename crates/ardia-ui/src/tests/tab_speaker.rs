@@ -223,7 +223,7 @@ fn a_narrow_split_view_panes_speaker_stays_under_the_pointer_and_mutes(cx: &mut 
     browser.settle_rows(cx);
     audible(&browser, cx, &playing);
     let pane = browser.drawn(cx, selector("split-pane", &playing));
-    let icon = crate::sidebar::tab_row::PANE_ICON;
+    let icon = crate::sidebar::tab_row::pane_icon();
     let shape = crate::sidebar::tab_row::split_pane_shape();
     assert!(
         f32::from(pane.size.width)

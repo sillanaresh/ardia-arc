@@ -156,6 +156,12 @@ icons! {
     Highlighter => "highlighter", "<path d=\"M5.5 9.25 10.75 2.5l3 2.4-5.25 6.75-3 .35ZM5.5 9.25 4 11.75l1.5 1.2 3-1.3M2 14.25h6\"/>";
     QrCode => "qrcode", "<rect x=\"2\" y=\"2\" width=\"4.75\" height=\"4.75\" rx=\"1\"/><rect x=\"9.25\" y=\"2\" width=\"4.75\" height=\"4.75\" rx=\"1\"/><rect x=\"2\" y=\"9.25\" width=\"4.75\" height=\"4.75\" rx=\"1\"/><path d=\"M9.5 9.5h1.5M13.75 9.5v1.5M9.5 12v2M12 12v2h2\"/>";
     ArcArchive => "ardia.archive", "<path d=\"M3.02 7.47H13.69V13.69a1.78 1.78 0 0 1-1.78 1.78H4.8a1.78 1.78 0 0 1-1.78-1.78ZM7.47 8.53H9.24a0.89 0.89 0 0 1 0 1.78H7.47a0.89 0.89 0 0 1 0-1.78Z\" fill=\"#000\" fill-rule=\"evenodd\" stroke=\"none\"/><path d=\"M2.22 5.69L5.69 2.04L9.42 5.69ZM12.36 3.82L13.87 5.6L11.29 5.69Z\" fill=\"#000\" stroke-width=\"0.7\"/><circle cx=\"10.13\" cy=\"1.51\" r=\"0.89\" fill=\"#000\" stroke=\"none\"/>";
+    SplitSquare => "square.split.2x1", "<rect x=\"2\" y=\"2\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M8 2v12\"/>";
+    SplitSquareVertical => "square.split.1x2", "<rect x=\"2\" y=\"2\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M2 8h12\"/>";
+    NewSpace => "ardia.new.space", "<g stroke-width=\"1.2\"><rect x=\"4.9\" y=\"4\" width=\"9.1\" height=\"10.9\" rx=\"2\"/><path d=\"M3 12.1 1.7 4.4a1.75 1.75 0 0 1 1.45-2L9 1.4a1.75 1.75 0 0 1 1.75 .95M9.45 7.2v4.5M7.2 9.45h4.5\"/></g>";
+    NewFolder => "ardia.new.folder", "<g stroke-width=\"1.2\"><path d=\"M1.5 4.4a1.6 1.6 0 0 1 1.6-1.6h2.6c.5 0 .95.2 1.25.6l.55.7c.3.4.75.6 1.25.6h4.15a1.6 1.6 0 0 1 1.6 1.6v5.4a1.6 1.6 0 0 1-1.6 1.6H3.1a1.6 1.6 0 0 1-1.6-1.6ZM1.5 6.2h13\"/></g>";
+    NewSplit => "ardia.new.split", "<g stroke-width=\"1.2\"><path d=\"M8.5 13.5H3.4a1.9 1.9 0 0 1-1.9-1.9V4.4a1.9 1.9 0 0 1 1.9-1.9h5.1ZM8.5 2.5h3.2a1.9 1.9 0 0 1 1.9 1.9v.7M8.5 13.5h3.2a1.9 1.9 0 0 0 1.9-1.9v-.7M13 5.9v4.2M10.9 8h4.2\"/></g>";
+    NewTabSquare => "ardia.new.tab", "<g stroke-width=\"1.2\"><rect x=\"1.6\" y=\"2.4\" width=\"12.8\" height=\"11.2\" rx=\"2.1\"/><path d=\"M8 5.6v4.8M5.6 8h4.8\"/></g>";
     ArchiveBox => "archivebox.fill", "<path d=\"M2 3.25h12v3H2Z\" fill=\"#000\"/><path d=\"M3 7.25h10v5.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z\" fill=\"#000\"/>";
     ArrowUpRight => "arrow.up.right", "<path d=\"M4.5 11.5 11.5 4.5M5.75 4.5h5.75v5.75\"/>";
     ArrowUpLeft => "arrow.up.left", "<path d=\"M11.5 11.5 4.5 4.5M10.25 4.5H4.5v5.75\"/>";

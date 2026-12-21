@@ -65,6 +65,18 @@ pub const ARC_TOOLBAR_PART: &str = "arcToolbar";
 pub const ARC_FULL_SCREEN_LIFT: f32 = 0.5;
 pub const ARC_FULL_SCREEN_TOGGLE_SHIFT: f32 = 0.5;
 
+pub const ARC_LIGHTS_X: f32 = 20.0;
+pub const ARC_WINDOW_TOGGLE_X: f32 = 93.0;
+
+pub fn arc_lights_center() -> [f32; 2] {
+    let [x, y] = lights::ARC_CENTER;
+    if ardia_theme::theme_look::shows(ARC_TOOLBAR_PART) {
+        [ARC_LIGHTS_X, y]
+    } else {
+        [x, y]
+    }
+}
+
 pub fn arc_full_screen_nudge(window_full_screen: bool) -> (f32, f32) {
     if window_full_screen && ardia_theme::theme_look::shows(ARC_TOOLBAR_PART) {
         (ARC_FULL_SCREEN_TOGGLE_SHIFT, -ARC_FULL_SCREEN_LIFT)
@@ -76,6 +88,8 @@ pub fn arc_full_screen_nudge(window_full_screen: bool) -> (f32, f32) {
 pub fn toggle_x(window_full_screen: bool) -> f32 {
     if window_full_screen {
         FULL_SCREEN_TOGGLE_X
+    } else if ardia_theme::theme_look::shows(ARC_TOOLBAR_PART) {
+        ARC_WINDOW_TOGGLE_X
     } else if crate::window::caption_buttons::platform() == Platform::Mac {
         TOOLS_TOGGLE_X.max(mac_lights_end() + TOOLS_PLATE / 2.0)
     } else {
@@ -184,7 +198,7 @@ fn header_menu(c: &Chrome) -> bool {
 }
 
 pub(crate) fn mac_lights_end() -> f32 {
-    crate::primitives::theme_bridge::mac_traffic_lights_end(lights::X, 6.0)
+    crate::primitives::theme_bridge::mac_traffic_lights_end(arc_lights_center()[0], 6.0)
 }
 
 pub(crate) fn mac_lights_lead() -> f32 {

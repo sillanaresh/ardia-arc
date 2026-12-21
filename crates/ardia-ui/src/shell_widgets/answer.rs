@@ -65,7 +65,7 @@ impl NativeWidget for MarkdownWidget {
 
     fn doc(&self) -> Option<&str> {
         Some(
-            "Draws Markdown: nested lists, tables, coloured code with a copy button, callouts and formulas. A pressed link is handed to onLink; nothing is loaded from the web.",
+            "Draws Markdown: nested lists, tables, colored code with a copy button, callouts and formulas. A pressed link is handed to onLink; nothing is loaded from the web.",
         )
     }
 

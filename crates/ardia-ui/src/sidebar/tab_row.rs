@@ -367,7 +367,38 @@ pub fn shown_title(c: &Chrome, tab: &Tab) -> String {
         return title;
     }
     let unread = tab_unread(&c.state.settings, tab);
-    title_without_unread(&title, unread.as_ref()).to_owned()
+    let title = title_without_unread(&title, unread.as_ref());
+    if crate::primitives::fade_label::arc_rows() {
+        title_without_site(title, &tab.url).to_owned()
+    } else {
+        title.to_owned()
+    }
+}
+
+const SITE_SEPARATORS: [&str; 5] = [" - ", " | ", " – ", " — ", " · "];
+
+pub fn title_without_site<'a>(title: &'a str, url: &str) -> &'a str {
+    let Some((at, separator)) = SITE_SEPARATORS
+        .iter()
+        .filter_map(|separator| Some((title.rfind(separator)?, separator)))
+        .max_by_key(|(at, _)| *at)
+    else {
+        return title;
+    };
+    let plain = |text: &str| -> String {
+        text.chars()
+            .filter(|c| c.is_alphanumeric())
+            .flat_map(char::to_lowercase)
+            .collect()
+    };
+    let (kept, site) = (title[..at].trim(), plain(&title[at + separator.len()..]));
+    let host = ardia_state::omnibox::url::host_of(url);
+    let names_site = !site.is_empty() && host.split('.').any(|part| plain(part) == site);
+    if names_site && !kept.is_empty() {
+        kept
+    } else {
+        title
+    }
 }
 
 pub fn title_element(c: &Chrome, tab: &Tab, active: bool) -> AnyElement {
@@ -1406,11 +1437,30 @@ fn attach_split_drag(
 
 pub const PANE_CLOSE_INSET: f32 = ardia_theme::tokens::space::XXS;
 pub const PANE_LEADING: f32 = 6.0;
-pub const PANE_LABEL_GAP: f32 = ardia_theme::tokens::space::S;
 pub const PANE_SPEAKER_PAD: f32 = ardia_theme::tokens::space::XXS;
-pub const PANE_ICON: f32 = 14.0;
+
+fn arc_panes() -> bool {
+    crate::content::toolbar::arc_pane::enabled()
+}
+
+pub fn pane_label_gap() -> f32 {
+    if arc_panes() {
+        ardia_theme::tokens::space::L
+    } else {
+        ardia_theme::tokens::space::S
+    }
+}
+
+pub fn pane_icon() -> f32 {
+    if arc_panes() { 16.0 } else { 14.0 }
+}
+
 pub fn pane_title_size() -> f32 {
-    crate::primitives::tokens::type_size::small()
+    if arc_panes() {
+        crate::primitives::tokens::type_size::body()
+    } else {
+        crate::primitives::tokens::type_size::small()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1444,11 +1494,11 @@ pub struct PaneLeads {
 }
 
 pub fn pane_speaker_width(icon: f32) -> f32 {
-    icon + PANE_SPEAKER_PAD + PANE_LABEL_GAP
+    icon + PANE_SPEAKER_PAD + pane_label_gap()
 }
 
 pub fn pane_favicon_width(icon: f32) -> f32 {
-    icon + PANE_LABEL_GAP
+    icon + pane_label_gap()
 }
 
 pub fn pane_controls_width(shape: PaneShape) -> f32 {
@@ -1523,7 +1573,10 @@ fn split_pane_close(c: &Chrome, tab: &Tab, shape: PaneShape) -> AnyElement {
         })
         .child(
             close_button(c, tab)
-                .glyph(row_look::CLOSE_GLYPH.min(shape.close_box))
+                .glyph(
+                    (row_look::CLOSE_GLYPH - if arc_panes() { 1.0 } else { 0.0 })
+                        .min(shape.close_box),
+                )
                 .square(shape.close_box, shape.close_corner)
                 .on_click(move |event, window, cx| {
                     let msg = crate::sidebar::split_rules::pane_close_msg(
@@ -1653,7 +1706,7 @@ fn pane_speaker(
             .flex_none()
             .w(px(width * frame.presence))
             .h(px(side))
-            .mr(px(PANE_LABEL_GAP * frame.presence))
+            .mr(px(pane_label_gap() * frame.presence))
             .when(!shown, |this| this.overflow_hidden())
             .flex()
             .items_center()
@@ -1677,11 +1730,17 @@ fn split_pane(
     let redraw = crate::window::panes::redraw_part();
     let item = tab.id.as_str().to_owned();
     let hovered = row_look::is_hovered(&hover_key, &item);
-    let closes = hovered && !c.renaming_tab(&tab.id);
+    let pointed = hovered
+        || (arc_panes()
+            && grip
+                .panes
+                .iter()
+                .any(|id| row_look::is_hovered(&hover_key, id.as_str())));
+    let closes = pointed && !c.renaming_tab(&tab.id);
     let room = (pane_width - 2.0 * PANE_CLOSE_INSET).max(0.0);
     shape.close_box = shape.close_box.min(room);
     let leading = PANE_LEADING.min(room - shape.close_box);
-    let icon_size = c.look.icon_points(PANE_ICON);
+    let icon_size = c.look.icon_points(pane_icon());
     let mute = ardia_state::mute::mute_state(c.state, tab);
     let speaker_shown = tab.live.audible || mute.is_some();
     let speaker_frame = crate::sidebar::tab_badge_motion::speaker(
@@ -1693,7 +1752,9 @@ fn split_pane(
     let leads = pane_leads(pane_width, icon_size, speaker_frame.visible(), shape);
     let fill = split_pane_fill(tones, row_active, current);
     let shown = fill.hover.filter(|_| hovered).or(fill.rest);
-    let ink = if current {
+    let ink = if arc_panes() && row_active {
+        c.p.text
+    } else if current {
         c.p.text_selected
     } else {
         c.p.text_tab
@@ -1776,7 +1837,7 @@ fn split_pane(
                 div()
                     .flex_none()
                     .relative()
-                    .mr(px(PANE_LABEL_GAP))
+                    .mr(px(pane_label_gap()))
                     .when(marks.icon_dimmed(), |this| {
                         this.opacity(marks.icon_opacity(&lift))
                     })
@@ -2409,6 +2470,20 @@ pub fn new_tab_press_right(show_tab_menu_button: bool) -> f32 {
 mod split_row_tests {
     use super::*;
 
+    #[test]
+    fn a_row_drops_only_the_sites_own_name() {
+        use super::title_without_site;
+        let wiki = "https://en.wikipedia.org/wiki/Bat";
+        assert_eq!(title_without_site("Bat - Wikipedia", wiki), "Bat");
+        assert_eq!(
+            title_without_site("A - B | You Tube", "https://www.youtube.com/"),
+            "A - B"
+        );
+        for kept in ["Bat - Animals", "Wikipedia", " - Wikipedia", "Bat"] {
+            assert_eq!(title_without_site(kept, wiki), kept);
+        }
+    }
+
     fn tones() -> drag::PaneTones {
         drag::PaneTones {
             rest: gpui::red(),
@@ -2439,8 +2514,8 @@ mod split_row_tests {
         assert!((two - (240.0 - 2.0 * PANE_INSET - PANE_GAP) / 2.0).abs() < 1e-4);
         let three = split_pane_width(240.0, 3);
         assert!(three < two);
-        assert!(!pane_icon_gives_way(two, PANE_ICON, shape));
-        assert!(pane_icon_gives_way(40.0, PANE_ICON, shape));
+        assert!(!pane_icon_gives_way(two, pane_icon(), shape));
+        assert!(pane_icon_gives_way(40.0, pane_icon(), shape));
     }
 }
 

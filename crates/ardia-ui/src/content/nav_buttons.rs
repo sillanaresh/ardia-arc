@@ -54,7 +54,7 @@ pub fn back_closes_tab(state: &BrowserState, tab: &Tab) -> bool {
     !state.in_pinned_container(tab.id.as_str())
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct History {
     pub back: bool,
     pub forward: bool,

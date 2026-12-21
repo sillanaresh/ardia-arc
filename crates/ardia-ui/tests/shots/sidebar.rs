@@ -737,6 +737,15 @@ pub(super) fn shoot_the_arc_peek() {
     });
     rest(&mut shot);
     shot.film_frame("arc-split", 0, 1512, 949);
+    let chip = bounds_of(&mut shot, &format!("split-pane:{left}"));
+    hover_and_rest(&mut shot, chip.center());
+    shot.film_frame("arc-split-hover", 0, 720, 949);
+    let plus = bounds_of(&mut shot, "arc-bar-new").center();
+    click(&mut shot, plus, 1);
+    rest(&mut shot);
+    shot.film_frame("arc-plus-card", 0, 360, 949);
+    press_key(&mut shot, "escape");
+    rest(&mut shot);
     let split = shot
         .host
         .store()
@@ -752,6 +761,24 @@ pub(super) fn shoot_the_arc_peek() {
     });
     rest(&mut shot);
     shot.film_frame("arc-split-alone", 0, 1512, 949);
+    let split = shot
+        .host
+        .store()
+        .snapshot()
+        .split_of(left.as_str())
+        .map(|split| split.id.clone())
+        .expect("the split is open");
+    shot.act(Action::Unsplit { split });
+    shot.act(Action::ToggleSidebar {
+        window: shot.window.clone(),
+    });
+    shot.act(Action::OpenSplitPane {
+        window: shot.window.clone(),
+        side: ardia_state::splits::SplitSide::Right,
+        url: None,
+    });
+    rest(&mut shot);
+    shot.film_frame("arc-split-add", 0, 1512, 949);
     ardia_theme::theme_file::set_base_theme(None);
     ardia_theme::theme_look::set_active_look(None);
 }

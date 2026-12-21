@@ -12,7 +12,9 @@ use super::{
     Band, Bar, DIVIDER, FieldButtons, PaneBadges, PaneBar, PaneOverflow, PaneRow, ToolbarInk,
     band_corners, ink_from, insecure, page_button, page_host_label, popover_is, send_all,
 };
-use crate::content::nav_buttons::{HistoryButton, NavPlace, ReloadButton, back_msgs, history_of};
+use crate::content::nav_buttons::{
+    History, HistoryButton, NavPlace, ReloadButton, back_msgs, history_of,
+};
 use crate::msg::Msg;
 use crate::primitives::controls::IconButton;
 use crate::primitives::icons::Icon;
@@ -38,9 +40,17 @@ pub const CONTROLS_GAP: f32 = 6.0;
 pub const ROOMY_WIDTH: f32 = 360.0;
 const FULL_SIDE: f32 = 112.0;
 const TIGHT_SIDE: f32 = 74.0;
-const LINK_GAP: f32 = 3.0;
+const LINK_ROOM: f32 = 22.0;
+const LINK_LEFT: f32 = -21.5;
+const ADDRESS_PADDING: f32 = 6.0;
 const SITE_GLYPH: f32 = 16.0;
-const NO_ADDRESS: &str = "Search or enter address";
+const SITE_GAP: f32 = 4.0;
+pub const SPLIT_GLYPH: f32 = 14.0;
+pub const HANDLE: (f32, f32) = (2.0, 24.0);
+pub const HANDLE_REST: f32 = 0.2;
+pub const HANDLE_HOVER: f32 = 0.5;
+const SHADOW: (f32, f32) = (0.28, 3.0);
+const EMPTY_FILL: f32 = 0.07;
 
 pub fn enabled() -> bool {
     ardia_theme::theme_look::shows(PART)
@@ -52,6 +62,48 @@ pub fn wanted(state: &BrowserState, window: &WindowId) -> bool {
         && state
             .active_tab(window.as_str())
             .is_some_and(|tab| state.split_of(tab.id.as_str()).is_some())
+}
+
+pub fn empty_fill(c: &Chrome) -> gpui::Hsla {
+    c.p.card.blend(c.p.text.opacity(EMPTY_FILL))
+}
+
+pub fn framed(state: &BrowserState, window: &WindowId) -> bool {
+    wanted(state, window)
+        || (enabled()
+            && state.effective_layout(window.as_str()) == EffectiveLayout::ArcSidebar
+            && state.sidebar_shown(window.as_str()))
+}
+
+pub fn page_shadow(c: &Chrome) -> Vec<gpui::BoxShadow> {
+    if enabled()
+        && c.layout.layout == EffectiveLayout::ArcSidebar
+        && c.layout.frame.radius > 0.0
+        && !c.layout.page_full_screen
+    {
+        vec![crate::primitives::controls::shadow(
+            gpui::black().opacity(SHADOW.0),
+            0.0,
+            SHADOW.1,
+        )]
+    } else {
+        Vec::new()
+    }
+}
+
+fn toned(ink: ToolbarInk) -> ToolbarInk {
+    let light = ink.text.l > 0.5;
+    let (base, text, icon) = if light {
+        (gpui::white(), 0.75, 0.67)
+    } else {
+        (gpui::black(), 0.6, 0.55)
+    };
+    ToolbarInk {
+        secondary: base.opacity(text),
+        icon: base.opacity(icon),
+        icon_disabled: base.opacity(0.25),
+        ..ink
+    }
 }
 
 pub fn shown(layout: &ChromeLayout) -> bool {
@@ -134,7 +186,11 @@ fn navigation(c: &Chrome, tab: &Arc<Tab>, ink: ToolbarInk, parts: Parts) -> Vec<
             tab: tab.id.clone(),
         })
     });
-    let history = history_of(c.state, tab, c.host.as_ref());
+    let history = if ardia_state::tabs::is_new_tab_url(&tab.url) {
+        History::default()
+    } else {
+        history_of(c.state, tab, c.host.as_ref())
+    };
     let back = back_msgs(c.state, tab, c.host.back_to_new_tab(&tab.id));
     let mut out = Vec::new();
     for (id, direction, center, command) in [
@@ -196,7 +252,7 @@ fn address(bar: &Bar, tab: &Tab, side: f32) -> AnyElement {
     let c = bar.c;
     let empty = ardia_state::tabs::is_new_tab_url(&tab.url);
     let label: SharedString = if empty {
-        crate::i18n::t(NO_ADDRESS).into()
+        SharedString::new_static(crate::omnibox::view::arc::PLACEHOLDER)
     } else {
         page_host_label(&tab.url).into()
     };
@@ -209,32 +265,47 @@ fn address(bar: &Bar, tab: &Tab, side: f32) -> AnyElement {
     let selector = tab.id.clone();
     div()
         .absolute()
-        .left(px(side))
-        .right(px(side))
+        .left(px(side + LINK_ROOM))
+        .right(px(side + LINK_ROOM))
         .top_0()
         .bottom_0()
         .flex()
         .items_center()
         .justify_center()
-        .gap(px(LINK_GAP))
-        .when(!empty, |this| {
-            this.child(div().flex_none().child(page_button(bar, tab)))
-        })
         .child(
-            crate::primitives::tokens::typography::TextRole::BodyEmphasis
-                .apply(div())
-                .id(SharedString::from(format!("arc-pane-address:{selector}")))
-                .debug_selector(move || format!("arc-pane-address:{selector}"))
+            div()
+                .relative()
                 .min_w_0()
-                .truncate()
-                .px(px(ardia_theme::tokens::space::XS))
-                .rounded(px(ROW.field_button_radius))
-                .font_weight(gpui::FontWeight::NORMAL)
-                .text_color(bar.ink.secondary)
-                .hover(|style| style.bg(bar.ink.hover))
-                .cursor_pointer()
-                .on_click(send_all(c.emit, open))
-                .child(label),
+                .h(px(ROW.field_button))
+                .flex()
+                .items_center()
+                .when(!empty, |this| {
+                    this.child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .left(px(LINK_LEFT))
+                            .child(page_button(bar, tab)),
+                    )
+                })
+                .child(
+                    crate::primitives::tokens::typography::TextRole::BodyEmphasis
+                        .apply(div())
+                        .id(SharedString::from(format!("arc-pane-address:{selector}")))
+                        .debug_selector(move || format!("arc-pane-address:{selector}"))
+                        .min_w_0()
+                        .h_full()
+                        .flex()
+                        .items_center()
+                        .px(px(ADDRESS_PADDING))
+                        .rounded(px(ROW.field_button_radius))
+                        .font_weight(gpui::FontWeight::MEDIUM)
+                        .text_color(bar.ink.secondary)
+                        .hover(|style| style.bg(bar.ink.hover))
+                        .cursor_pointer()
+                        .on_click(send_all(c.emit, open))
+                        .child(div().min_w_0().truncate().child(label)),
+                ),
         )
         .into_any_element()
 }
@@ -249,6 +320,7 @@ fn site_controls(c: &Chrome, tab: &Tab, ink: ToolbarInk) -> AnyElement {
     div()
         .flex_none()
         .relative()
+        .mr(px(SITE_GAP))
         .child(crate::window::hover_hold::site_button_probe(
             c.window.id.as_str().to_owned(),
             false,
@@ -311,9 +383,12 @@ fn trailing(c: &Chrome, tab: &Tab, ink: ToolbarInk, parts: Parts) -> AnyElement 
 
 pub(super) fn bar(c: &Chrome, pane: &PaneBar) -> AnyElement {
     let ink = ink_from(c, pane.tab.map(|tab| tab.as_ref()), true);
+    let empty = pane
+        .tab
+        .is_some_and(|tab| ardia_state::tabs::is_new_tab_url(&tab.url));
     let ink = ToolbarInk {
-        icon: ink.secondary,
-        ..ink
+        fill: if empty { Some(empty_fill(c)) } else { ink.fill },
+        ..toned(ink)
     };
     let bar = Bar {
         c,
@@ -324,7 +399,7 @@ pub(super) fn bar(c: &Chrome, pane: &PaneBar) -> AnyElement {
     let sidebar_hidden = pane.row == PaneRow::Leading
         && c.state.auto_hides_tabs(c.window.id.as_str())
         && c.state.settings.show_sidebar_button;
-    let parts = parts(pane.width, pane.focused, sidebar_hidden);
+    let parts = parts(pane.width, pane.focused && !empty, sidebar_hidden);
     let key = pane
         .tab
         .map_or_else(|| c.window.id.to_string(), |tab| tab.id.to_string());

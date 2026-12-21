@@ -40,6 +40,13 @@ pub fn set_sidebar_hovered(
 fn sidebar_hovered(window_key: &str) -> bool {
     SIDEBAR_HOVERED.with_borrow(|set| set.contains(window_key))
 }
+
+pub fn sidebar_pointed(c: &Chrome) -> bool {
+    c.layout.peek.is_some()
+        || sidebar_hovered(c.window.id.as_str())
+        || crate::window::hover_hold::address_field_buttons_held(c)
+}
+
 pub const PADDING: f32 = ardia_theme::layout::sidebar::ROW_CONTENT_LEFT;
 pub const ACTION_GAP: f32 = ardia_theme::tokens::space::M;
 pub const FOLD_TITLES: (&str, &str) = ("Collapse Pinned Tabs", "Expand Pinned Tabs");
@@ -233,7 +240,8 @@ pub fn active_is_unpinned(c: &Chrome) -> bool {
 
 pub fn clear_divider(c: &Chrome, profile: &ardia_state::ProfileId, clearable: usize) -> AnyElement {
     let height = c.look.text_size.clear_divider_height();
-    let clear = c.state.settings.show_clear_button && clearable > 0;
+    let clear =
+        c.state.settings.show_clear_button && clearable > 0 && (!arc_rows() || sidebar_pointed(c));
     let tidy = offers_tidy(c);
     let pinned =
         !c.sections.pinned.is_empty() || crate::sidebar::live_folders::has_folders(c, profile);

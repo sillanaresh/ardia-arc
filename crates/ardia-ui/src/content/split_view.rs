@@ -1360,8 +1360,11 @@ pub fn card_fill(
 ) -> gpui::Stateful<gpui::Div> {
     let split = c.active.and_then(|tab| c.state.split_of(tab.id.as_str()));
     let Some(split) = split else {
-        return card.bg(fill);
+        return card
+            .bg(fill)
+            .shadow(crate::content::toolbar::arc_pane::page_shadow(c));
     };
+    let shadow = crate::content::toolbar::arc_pane::page_shadow(c);
     let radius = c.layout.frame.radius;
     let toolbar = c.layout.toolbar.max(0.0);
     let page_h = (rect.h - toolbar).max(0.0);
@@ -1383,6 +1386,7 @@ pub fn card_fill(
             .h(px(pane.h))
             .rounded(px(radius))
             .bg(fill)
+            .shadow(shadow.clone())
     }))
 }
 

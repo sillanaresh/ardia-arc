@@ -427,6 +427,39 @@ fn space_menu(c: &Chrome) -> Vec<MenuEntry> {
     arc_menu::arranged(entries, arc_menu::SPACE)
 }
 
+fn split_pair_menu(
+    c: &Chrome,
+    split: &ardia_state::splits::SplitView,
+    tab: &ardia_state::TabId,
+    targets: &[crate::sync_api::SendTarget],
+    extras: &crate::popovers::tab_menu_extras::TabExtras,
+) -> Vec<MenuEntry> {
+    let mut both = c.window.as_ref().clone();
+    both.chrome.selection = split.tab_ids();
+    let tabs = split
+        .tab_ids()
+        .iter()
+        .filter_map(|id| c.state.tab(id.as_str()))
+        .map(|each| {
+            let none = Default::default();
+            let extras = if each.id == *tab { extras } else { &none };
+            (
+                crate::sidebar::tab_row::shown_title(c, each).into(),
+                menu_items::tab_menu_full(c.state, c.window, &each.id, targets, extras),
+            )
+        })
+        .collect();
+    arc_menu::pair_menu(
+        split,
+        tab.as_str(),
+        arc_menu::Pair {
+            split: toolbar_menus::split_menu(c.state, &c.window.id, tab),
+            both: menu_items::tab_or_selection_full(c.state, &both, tab, targets, extras),
+            tabs,
+        },
+    )
+}
+
 pub fn menu_entries(c: &Chrome, target: &MenuTarget) -> Option<Vec<MenuEntry>> {
     let (state, window) = (c.state, c.window);
     Some(match target {
@@ -448,11 +481,18 @@ pub fn menu_entries(c: &Chrome, target: &MenuTarget) -> Option<Vec<MenuEntry>> {
                 .map(|t| tab_extras(c, t))
                 .unwrap_or_default();
             let selection = &window.chrome.selection;
-            let order = if selection.len() > 1 && selection.contains(tab) {
+            let several = selection.len() > 1 && selection.contains(tab);
+            let order = if several {
                 arc_menu::TABS
             } else {
                 arc_menu::TAB
             };
+            if arc_menu::enabled()
+                && !several
+                && let Some(split) = state.split_of(tab.as_str())
+            {
+                return Some(split_pair_menu(c, split, tab, &targets, &extras));
+            }
             arc_menu::arranged(
                 menu_items::tab_or_selection_full(state, window, tab, &targets, &extras),
                 order,
@@ -500,6 +540,7 @@ pub fn menu_entries(c: &Chrome, target: &MenuTarget) -> Option<Vec<MenuEntry>> {
         }
         MenuTarget::NewTab if arc_menu::enabled() => space_menu(c),
         MenuTarget::NewTab => sidebar_items(c),
+        MenuTarget::Create => new_card::entries(c),
         MenuTarget::SidebarOverflow | MenuTarget::StripOverflow => {
             let devices = c
                 .host
@@ -520,7 +561,14 @@ pub fn menu_entries(c: &Chrome, target: &MenuTarget) -> Option<Vec<MenuEntry>> {
         MenuTarget::Reload(tab) => {
             toolbar_menus::reload_menu(state, tab, crate::site::menus::reload_blocker(c, tab))
         }
-        MenuTarget::SplitPane(tab) => toolbar_menus::split_menu(state, &window.id, tab),
+        MenuTarget::SplitPane(tab) => {
+            let entries = toolbar_menus::split_menu(state, &window.id, tab);
+            if arc_menu::enabled() {
+                arc_menu::ordered(entries, arc_menu::SPLIT_BUTTON)
+            } else {
+                entries
+            }
+        }
         MenuTarget::PaneToolbar(menu) => toolbar_menus::pane_toolbar_menu(c, menu),
         MenuTarget::UrlBar(tab, paste) => toolbar_menus::url_bar_menu(state, tab, paste.as_ref()),
         MenuTarget::DownloadsButton => {
@@ -803,12 +851,16 @@ pub fn entries_menu_with(
     placed_menu(c, id.into(), entries.into(), at, takes_focus, None)
 }
 
+pub mod new_card;
 mod slots;
 pub(crate) use slots::customized;
 use slots::placed_menu;
 
 pub fn takes_keyboard_focus(target: &MenuTarget) -> bool {
-    matches!(target, MenuTarget::App | MenuTarget::PaneToolbar(_))
+    matches!(
+        target,
+        MenuTarget::App | MenuTarget::PaneToolbar(_) | MenuTarget::Create
+    )
 }
 
 struct CachedMenu {
@@ -903,6 +955,9 @@ pub fn context_menu_cached(
     target: &MenuTarget,
     at: Point<Pixels>,
 ) -> AnyElement {
+    if *target == MenuTarget::Create {
+        return new_card::layer(c);
+    }
     if reads_outside_state(target) {
         return context_menu(c, target, at);
     }
@@ -1142,6 +1197,25 @@ struct MenuKeys {
     submenu_pointer: Option<(usize, SharedString, Point<Pixels>)>,
     pending_hover: Option<PendingHover>,
     sub_bounds: Vec<Bounds<Pixels>>,
+}
+
+impl MenuKeys {
+    fn new(cx: &mut App) -> Self {
+        MenuKeys {
+            focus: cx.focus_handle(),
+            stock: cx.focus_handle(),
+            path: Vec::new(),
+            focused: false,
+            blur: None,
+            scrolls: Vec::new(),
+            still: None,
+            aim: None,
+            aim_generation: 0,
+            submenu_pointer: None,
+            pending_hover: None,
+            sub_bounds: Vec::new(),
+        }
+    }
 }
 
 fn clear_aim(keys: &mut MenuKeys) {
@@ -1538,20 +1612,7 @@ impl RenderOnce for MenuList {
         let keys = window.use_keyed_state(
             ElementId::Name(SharedString::from(format!("{}:keys", self.id))),
             cx,
-            |_, cx| MenuKeys {
-                focus: cx.focus_handle(),
-                stock: cx.focus_handle(),
-                path: Vec::new(),
-                focused: false,
-                blur: None,
-                scrolls: Vec::new(),
-                still: None,
-                aim: None,
-                aim_generation: 0,
-                submenu_pointer: None,
-                pending_hover: None,
-                sub_bounds: Vec::new(),
-            },
+            |_, cx| MenuKeys::new(cx),
         );
         if !scrolls_match(&keys.read(cx).scrolls, &path) {
             keys.update(cx, |keys, _| sync_scrolls(&mut keys.scrolls, &path));

@@ -3,6 +3,7 @@ mod input;
 use std::collections::{HashMap, HashSet};
 
 use crate::HostCommand;
+use crate::content::toolbar::arc_pane;
 use crate::scale::px;
 use ardia_state::omnibox::suggest::Suggestion;
 use ardia_state::tabs::Tab;
@@ -35,6 +36,14 @@ pub const LIST_GAP: f32 = ardia_theme::tokens::space::S;
 pub const SUGGESTED_TABS: usize = 5;
 pub const TITLE: &str = "Add a tab to this Split View";
 pub const SEARCH_PLACEHOLDER: &str = "Search or Ask a Question";
+
+fn search_placeholder() -> &'static str {
+    if arc_pane::enabled() {
+        crate::omnibox::view::arc::PLACEHOLDER
+    } else {
+        SEARCH_PLACEHOLDER
+    }
+}
 
 thread_local! {
     static ESCAPE: std::cell::Cell<HeldEscape> = const { std::cell::Cell::new(HeldEscape::RELEASED) };
@@ -244,7 +253,7 @@ impl BrowserWindowView {
                     cx,
                 );
                 panel.input.update(cx, |input, cx| {
-                    input.set_placeholder(SEARCH_PLACEHOLDER, cx)
+                    input.set_placeholder(search_placeholder(), cx)
                 });
                 let tab = id.clone();
                 let sub =
@@ -471,7 +480,7 @@ impl BrowserWindowView {
                 pane.panel.reset_typed();
                 pane.panel.input.update(cx, |input, cx| {
                     input.set_text("", false, cx);
-                    input.set_placeholder(SEARCH_PLACEHOLDER, cx);
+                    input.set_placeholder(search_placeholder(), cx);
                 });
             }
         } else if self.state.split_of(tab.as_str()).is_some() {
@@ -662,7 +671,7 @@ pub fn split_empty_state(
             .mx(px(space::S))
             .px(px(space::ML))
             .rounded(px(ardia_theme::tokens::radius::control()))
-            .bg(p.row_hover)
+            .when(!arc_pane::enabled(), |field| field.bg(p.row_hover))
             .flex()
             .items_center()
             .gap(px(space::M))
@@ -680,7 +689,7 @@ pub fn split_empty_state(
             RowSpec {
                 id: "split-empty-search".into(),
                 leading: glyph_box(Icon::Search, 13., p.text_secondary),
-                label: SEARCH_PLACEHOLDER.to_owned(),
+                label: search_placeholder().to_owned(),
                 detail: None,
                 secondary: true,
                 highlighted: false,
@@ -715,8 +724,13 @@ pub fn split_empty_state(
             .iter()
             .filter_map(|id| c.state.tab(id.as_str()))
             .map(|t| {
-                let label = tab_label(t);
-                let detail = (!t.title.is_empty() && t.title != label).then(|| t.title.clone());
+                let (label, detail) = if arc_pane::shown(c.layout) {
+                    (crate::sidebar::tab_row::shown_title(c, t), None)
+                } else {
+                    let label = tab_label(t);
+                    let detail = (!t.title.is_empty() && t.title != label).then(|| t.title.clone());
+                    (label, detail)
+                };
                 row(
                     c,
                     RowSpec {
@@ -735,6 +749,7 @@ pub fn split_empty_state(
     };
     let has_rows = !list.is_empty();
     let radius = ardia_theme::tokens::radius::card();
+    let arc = arc_pane::shown(c.layout);
     div()
         .id(SharedString::from(format!("split-empty:{}", tab.id)))
         .debug_selector(|| "split-empty".into())
@@ -743,6 +758,7 @@ pub fn split_empty_state(
         .items_center()
         .justify_center()
         .p(px(PANE_PADDING))
+        .when(arc, |pane| pane.bg(arc_pane::empty_fill(c)))
         .child(
             p.command_panel("split-empty-panel", radius)
                 .debug_selector(|| "split-empty-panel".into())
@@ -761,14 +777,16 @@ pub fn split_empty_state(
                 .text_color(p.text)
                 .flex()
                 .flex_col()
-                .child(
-                    crate::primitives::tokens::typography::TextRole::Label
-                        .apply(div())
-                        .px(px(space::XL))
-                        .pt(px(space::XS))
-                        .pb(px(space::ML))
-                        .child(TITLE),
-                )
+                .when(!arc, |panel| {
+                    panel.child(
+                        crate::primitives::tokens::typography::TextRole::Label
+                            .apply(div())
+                            .px(px(space::XL))
+                            .pt(px(space::XS))
+                            .pb(px(space::ML))
+                            .child(TITLE),
+                    )
+                })
                 .child(search)
                 .when(has_rows, |this| this.child(div().h(px(LIST_GAP))))
                 .children(list),

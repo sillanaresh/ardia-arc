@@ -342,6 +342,7 @@ pub fn pane_controls(
         .split_of(tab.id.as_str())
         .is_some_and(|split| split.orientation == ardia_state::model::Orientation::Vertical);
     let folded = look.overflow.folded.is_some();
+    let arc = super::arc_pane::shown(c.layout);
     let (glyph, title, color): (_, SharedString, _) = match look.overflow.folded {
         Some(capture) if capture.any() => (
             capture_icon(capture.camera, capture.screen),
@@ -353,10 +354,17 @@ pub fn pane_controls(
             c.p.destructive,
         ),
         Some(_) => (Icon::Ellipsis, "Pane Actions".into(), ink.icon),
+        None if arc && vertical => (Icon::SplitSquareVertical, "Split View".into(), ink.icon),
+        None if arc => (Icon::SplitSquare, "Split View".into(), ink.icon),
         None if vertical => (Icon::SplitVertical, "Split View".into(), ink.icon),
         None => (Icon::Split, "Split View".into(), ink.icon),
     };
     let glyph_size = toolbar::GLYPH.min(look.square);
+    let split_glyph_size = if arc && !folded {
+        super::arc_pane::SPLIT_GLYPH
+    } else {
+        glyph_size
+    };
     let split_emit = c.emit.clone();
     let menu = if folded
         || look.overflow.buttons.unwrap_or_default() != FieldButtons::default()
@@ -426,7 +434,7 @@ pub fn pane_controls(
                 cx,
             )
         })
-        .child(icon(glyph, glyph_size, color))
+        .child(icon(glyph, split_glyph_size, color))
         .into_any_element();
     let close = (!folded).then(|| {
         div()
