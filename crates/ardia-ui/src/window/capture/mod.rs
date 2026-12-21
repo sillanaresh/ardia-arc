@@ -7,7 +7,9 @@ mod overlay;
 pub use model::{
     CaptureLookup, CaptureMsg, CapturePress, CaptureRect, CaptureShown, DRAG_SLOP, SMALLEST_DRAG,
 };
-pub use overlay::{CAPTURE_HINT, CaptureScene, LensScene, capture_block_hint_on};
+pub use overlay::{CAPTURE_HINT, CaptureHint, CaptureScene, LensScene, capture_block_hint_on};
+
+pub const DRAG_PART: &str = "dragCapture";
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -35,6 +37,7 @@ pub struct CaptureUi {
     refreshes: model::Refreshes,
     painted: Option<Painted>,
     blocks: blocks::Blocks,
+    swapped: bool,
     lens: lens::LensSpring,
     aimed: Option<Option<CaptureRect>>,
     label: Option<String>,
@@ -52,6 +55,7 @@ impl CaptureUi {
             refreshes: model::Refreshes::default(),
             painted: None,
             blocks: blocks::Blocks::default(),
+            swapped: false,
             lens: lens::LensSpring::default(),
             aimed: None,
             label: None,
@@ -62,10 +66,21 @@ impl CaptureUi {
 
     fn forget_blocks(&mut self) {
         self.blocks = self.blocks.fresh();
+        self.swapped = false;
         self.lens = lens::LensSpring::default();
         self.aimed = None;
         self.label = None;
         self.lookup_timer = None;
+    }
+
+    fn picks_blocks(&self) -> bool {
+        ardia_theme::theme_look::shows(DRAG_PART) == self.swapped
+    }
+
+    fn swap(&mut self) {
+        let swapped = !self.swapped;
+        self.forget_blocks();
+        self.swapped = swapped;
     }
 
     pub fn focus(&self) -> &FocusHandle {
@@ -169,7 +184,13 @@ impl BrowserWindowView {
             pane,
             picture,
             lens,
-            blocks_hint: self.capture.blocks.outlines_blocks(),
+            hint: if !self.capture.picks_blocks() {
+                CaptureHint::DragFirst
+            } else if self.capture.blocks.outlines_blocks() {
+                CaptureHint::Blocks
+            } else {
+                CaptureHint::Drag
+            },
         })
     }
 
@@ -292,7 +313,7 @@ impl BrowserWindowView {
                 self.capture.ending = true;
                 self.capture.lookup_timer = None;
             }
-        } else {
+        } else if self.capture.picks_blocks() {
             if press.dragging {
                 self.capture.blocks.drop_lens();
             }

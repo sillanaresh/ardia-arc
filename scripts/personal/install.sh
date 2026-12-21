@@ -82,7 +82,7 @@ theme = {
         "iconDisabled": "rgba(0,0,0,0.27)",
     },
     "metrics": {"rowHeight": 36, "rowGap": 5, "sidebarWidth": 228},
-    "layout": {"show": ["spaceName", "arcFolders", "arcCommandBar", "arcFieldButtons", "arcRows", "arcToolbar", "arcToast", "utilityBelt"]},
+    "layout": {"show": ["spaceName", "arcFolders", "arcCommandBar", "arcFieldButtons", "arcRows", "arcToolbar", "arcToast", "utilityBelt", "dragCapture"]},
 }
 with open(os.path.join(config, "themes", "arc.json"), "w") as f:
     json.dump(theme, f, indent=2)

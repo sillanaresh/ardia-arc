@@ -78,6 +78,7 @@ pub struct SiteUi {
     zoom_target: Option<TabId>,
     pub zoom_hovered: bool,
     pub selection_shown: Option<(TabId, model::PageSelection)>,
+    pub selection_highlighted: Option<bool>,
     seen: RefCell<HashMap<String, Instant>>,
     refreshed: RefCell<Option<TabId>>,
     featured: RefCell<Option<(TabId, Vec<&'static str>)>>,
@@ -202,6 +203,7 @@ impl SiteUi {
             SiteMsg::Answer(
                 _,
                 SiteAnswer::SearchSelection { .. }
+                | SiteAnswer::HighlightSelection
                 | SiteAnswer::DismissSelection
                 | SiteAnswer::Popups(_),
             ) => return SiteStep::Window(msg),
@@ -317,6 +319,11 @@ impl BrowserWindowView {
                 let mode = selection_open_mode(*platform, *shift, *alt);
                 crate::pages::bookmarks::open::open_url(&self.host, &self.window_id, &url, mode);
                 return;
+            }
+            SiteAnswer::HighlightSelection => {
+                self.site.selection_shown = None;
+                self.site.selection_timer = None;
+                self.highlight_selection(self.active_tab(), window, cx);
             }
             SiteAnswer::DismissSelection => {
                 if self.site.selection_shown.take().is_some() {
@@ -441,6 +448,8 @@ impl BrowserWindowView {
                 .await;
             let _ = view.update(cx, |view, cx| {
                 view.site.selection_timer = None;
+                view.site.selection_highlighted =
+                    view.host.selection_highlighted(&tab, &selection.text);
                 view.site.selection_shown = Some((tab, selection));
                 cx.notify();
             });

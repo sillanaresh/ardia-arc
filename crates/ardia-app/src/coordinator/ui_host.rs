@@ -564,6 +564,10 @@ impl UiHost for AppCoordinator {
         self.page_markdown_of(&tab_id)
     }
 
+    fn selection_highlighted(&self, tab_id: &TabId, text: &str) -> Option<bool> {
+        self.selection_highlighted_in(tab_id, text)
+    }
+
     fn highlight_selection(
         &self,
         tab_id: TabId,

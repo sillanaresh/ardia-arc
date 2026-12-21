@@ -702,6 +702,11 @@ pub trait UiHost: Send + Sync + 'static {
         reply
     }
 
+    fn selection_highlighted(&self, tab_id: &TabId, text: &str) -> Option<bool> {
+        let _ = (tab_id, text);
+        None
+    }
+
     fn highlight_selection(
         &self,
         tab_id: TabId,

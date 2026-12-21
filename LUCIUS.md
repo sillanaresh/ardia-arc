@@ -17,7 +17,7 @@ There are two kinds of update, and both arrive the same way:
 
 To update, open this repository in a coding agent and say "update Lucius". The agent merges, builds and tests. The new version then waits until you close Lucius, and goes in by itself. Open Lucius again and you are on the new one. If you restart your Mac before closing Lucius, ask the agent to install again.
 
-Lucius tells you when a security update is due. Once a day it checks which Chromium version Ardia uses. When Ardia has a newer one, the Update button appears at the bottom of the sidebar. Press it to read what to do. It doesn't install anything by itself, and it stays away for three days after you press it.
+Lucius tells you when there is something to bring in. Once a day it checks two things: which Chromium version Ardia uses, and whether Ardia has released a new version. When there is a newer one of either, the Update button appears at the bottom of the sidebar. Press it to read what to do. It doesn't install anything by itself. After you press it, it stays away for three days for a security update and a week for a new Ardia version.
 
 Lucius can only follow Ardia. When Chrome has a fix that Ardia hasn't taken yet, the button doesn't appear, because there is nothing to bring in.
 
@@ -50,7 +50,7 @@ You don't need to remember any shortcut. Move the pointer to the right edge of t
 | Snooze Tab: close a tab and have it come back later | Right-click a tab |
 | Auto Reload: reload a tab every few minutes | Right-click a tab |
 | Watch for Changes: get a notification when a page or a price changes | Right-click a tab |
-| Highlights: mark text that stays marked when you return | Select the text first, then use Highlight Text in the Utility Belt or ⌃⌘H. Do the same again to remove it |
+| Highlights: mark text that stays marked when you return | Select the text and press Highlight in the bubble above it. To remove one, click the yellow text and press Remove Highlight. Highlight Text in the Utility Belt and ⌃⌘H do both as well |
 | Search your highlights | Type `hl` and a space in the command bar |
 | Copy Highlights | Command bar |
 | Copy Page as Markdown: copy a clean version of a page for notes or an AI chat | Command bar |
@@ -64,7 +64,7 @@ You don't need to remember any shortcut. Move the pointer to the right edge of t
 | Copy the links of all open tabs | Sidebar menu, or the command bar |
 | Duplicate a tab in an incognito window | Right-click a tab and hold ⌥ |
 | Ask Alfred: ask questions about the page you are on, or several tabs together | Utility Belt, ⌥⌘A, or the command bar |
-| Forgotten links: links that you saved and haven't opened for three days | The Utility Belt or the command bar lists all of them. Up to three a day also show under your tabs in the sidebar |
+| Forgotten links: links that you saved and haven't opened for three days | The Utility Belt or the command bar lists all of them |
 
 ### Alfred and Forgotten links
 
@@ -92,7 +92,7 @@ Answers can hold headings, nested lists, tick boxes, tables, coloured code with 
 - The ⋯ button opens Alfred's settings: which services can answer, the OpenRouter key, and a short note about you, so you can ask things like "Does this job suit me?"
 - Chats are not saved. They go away when you press New chat or quit.
 
-**Forgotten links** looks in a folder named random, later, read later, to read, reading list, reading, saved, save for later or links. Click it in the Utility Belt to see every link there that you haven't opened for three days, oldest first, in Alfred's panel. If there are none, the panel says why. A small card under your tabs also brings back up to three a day. A link you don't open from the card waits a week before the card shows it again. Hide puts the card away until tomorrow.
+**Forgotten links** looks in a folder named random, later, read later, to read, reading list, reading, saved, save for later or links. Click it in the Utility Belt to see every link there that you haven't opened for three days, oldest first, in Alfred's panel. There is no upper limit, so a link from six months ago is still there. It leaves the list when you open it or take it out of the folder. If there are none, the panel says why.
 
 ### Name, icon and windows
 

@@ -543,6 +543,7 @@ pub enum SiteAnswer {
     },
     TranslateTo(String),
     ToggleTranslation,
+    HighlightSelection,
     DismissSelection,
 }
 

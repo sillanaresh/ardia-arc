@@ -22,6 +22,8 @@ use super::model::{CaptureMsg, CaptureRect};
 use super::pane_points;
 
 pub const CAPTURE_HINT: &str = "Drag to capture \u{b7} Esc to cancel";
+pub const CAPTURE_DRAG_FIRST_HINT: &str =
+    "Drag to capture \u{b7} Space to pick a part of the page \u{b7} Esc to cancel";
 pub const CAPTURE_BLOCK_HINT_MAC: &str = "Click or drag to capture \u{b7} \u{2318}-scroll for a bigger or smaller block \u{b7} Esc to cancel";
 pub const CAPTURE_BLOCK_HINT_CTRL: &str = "Click or drag to capture \u{b7} Ctrl-scroll for a bigger or smaller block \u{b7} Esc to cancel";
 
@@ -49,7 +51,14 @@ pub struct CaptureScene {
     pub pane: Rect,
     pub picture: Arc<RenderImage>,
     pub lens: Option<LensScene>,
-    pub blocks_hint: bool,
+    pub hint: CaptureHint,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CaptureHint {
+    Drag,
+    DragFirst,
+    Blocks,
 }
 
 fn page_px(points: f32) -> gpui::Pixels {
@@ -126,7 +135,7 @@ impl BrowserWindowView {
                 c,
             ))
             .children(scene.lens.map(|shown| lens(c, &scene.picture, shown, size)))
-            .child(hint(c, scene.blocks_hint))
+            .child(hint(c, scene.hint))
             .child(input_tracker(pane, cx))
             .into_any_element()
     }
@@ -225,7 +234,7 @@ fn size_badge(c: &Chrome, rect: CaptureRect, pane: (f32, f32), label: String) ->
         .into_any_element()
 }
 
-fn hint(c: &Chrome, blocks: bool) -> AnyElement {
+fn hint(c: &Chrome, hint: CaptureHint) -> AnyElement {
     div()
         .absolute()
         .top(px(HINT_TOP))
@@ -233,12 +242,9 @@ fn hint(c: &Chrome, blocks: bool) -> AnyElement {
         .right_0()
         .flex()
         .justify_center()
-        .debug_selector(move || {
-            if blocks {
-                "capture-hint:blocks".into()
-            } else {
-                "capture-hint:drag".into()
-            }
+        .debug_selector(move || match hint {
+            CaptureHint::Blocks => "capture-hint:blocks".into(),
+            CaptureHint::Drag | CaptureHint::DragFirst => "capture-hint:drag".into(),
         })
         .child(
             hud_plate(HudShape::Capsule, NOTICE_HEIGHT, c.look.dark).child(
@@ -251,10 +257,12 @@ fn hint(c: &Chrome, blocks: bool) -> AnyElement {
                     .items_center()
                     .text_color(c.p.text)
                     .whitespace_nowrap()
-                    .child(if blocks {
-                        capture_block_hint_on(ardia_state::shortcuts::Platform::current())
-                    } else {
-                        CAPTURE_HINT
+                    .child(match hint {
+                        CaptureHint::Blocks => {
+                            capture_block_hint_on(ardia_state::shortcuts::Platform::current())
+                        }
+                        CaptureHint::DragFirst => CAPTURE_DRAG_FIRST_HINT,
+                        CaptureHint::Drag => CAPTURE_HINT,
                     }),
             ),
         )

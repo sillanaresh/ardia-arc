@@ -654,6 +654,39 @@ fn selection_search_bar_appears_after_its_delay(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn the_selection_bar_highlights_the_text_and_lets_go_of_it(cx: &mut TestAppContext) {
+    let (browser, tab) = web_browser(cx);
+    let select = |cx: &mut TestAppContext| {
+        browser.host.set_page_selection(
+            tab.clone(),
+            Some(PageSelection {
+                text: "rust gpui".into(),
+                rect: SelectionRect {
+                    x: 200.0,
+                    y: 200.0,
+                    width: 80.0,
+                    height: 16.0,
+                },
+            }),
+        );
+        send(&browser, cx, Msg::Site(SiteMsg::SelectionChanged));
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(200));
+        cx.run_until_parked();
+        browser.redraw(cx);
+    };
+    select(cx);
+    assert!(browser.bounds(cx, "selection-highlight").is_none());
+    browser.host.offer_highlight(tab.clone(), false);
+    browser.host.set_page_selection(tab.clone(), None);
+    send(&browser, cx, Msg::Site(SiteMsg::SelectionChanged));
+    select(cx);
+    browser.click(cx, "selection-highlight");
+    assert!(browser.bounds(cx, "selection-bar").is_none());
+    assert!(answers(&browser).contains(&SiteAnswer::HighlightSelection));
+}
+
+#[gpui::test]
 fn scrolling_over_the_selection_search_bar_dismisses_it(cx: &mut TestAppContext) {
     let (browser, tab) = web_browser(cx);
     browser.host.set_page_selection(

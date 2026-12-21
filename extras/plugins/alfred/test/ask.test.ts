@@ -4,7 +4,7 @@ import { LineSplitter, MOST_PAGE_CHARACTERS, argumentsFor, hear, inputLine, mode
 import { chatOnlyList, codexArguments, codexModels, codexProblem, hearCodex, tomlText } from "../src/codex.ts";
 import { chatBody, freeModels, hearOpenRouter, openRouterProblem } from "../src/openrouter.ts";
 import { effortFor } from "../src/service.ts";
-import { DAY_MS, dayOf, forgotten, keepsLinks, remembered, since } from "../src/pick.ts";
+import { DAY_MS, keepsLinks, since, unopened } from "../src/pick.ts";
 
 test("Claude Code is given no tools, files or saved setup", () => {
   const args = argumentsFor("claude-haiku-5-5", "Be brief.", "high");
@@ -60,18 +60,9 @@ test("Claude Code's lines become words, limits and problems", () => {
 const now = new Date("2026-12-20T12:00:00");
 const saved = (id: string, days: number) => ({ id, url: `https://${id}.example/`, title: id, favicon: null, lastActiveAt: now.getTime() - days * DAY_MS });
 
-test("the oldest links come back first, stay for the day, then rest for a week", () => {
-  const tabs = [saved("a", 5), saved("b", 40), saved("c", 9), saved("d", 1), saved("e", 20)];
-  const first = forgotten(tabs, {}, now);
-  assert.deepEqual(first.map((tab) => tab.id), ["b", "e", "c"]);
-  const shown = remembered({ gone: 1 }, first, tabs, now);
-  assert.deepEqual(Object.keys(shown).sort(), ["b", "c", "e"]);
-  assert.deepEqual(forgotten(tabs, shown, now).map((tab) => tab.id), ["b", "e", "c"]);
-  const opened = tabs.map((tab) => (tab.id === "b" ? { ...tab, lastActiveAt: now.getTime() } : tab));
-  assert.deepEqual(forgotten(opened, shown, now).map((tab) => tab.id), ["e", "c"]);
-  const tomorrow = new Date(now.getTime() + DAY_MS);
-  assert.deepEqual(forgotten(tabs, shown, tomorrow).map((tab) => tab.id), ["a"]);
-  assert.equal(dayOf(new Date("2026-12-21T02:00:00")), dayOf(now));
+test("saved links not opened for three days come back, the oldest first", () => {
+  const tabs = [saved("a", 5), saved("b", 180), saved("c", 3), saved("d", 1), { ...saved("e", 20), url: "ardia://settings" }];
+  assert.deepEqual(unopened(tabs, now).map((tab) => tab.id), ["b", "a", "c"]);
 });
 
 test("folders are known by name", () => {

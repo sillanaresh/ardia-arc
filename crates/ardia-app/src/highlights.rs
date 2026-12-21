@@ -23,6 +23,7 @@ const MOST_ROWS: usize = 8;
 const ROW_CHARACTERS: usize = 140;
 const WHOLE_FRAGMENT_CHARACTERS: usize = 80;
 const FRAGMENT_EDGE_WORDS: usize = 4;
+const LEAST_PART_CHARACTERS: usize = 12;
 const LATE_CONTENT: Duration = Duration::from_millis(1500);
 pub const PROVIDER_ID: &str = "hook:ardia.highlights";
 const PROVIDER_TITLE: &str = "Highlights";
@@ -183,6 +184,20 @@ impl Book {
             self.pages.remove(key);
         }
         changed
+    }
+
+    pub fn holds(&self, key: &str, text: &str) -> bool {
+        let solid = |text: &str| text.split_whitespace().collect::<String>();
+        let inside = |part: &str, whole: &str| {
+            part.chars().count() >= LEAST_PART_CHARACTERS && whole.contains(part)
+        };
+        let text = solid(text);
+        self.pages.get(key).is_some_and(|page| {
+            page.quotes
+                .iter()
+                .map(|quote| solid(&quote.text))
+                .any(|quote| quote == text || inside(&text, &quote) || inside(&quote, &text))
+        })
     }
 
     pub fn has_any(&self, profile: &str) -> bool {
@@ -384,6 +399,11 @@ impl AppCoordinator {
             }
             ardia_telemetry::counts::count("highlights_restored");
         });
+    }
+
+    pub(crate) fn selection_highlighted_in(&self, tab: &TabId, text: &str) -> Option<bool> {
+        let key = self.highlight_page_key(tab)?;
+        Some(self.highlight_shelf().with(|book| book.holds(&key, text)))
     }
 
     pub(crate) fn highlight_selection_of(
@@ -640,6 +660,23 @@ mod tests {
         assert_eq!(kept.suffix.chars().count(), MOST_AROUND_CHARACTERS);
         assert!(usable(quote("1", "   ", 0)).is_none());
         assert!(usable(quote("1", &"x".repeat(MOST_QUOTE_CHARACTERS + 1), 0)).is_none());
+    }
+
+    #[test]
+    fn a_selection_is_known_as_a_highlight_when_it_is_one_or_a_real_part_of_one() {
+        let url = "https://a.example/page";
+        let key = page_key("main", url).unwrap();
+        let mut book = Book::default();
+        let quote = Quote {
+            text: "Wrens are a family of small brown birds".into(),
+            ..Quote::default()
+        };
+        assert!(book.add("main", url, "Wren", quote));
+        assert!(book.holds(&key, " Wrens are a\nfamily of small brown  birds"));
+        assert!(book.holds(&key, "family of small brown"));
+        assert!(book.holds(&key, "Wrens are a family of small brown birds. They sing"));
+        assert!(!book.holds(&key, "small"));
+        assert!(!book.holds("other", "family of small brown"));
     }
 
     #[test]

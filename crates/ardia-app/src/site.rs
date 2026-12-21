@@ -957,7 +957,9 @@ impl AppCoordinator {
             SiteAnswer::NeverTranslate(never) => {
                 self.with_arc(|me| me.set_never_translate(&tab, never))
             }
-            SiteAnswer::SearchSelection { .. } | SiteAnswer::DismissSelection => {
+            SiteAnswer::SearchSelection { .. }
+            | SiteAnswer::HighlightSelection
+            | SiteAnswer::DismissSelection => {
                 self.bridge.lock().site.selections.remove(&tab);
             }
         }

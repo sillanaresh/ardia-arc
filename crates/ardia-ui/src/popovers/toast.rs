@@ -962,7 +962,7 @@ fn toast_card(
     let p = *c.p;
     let actions = chips(c, toast, focusable);
     let hold = c.ui.toast_hold;
-    let arc_pill = arc_toast::styled(toast) && !c.look.dark;
+    let arc_pill = arc_toast::styled(toast) && fits_capsule(toast, Some(room));
     let (pose, scale) = match departing {
         Some(pose) => (pose, 1.0),
         None => {

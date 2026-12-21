@@ -5,7 +5,7 @@ use gpui::{Context, KeyDownEvent, MouseMoveEvent, RenderImage, Window};
 use super::blocks::{LOOKUP_TIMEOUT, Outcome};
 use super::model::{CaptureRect, size_label};
 use super::overlay::{LENS_PADDING, LensScene, RING};
-use super::{page_point, pane_points};
+use super::{DRAG_PART, page_point, pane_points};
 use crate::window::browser_window::BrowserWindowView;
 use crate::window::layout::Rect;
 
@@ -58,7 +58,7 @@ impl BrowserWindowView {
     ) {
         let pointer = (!self.pointer_exited)
             .then(|| page_point(pane, window.mouse_position()))
-            .filter(|point| inside(pane, *point));
+            .filter(|point| self.capture.picks_blocks() && inside(pane, *point));
         let viewport = (pane.x, pane.y, pane.w, pane.h);
         let outcome = self.capture.blocks.sync(viewport, frame, ready, pointer);
         self.apply_blocks(outcome, cx);
@@ -130,7 +130,10 @@ impl BrowserWindowView {
         event: &MouseMoveEvent,
         cx: &mut Context<Self>,
     ) {
-        if self.capture.press.is_some() || event.pressed_button.is_some() {
+        if !self.capture.picks_blocks()
+            || self.capture.press.is_some()
+            || event.pressed_button.is_some()
+        {
             return;
         }
         let point = page_point(pane, event.position);
@@ -167,6 +170,9 @@ impl BrowserWindowView {
             return;
         }
         match event.keystroke.key.as_str() {
+            "space" if ardia_theme::theme_look::shows(DRAG_PART) => {
+                self.capture.swap();
+            }
             "up" => {
                 self.capture.blocks.step(true);
             }

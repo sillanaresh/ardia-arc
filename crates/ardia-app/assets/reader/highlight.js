@@ -128,6 +128,17 @@
     }
     return best < 0 ? null : rangeOf(book, best, best + quote.text.length);
   };
+  const holds = (range, x, y) =>
+    [...range.getClientRects()].some((box) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom);
+  const choose = (event) => {
+    const selection = getSelection();
+    if (event.button !== 0 || !selection || !selection.isCollapsed) return;
+    if (event.target.closest?.("a, button, input, textarea, select, label, summary, [contenteditable]")) return;
+    const hit = window.__ardiaHighlightRanges.find((range) => holds(range, event.clientX, event.clientY));
+    if (!hit) return;
+    selection.removeAllRanges();
+    selection.addRange(hit.cloneRange());
+  };
   const paint = (ranges) => {
     if (typeof CSS === "undefined" || !CSS.highlights || typeof Highlight === "undefined") return false;
     if (!window.__ardiaHighlightSheet) {
@@ -139,6 +150,8 @@
     if (!document.adoptedStyleSheets.includes(sheet)) {
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     }
+    if (!window.__ardiaHighlightRanges) window.addEventListener("click", choose, true);
+    window.__ardiaHighlightRanges = ranges;
     if (ranges.length) {
       CSS.highlights.set(NAME, new Highlight(...ranges));
     } else {
@@ -169,6 +182,7 @@
   if (touched.length) {
     const kept = items.filter((item) => item.range && !touched.includes(item));
     paint(kept.map((item) => item.range));
+    selection.removeAllRanges();
     return answer({ status: "removed", ids: touched.map((item) => item.quote.id) });
   }
   let first = -1;

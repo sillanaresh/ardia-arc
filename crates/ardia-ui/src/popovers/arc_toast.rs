@@ -1,15 +1,11 @@
-use ardia_state::windows::Toast;
-use gpui::{
-    FontWeight, IntoElement, ParentElement, SharedString, Styled, div, linear_color_stop,
-    linear_gradient, prelude::*,
-};
+use ardia_state::windows::{Toast, ToastKind};
+use gpui::{FontWeight, IntoElement, ParentElement, SharedString, Styled, div, prelude::*};
 
 use crate::content::web_slot::{PageHoleShell, page_hole_shell};
 use crate::msg::Msg;
-use crate::popovers::toast::COPIED_ICON;
+use crate::popovers::toast::{COPIED_ICON, fits_capsule};
 use crate::primitives::controls::{IconButton, shadow};
 use crate::primitives::icons::Icon;
-use crate::primitives::theme_bridge::hsla;
 use crate::scale::px;
 use crate::window::chrome::Chrome;
 use crate::window::layout::{ChromeLayout, Rect};
@@ -20,24 +16,20 @@ pub const TOP: f32 = 8.5;
 pub const HEIGHT: f32 = 47.0;
 pub const RADIUS: f32 = 12.0;
 pub const HAIRLINE: f32 = 0.5;
+const LINE_INK: f32 = 0.14;
+const BUTTON_INK: f32 = 0.05;
+const DARK_FILL: f32 = 0.17;
 pub const PAD_LEFT: f32 = 11.5;
 pub const PAD_RIGHT: f32 = 11.25;
+const PAD_ALONE: f32 = 16.0;
 pub const GAP: f32 = 10.0;
 pub const FONT: f32 = 14.0;
-pub const BORDER_INK: f32 = 0.35;
-const TINT_MIX: f32 = 0.3;
-pub const TOP_SATURATION: f32 = 0.206;
-pub const TOP_VALUE: f32 = 0.933;
-pub const BOTTOM_SATURATION: f32 = 0.255;
-pub const BOTTOM_VALUE: f32 = 0.906;
 pub const SHADOW_INK: f32 = 0.18;
 pub const SHADOW_Y: f32 = 4.0;
 pub const SHADOW_BLUR: f32 = 16.0;
 pub const BUTTON_WIDTH: f32 = 30.5;
 pub const BUTTON_HEIGHT: f32 = 27.0;
 pub const BUTTON_RADIUS: f32 = 4.5;
-pub const BUTTON_FILL: f32 = 0.52;
-pub const BUTTON_BORDER_INK: f32 = 0.25;
 pub const GLYPH: f32 = 14.0;
 pub const LIFETIME_MS: i64 = 5_000;
 pub const ARRIVE_MS: f32 = 600.0;
@@ -54,9 +46,15 @@ pub fn on() -> bool {
 }
 
 pub fn styled(toast: &Toast) -> bool {
-    on() && toast.icon.as_deref() == Some(COPIED_ICON)
-        && toast.action.is_none()
-        && !toast.message.contains('\n')
+    on() && matches!(toast.kind, ToastKind::Info)
+        && toast.icon.as_deref().is_none_or(|icon| icon == COPIED_ICON)
+        && fits_capsule(toast, None)
+}
+
+fn shares(toast: &Toast) -> bool {
+    ["Copied Current URL", "Copied a clean link without trackers"]
+        .into_iter()
+        .any(|copied| crate::i18n::t(copied) == toast.message)
 }
 
 pub fn stack_top(layout: &ChromeLayout, page: Rect, widest: f32) -> f32 {
@@ -93,16 +91,13 @@ pub fn anchored_dy(scale: f32) -> f32 {
 }
 
 fn share_button(c: &Chrome) -> impl IntoElement {
-    let black = gpui::black();
     let emit = c.emit.clone();
     div()
         .flex_none()
         .w(px(BUTTON_WIDTH))
         .h(px(BUTTON_HEIGHT))
         .rounded(px(BUTTON_RADIUS))
-        .bg(gpui::white().opacity(BUTTON_FILL))
-        .border(px(HAIRLINE))
-        .border_color(black.opacity(BUTTON_BORDER_INK))
+        .bg(c.p.text.opacity(BUTTON_INK))
         .flex()
         .items_center()
         .justify_center()
@@ -110,7 +105,7 @@ fn share_button(c: &Chrome) -> impl IntoElement {
             IconButton::new("arc-toast-share", Icon::Share, c.p)
                 .square(BUTTON_HEIGHT, BUTTON_RADIUS)
                 .glyph(GLYPH)
-                .color(black)
+                .color(c.p.text)
                 .tooltip("Share…", c.p)
                 .on_click(move |_, window, cx| {
                     emit.send(
@@ -123,12 +118,7 @@ fn share_button(c: &Chrome) -> impl IntoElement {
 }
 
 pub fn pill(c: &Chrome, toast: &Toast) -> PageHoleShell<gpui::Div> {
-    let black = gpui::black();
-    let tints = &c.look.theme.window_tint;
-    let fill = |saturation, value| {
-        crate::sidebar::group_list::folder_icon::arc_blend_tint(tints, TINT_MIX, saturation, value)
-            .map_or(c.p.toast_fill, hsla)
-    };
+    let share = shares(toast);
     page_hole_shell(
         div()
             .debug_selector(|| "arc-toast".into())
@@ -137,19 +127,19 @@ pub fn pill(c: &Chrome, toast: &Toast) -> PageHoleShell<gpui::Div> {
             .h(px(HEIGHT))
             .rounded(px(RADIUS))
             .border(px(HAIRLINE))
-            .border_color(black.opacity(BORDER_INK))
-            .bg(linear_gradient(
-                180.,
-                linear_color_stop(fill(TOP_SATURATION, TOP_VALUE), 0.),
-                linear_color_stop(fill(BOTTOM_SATURATION, BOTTOM_VALUE), 1.),
-            ))
+            .border_color(c.p.text.opacity(LINE_INK))
+            .bg(if c.look.dark {
+                gpui::hsla(0.0, 0.0, DARK_FILL, 1.0)
+            } else {
+                gpui::white()
+            })
             .shadow(vec![shadow(
-                black.opacity(SHADOW_INK),
+                gpui::black().opacity(SHADOW_INK),
                 SHADOW_Y,
                 SHADOW_BLUR,
             )])
-            .pl(px(PAD_LEFT))
-            .pr(px(PAD_RIGHT))
+            .pl(px(if share { PAD_LEFT } else { PAD_ALONE }))
+            .pr(px(if share { PAD_RIGHT } else { PAD_ALONE }))
             .flex()
             .flex_row()
             .items_center()
@@ -159,10 +149,10 @@ pub fn pill(c: &Chrome, toast: &Toast) -> PageHoleShell<gpui::Div> {
                     .whitespace_nowrap()
                     .text_size(px(FONT))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(black)
+                    .text_color(c.p.text)
                     .child(SharedString::from(toast.message.clone())),
             )
-            .child(share_button(c)),
+            .when(share, |pill| pill.child(share_button(c))),
         RADIUS,
     )
 }

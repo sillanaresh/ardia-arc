@@ -566,3 +566,49 @@ fn the_block_hint_names_the_key_that_resizes_the_block() {
         );
     }
 }
+
+#[gpui::test]
+fn capture_that_starts_with_a_drag_outlines_nothing_until_space(cx: &mut TestAppContext) {
+    let browser = Browser::open(cx);
+    let _look = super::theme_layout::wear(
+        serde_json::json!({"layout": {"show": [crate::window::capture::DRAG_PART]}}),
+    );
+    let pane = still(&browser, cx);
+    hover(&browser, cx, pane, (120.0, 100.0));
+    click(&browser, cx, pane, (120.0, 100.0));
+    assert_eq!(capture_calls(&browser), Vec::<HostCall>::new());
+    assert_eq!(lens(&browser, cx), None);
+    assert!(overlay(&browser, cx).is_some());
+    browser.keys(cx, "space");
+    browser.redraw(cx);
+    let calls = capture_calls(&browser);
+    let [HostCall::CaptureLookup { ask, point, .. }] = calls.as_slice() else {
+        panic!("Space asks for the part under the pointer: {calls:?}");
+    };
+    answer(&browser, cx, *ask, *point, &[INNER], Some(0));
+    assert_eq!(lens(&browser, cx), Some(outline_of(pane, INNER)));
+    browser.keys(cx, "space");
+    assert_eq!(lens(&browser, cx), None);
+    capture_calls(&browser);
+    let mut visual = visual(&browser, cx);
+    visual.simulate_mouse_down(at(pane, (60.0, 50.0)), MouseButton::Left, Modifiers::none());
+    visual.simulate_mouse_move(
+        at(pane, (260.0, 150.0)),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    assert_eq!(
+        browser.drawn(cx, "capture-selection").size,
+        gpui::size(px(200.0), px(100.0))
+    );
+    visual.simulate_mouse_up(
+        at(pane, (260.0, 150.0)),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    visual.run_until_parked();
+    assert!(matches!(
+        capture_calls(&browser).as_slice(),
+        [HostCall::CaptureArea { area, .. }] if (area.w, area.h) == (200.0, 100.0)
+    ));
+}

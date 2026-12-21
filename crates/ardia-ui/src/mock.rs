@@ -373,6 +373,7 @@ struct Recorded {
     site_pages: HashMap<TabId, crate::site::SitePage>,
     site_panels: HashMap<TabId, crate::site::SitePanel>,
     selections: HashMap<TabId, crate::site::model::PageSelection>,
+    highlighted: HashMap<TabId, bool>,
     live_selections: HashMap<TabId, String>,
     replace_notes: HashMap<TabId, crate::host::ReplaceNote>,
     hook_providers: Vec<ardia_state::omnibox::providers::PluginProvider>,
@@ -683,6 +684,10 @@ impl MockUiHost {
 
     pub fn set_site_panel(&self, tab: TabId, panel: crate::site::SitePanel) {
         self.recorded.lock().site_panels.insert(tab, panel);
+    }
+
+    pub fn offer_highlight(&self, tab: TabId, highlighted: bool) {
+        self.recorded.lock().highlighted.insert(tab, highlighted);
     }
 
     pub fn set_page_selection(
@@ -2876,6 +2881,10 @@ impl UiHost for MockUiHost {
             .get(tab_id)
             .map(|panel| panel.translate.clone())
             .unwrap_or_default()
+    }
+
+    fn selection_highlighted(&self, tab_id: &TabId, _: &str) -> Option<bool> {
+        self.recorded.lock().highlighted.get(tab_id).copied()
     }
 
     fn page_selection(&self, tab_id: &TabId) -> Option<crate::site::model::PageSelection> {

@@ -43,14 +43,27 @@ fn label_width(window: &mut Window, text: SharedString) -> f32 {
     )
 }
 
+fn button_width(label: f32) -> f32 {
+    space::ML * 2.0 + PUSH_GLYPH_BOX + space::XS + label
+}
+
 pub fn bar_width(label: f32) -> f32 {
-    space::XS * 2.0 + space::ML * 2.0 + PUSH_GLYPH_BOX + space::XS + label
+    space::XS * 2.0 + button_width(label)
+}
+
+fn highlight_label(highlighted: bool) -> &'static str {
+    if highlighted {
+        "Remove Highlight"
+    } else {
+        "Highlight"
+    }
 }
 
 #[derive(IntoElement)]
 pub struct SelectionBar {
     body: AnyElement,
     selection: PageSelection,
+    highlighted: Option<bool>,
     zoom: f32,
     page: Rect,
     corner_plate: Option<Rect>,
@@ -59,7 +72,10 @@ pub struct SelectionBar {
 
 impl RenderOnce for SelectionBar {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
-        let width = bar_width(search_label_width(window));
+        let marker = self.highlighted.map_or(0.0, |highlighted| {
+            space::XS + button_width(label_width(window, highlight_label(highlighted).into()))
+        });
+        let width = bar_width(search_label_width(window)) + marker;
         let plate = self.corner_plate.map(|plate| {
             Rect::new(
                 plate.x - self.page.x,
@@ -100,6 +116,7 @@ pub fn selection_popover(
     zoom: f64,
     page: Rect,
     shown: Option<&(TabId, PageSelection)>,
+    highlighted: Option<bool>,
 ) -> Option<AnyElement> {
     let (owner, selection) = shown?;
     if owner != tab || !c.state.settings.show_selection_search {
@@ -140,6 +157,22 @@ pub fn selection_popover(
             cx,
         )
     };
+    let highlight = highlighted.map(|highlighted| {
+        let emit = c.emit.clone();
+        let tab_id = tab.clone();
+        PushButton::new("selection-highlight", highlight_label(highlighted), c.p)
+            .icon(Icon::Highlighter)
+            .on_click(move |_, window, cx| {
+                emit.send(
+                    Msg::Site(SiteMsg::Answer(
+                        tab_id.clone(),
+                        SiteAnswer::HighlightSelection,
+                    )),
+                    window,
+                    cx,
+                )
+            })
+    });
     let search = div().debug_selector(|| "selection-search".into()).child(
         PushButton::new("selection-search", "Search", c.p)
             .icon(Icon::Search)
@@ -155,12 +188,19 @@ pub fn selection_popover(
             .flex()
             .flex_row()
             .items_center()
+            .gap(px(space::XS))
             .child(search)
+            .children(highlight.map(|button| {
+                div()
+                    .debug_selector(|| "selection-highlight".into())
+                    .child(button)
+            }))
             .into_any_element();
     Some(
         SelectionBar {
             body,
             selection: selection.clone(),
+            highlighted,
             zoom: zoom as f32,
             page,
             corner_plate: crate::window::caption_buttons::page_corner_plate(c.layout),

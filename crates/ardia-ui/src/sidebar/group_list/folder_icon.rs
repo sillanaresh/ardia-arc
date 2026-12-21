@@ -178,26 +178,6 @@ pub(crate) fn arc_space_tint(tints: &[RgbaColor], saturation: f32) -> Option<Rgb
     strongest_hue(tints).map(|hue| from_hsv(hue, saturation, 1.0))
 }
 
-pub(crate) fn arc_blend_tint(
-    tints: &[RgbaColor],
-    toward_weaker: f32,
-    saturation: f32,
-    value: f32,
-) -> Option<RgbaColor> {
-    let mut ranked: Vec<_> = tints
-        .iter()
-        .map(|tint| (*tint, hue_and_saturation(*tint).map_or(0.0, |(_, s)| s)))
-        .collect();
-    ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
-    let strong = ranked.first()?.0;
-    let blend = ranked
-        .get(1)
-        .map_or(strong, |(weak, _)| mixed(strong, *weak, toward_weaker));
-    hue_and_saturation(blend)
-        .or_else(|| hue_and_saturation(strong))
-        .map(|(hue, _)| from_hsv(hue, saturation, value))
-}
-
 pub(crate) fn arc_palette(tints: &[RgbaColor]) -> Option<folder_art::FolderPalette> {
     let hue = strongest_hue(tints)?;
     let stroke = from_hsv(hue, ARC_STROKE_SATURATION, 1.0);

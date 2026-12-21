@@ -200,12 +200,16 @@ impl BrowserWindowView {
             .filter(|t| !self.state.in_pinned_container(t.id.as_str()) && !t.url.is_empty())
             .map(Arc::as_ref)
             .collect();
-        let count = tabs.len().to_string();
         let Some(text) = link_text(&tabs, markdown) else {
             return;
         };
         cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
-        let message = crate::i18n::tf("Copied {count} Links", &[("count", &count)]);
+        let message = match tabs.len() {
+            1 => crate::i18n::t("Copied 1 Link").to_owned(),
+            count => {
+                crate::i18n::tf("Copied {count} Links", &[("count", &count.to_string())]).into()
+            }
+        };
         let toast = crate::popovers::toast::copied(message, motion_clock::now_ms());
         self.push_toast(toast, window, cx);
     }
@@ -245,7 +249,7 @@ impl BrowserWindowView {
         .detach();
     }
 
-    fn highlight_selection(
+    pub(crate) fn highlight_selection(
         &mut self,
         page: Option<Arc<Tab>>,
         window: &mut Window,

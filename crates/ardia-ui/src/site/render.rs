@@ -94,7 +94,14 @@ pub fn page_layer(
     }
     let data = site_page_of(c, tab);
     let prompts = page_prompts(c, ui, &place, tab, &data);
-    let selection = selection_popover(c, &tab.id, tab.zoom, page, ui.selection_shown.as_ref());
+    let selection = selection_popover(
+        c,
+        &tab.id,
+        tab.zoom,
+        page,
+        ui.selection_shown.as_ref(),
+        ui.selection_highlighted,
+    );
     if prompts.is_none() && selection.is_none() {
         return None;
     }

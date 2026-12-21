@@ -70,10 +70,12 @@ Look at changed defaults as well: `git diff lucius-before-update HEAD -- crates/
 
 | Part | Files |
 | --- | --- |
-| Arc look switches (`spaceName`, `arcFolders`, `arcCommandBar`, `arcFieldButtons`, `arcRows`, `arcToolbar`, `arcToast`, `utilityBelt`) | `crates/ardia-theme/src/theme_look.rs`, switched on by `scripts/personal/install.sh` |
+| Arc look switches (`spaceName`, `arcFolders`, `arcCommandBar`, `arcFieldButtons`, `arcRows`, `arcToolbar`, `arcToast`, `utilityBelt`, `dragCapture`) | `crates/ardia-theme/src/theme_look.rs`, switched on by `scripts/personal/install.sh` |
 | Sidebar, space name row, footer | `crates/ardia-ui/src/sidebar`, `sidebar/space_row.rs` |
 | Command bar and address dropdown | `crates/ardia-ui/src/omnibox/view.rs`, `omnibox/view/arc.rs` |
-| Copied Current URL message | `crates/ardia-ui/src/popovers/arc_toast.rs` |
+| Short messages at the top right | `crates/ardia-ui/src/popovers/arc_toast.rs` |
+| Screenshots start with a plain crosshair | `crates/ardia-ui/src/window/capture`, on with `dragCapture`. Space switches to Ardia's way of picking a part of the page |
+| Highlight and Remove Highlight in the selection bubble | `crates/ardia-ui/src/site/selection.rs`. `highlight.js` selects a whole highlight when it is clicked, so the bubble opens for it. A new `SiteAnswer` must also be listed in `prompt_msg` in `site/mod.rs`, or its click does nothing |
 | Snooze Tab | `crates/ardia-state/src/snooze.rs`, `crates/ardia-app/src/snooze_waker.rs`. Snooze, Auto Reload and Watch share one thread in `timekeeper.rs`. It sleeps until something is due or a setting changes, and has no timer at all when none of them is in use |
 | Auto Reload | `crates/ardia-state/src/auto_reload.rs`, `crates/ardia-app/src/auto_reloader.rs` |
 | Watch for Changes | `crates/ardia-state/src/page_watch.rs`, `crates/ardia-app/src/page_watcher.rs` |
@@ -108,12 +110,13 @@ Changing any of these loses data or signs the owner out:
 | `ArdiaLoginKeychain` is set in the app's `Info.plist` | Without it a personal build can't read saved passwords and signs the owner out everywhere |
 | New lists in the command bar show open tabs, not history | Arc does this, and the owner noticed sites they had never opened |
 | `appIconTintWithTheme` is off by default | The Dock keeps the Armor icon |
-| The update reminder watches Ardia's Chromium version, not Chrome's | An update can only bring in what Ardia has. A reminder the owner can't act on is noise |
+| The update reminder watches Ardia's Chromium version, not Chrome's, and Ardia's stable releases, not its nightlies | An update can only bring in what Ardia has. A reminder the owner can't act on is noise, and Ardia makes a nightly almost every day |
 | Alfred is a plugin with no tools | The browser itself stays free of AI code, as `AGENTS.md` asks. A page can't make it do anything, because it can only write text |
 | Alfred runs the installed `claude` or `codex`, or OpenRouter's free models, never a paid API | The owner asked for this. `src/claude.ts`, `src/codex.ts` and `src/openrouter.ts` are ports of Wingbeat's `ClaudeCode.swift`, `Codex.swift` and `AIChatService.swift`; when Wingbeat's options change, change them here too |
 | Codex always gets its model list from `chatOnlyList` | Codex decides a model's tools from that list. Without the file it would offer tools for files and commands. `codexlist.ts` writes it again each time Lucius starts |
-| The panel of a `bare` dock (`dock_rails.rs`) and the Utility Belt's wheel are white, or neutral grey in dark mode. Never let the space's colour through them | The owner's space is pink. At 0%, 55% and 82% fill the panel looked rosy, and the owner turned down all three. Alfred uses solid ink only for a ready Send button |
+| The panel of a `bare` dock (`dock_rails.rs`), the Utility Belt's wheel and short messages are white, or neutral grey in dark mode. Never let the space's colour through them | The owner's space is pink. At 0%, 55% and 82% fill the panel looked rosy, and the owner turned down all three. Alfred uses solid ink only for a ready Send button |
 | Alfred shows only the newest Luna, Sol and Astra (`FAMILIES` in `codex.ts`) | The owner doesn't want old models listed. `codex debug models` says what the plan has, and the `--bundled` list says what exists, so a missing one is shown faded |
+| Forgotten Links show only in Alfred's panel, not in the sidebar | The owner saw no point in having them in two places, and Arc's sidebar has no such card |
 | Every feature a person starts by hand goes in the Utility Belt | The owner doesn't remember shortcuts. A shortcut can exist as well, and the belt shows it under the name. Features that act on one tab in the sidebar stay in its menu too |
 | Comparing tabs has no separate feature | The owner turned it down. Asking about several tabs covers it |
 | Snoozed, watched and auto-reloading tabs never sync | They belong to this Mac only |
