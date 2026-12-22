@@ -277,6 +277,9 @@ impl BrowserWindowView {
                         _index: index,
                     },
                 );
+                if focused && arc_pane::enabled() {
+                    Self::centre_bar_over(id, window, cx);
+                }
                 continue;
             }
             let Some(pane) = self.split_empty.panes.get_mut(&id) else {
@@ -284,7 +287,9 @@ impl BrowserWindowView {
             };
             let activated = focused && !pane.focused;
             pane.focused = focused;
-            if activated {
+            if activated && arc_pane::enabled() {
+                Self::centre_bar_over(id.clone(), window, cx);
+            } else if activated {
                 pane.typing = true;
                 crate::primitives::text_input::focus_input(&pane.panel.input, window, cx);
                 let tab = id.clone();
@@ -296,6 +301,28 @@ impl BrowserWindowView {
                 });
             }
         }
+    }
+
+    fn centre_bar_over(tab: TabId, window: &mut Window, cx: &mut Context<Self>) {
+        cx.defer_in(window, move |this, window, cx| {
+            if this.active_tab().is_some_and(|t| t.id == tab) {
+                this.open_bar_into(tab, window, cx);
+            }
+        });
+    }
+
+    fn open_bar_into(&mut self, tab: TabId, window: &mut Window, cx: &mut Context<Self>) {
+        if self.panel.is_open() {
+            return;
+        }
+        self.open_panel_aimed(
+            true,
+            None,
+            Some(CommandBarPlacementState::Centred),
+            Some(ardia_state::windows::NewTabTarget::Into(tab)),
+            window,
+            cx,
+        );
     }
 
     pub(crate) fn split_empty_fits(&self, tab: &TabId) -> usize {
@@ -452,6 +479,10 @@ impl BrowserWindowView {
         let Some(pane) = self.split_empty.panes.get_mut(tab) else {
             return false;
         };
+        if arc_pane::enabled() {
+            window.focus(&self.focus, cx);
+            return true;
+        }
         pane.typing = true;
         crate::primitives::text_input::focus_input(&pane.panel.input, window, cx);
         cx.notify();
@@ -501,6 +532,9 @@ impl BrowserWindowView {
         cx: &mut Context<Self>,
     ) {
         match msg {
+            SplitEmptyMsg::StartTyping if arc_pane::enabled() => {
+                self.open_bar_into(tab, window, cx);
+            }
             SplitEmptyMsg::StartTyping => {
                 if let Some(pane) = self.split_empty.panes.get_mut(&tab) {
                     pane.typing = true;
@@ -758,39 +792,49 @@ pub fn split_empty_state(
         .items_center()
         .justify_center()
         .p(px(PANE_PADDING))
-        .when(arc, |pane| pane.bg(arc_pane::empty_fill(c)))
-        .child(
-            p.command_panel("split-empty-panel", radius)
-                .debug_selector(|| "split-empty-panel".into())
-                .w_full()
-                .max_w(px(EMPTY_STATE_WIDTH))
-                .when(p.glass, |panel| {
-                    panel.child(crate::primitives::glass_glow::glass_glow(
-                        radius,
-                        crate::primitives::tokens::HAIRLINE,
-                        p.dark,
-                        None,
-                        Default::default(),
-                    ))
+        .when(arc, |pane| {
+            pane.bg(arc_pane::empty_fill(c))
+                .cursor_pointer()
+                .on_mouse_down(MouseButton::Left, {
+                    let emit = c.emit.clone();
+                    let open = msg(SplitEmptyMsg::StartTyping);
+                    move |_, window, cx| emit.send(open.clone(), window, cx)
                 })
-                .py(px(PANEL_PADDING_Y))
-                .text_color(p.text)
-                .flex()
-                .flex_col()
-                .when(!arc, |panel| {
-                    panel.child(
-                        crate::primitives::tokens::typography::TextRole::Label
-                            .apply(div())
-                            .px(px(space::XL))
-                            .pt(px(space::XS))
-                            .pb(px(space::ML))
-                            .child(TITLE),
-                    )
-                })
-                .child(search)
-                .when(has_rows, |this| this.child(div().h(px(LIST_GAP))))
-                .children(list),
-        )
+        })
+        .when(!arc, |pane| {
+            pane.child(
+                p.command_panel("split-empty-panel", radius)
+                    .debug_selector(|| "split-empty-panel".into())
+                    .w_full()
+                    .max_w(px(EMPTY_STATE_WIDTH))
+                    .when(p.glass, |panel| {
+                        panel.child(crate::primitives::glass_glow::glass_glow(
+                            radius,
+                            crate::primitives::tokens::HAIRLINE,
+                            p.dark,
+                            None,
+                            Default::default(),
+                        ))
+                    })
+                    .py(px(PANEL_PADDING_Y))
+                    .text_color(p.text)
+                    .flex()
+                    .flex_col()
+                    .when(!arc, |panel| {
+                        panel.child(
+                            crate::primitives::tokens::typography::TextRole::Label
+                                .apply(div())
+                                .px(px(space::XL))
+                                .pt(px(space::XS))
+                                .pb(px(space::ML))
+                                .child(TITLE),
+                        )
+                    })
+                    .child(search)
+                    .when(has_rows, |this| this.child(div().h(px(LIST_GAP))))
+                    .children(list),
+            )
+        })
         .into_any_element()
 }
 

@@ -295,3 +295,59 @@ fn the_window_buttons_sit_where_arcs_do(cx: &mut TestAppContext) {
         assert_eq!(view.layout.expect("a layout").lights, Some([20.0, 24.0]));
     });
 }
+
+#[gpui::test]
+fn add_split_opens_the_command_bar_and_a_picked_tab_fills_the_pane(cx: &mut TestAppContext) {
+    let _clock = SteppedClock::start();
+    let _look = wear(serde_json::json!({"layout": {"show": ["arcSplit"]}}));
+    let browser = Browser::open_with(cx, |host| host.enable_page_slots());
+    setting(&browser, cx, "addressBar", "sidebar");
+    let first = browser.active();
+    let other = browser.new_tab(cx, "https://other.example");
+    browser.activate_tab(cx, &first);
+    send_and_park(
+        &browser,
+        cx,
+        Msg::Store(Action::OpenSplitPane {
+            window: browser.window.clone(),
+            side: ardia_state::splits::SplitSide::Right,
+            url: None,
+        }),
+    );
+    browser.settle_split_motion(cx);
+    let empty = browser.active();
+    assert_ne!(empty, first);
+    assert!(
+        browser.view(cx, |view| view.split_empty.panes.contains_key(&empty)),
+        "the empty pane is known"
+    );
+    assert!(browser.view(cx, |view| view.panel.is_open()));
+    let offered = browser.view(cx, |view| {
+        view.panel
+            .result
+            .items
+            .iter()
+            .filter_map(|row| match row {
+                ardia_state::omnibox::Suggestion::Page {
+                    tab_id: Some(tab), ..
+                } => Some(tab.clone()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(offered, vec![other.clone()], "only tabs outside the split");
+    assert!(browser.bounds(cx, "split-empty-panel").is_none());
+    send_and_park(
+        &browser,
+        cx,
+        Msg::Panel(crate::omnibox::PanelMsg::SwitchTo(other.clone())),
+    );
+    browser.settle_split_motion(cx);
+    let state = browser.state();
+    let split = state.split_of(first.as_str()).expect("still split");
+    assert!(
+        split.contains(other.as_str()),
+        "the picked tab fills the pane"
+    );
+    assert!(!split.contains(empty.as_str()));
+}

@@ -1968,12 +1968,18 @@ fn other_tabs_by_use<'a>(
         return (Vec::new(), 0);
     };
     let active = shown.active_tab_ids.get(&shown.profile_id).cloned();
+    let shown_beside = active
+        .as_ref()
+        .and_then(|tab| state.split_of(tab.as_str()))
+        .map(|split| split.tab_ids())
+        .unwrap_or_default();
     let start = StartRows::of(&state.settings.command_bar_start);
     let mut tabs: Vec<_> =
         ardia_state::tab_share::open_tabs_by_use(state, &shown.profile_id, &shown.id)
             .into_iter()
             .filter(|(t, _)| start.keeps(t.pin.as_ref()))
             .filter(|(t, _)| !t.url.is_empty() && Some(&t.id) != active.as_ref())
+            .filter(|(t, _)| !shown_beside.contains(&t.id))
             .collect();
     tabs.sort_by_key(|(_, used)| std::cmp::Reverse(*used));
     (tabs.into_iter().map(|(t, _)| t).collect(), start.limit)

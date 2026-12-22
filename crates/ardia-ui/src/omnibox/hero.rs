@@ -437,6 +437,13 @@ impl BrowserWindowView {
                 self.dismiss_bar(window, cx);
                 super::organize::run_command(self, &id, window, cx);
             }
+            Outcome::Switch { tab, .. } if self.fills_empty_pane(&tab) => {
+                self.dismiss_bar(window, cx);
+                let pane = self.active_tab().map(|active| active.id.clone());
+                if let Some(pane) = pane {
+                    self.dispatch(Action::ReplaceSplitPane { pane, tab }, window, cx);
+                }
+            }
             Outcome::Switch { tab, .. } => {
                 self.dismiss_bar(window, cx);
                 let forward =
@@ -446,6 +453,14 @@ impl BrowserWindowView {
             }
             Outcome::Go { url, disposition } => self.go_from_bar(url, disposition, window, cx),
         }
+    }
+
+    fn fills_empty_pane(&self, tab: &TabId) -> bool {
+        crate::content::toolbar::arc_pane::enabled()
+            && self.active_tab().is_some_and(|active| {
+                crate::content::split_empty::shows_split_empty(&self.state, &active)
+                    && crate::content::split_empty::moves_into_pane(&self.state, &active.id, tab)
+            })
     }
 
     fn go_from_bar(

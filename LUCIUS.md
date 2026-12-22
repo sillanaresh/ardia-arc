@@ -39,7 +39,7 @@ Never install Ardia from its website on the same Mac. Ardia and Lucius share the
 - The command bar (⌘T) floats over the page, and ⌘L opens over the address field. Both list the tabs you already have open, not sites from your history.
 - When the sidebar is hidden, move the pointer to the left edge to see it.
 - Copying an address shows Arc's "Copied Current URL" message.
-- In a split, each page has its own small bar with Back, Forward, the site name and Close. The page in use also has Reload, Copy Link, Site Controls and the split menu, and a border in the space's strong colour.
+- In a split, each page has its own small bar with Back, Forward, the site name and Close. The page in use also has Reload, Copy Link, Site Controls and the split menu, and a border in the space's strong colour. Add Split (Control Shift =) opens the command bar in the middle of the window: pick an open tab or type an address to fill the new pane. Share Split View is left out, because Arc made those links on its own servers.
 - The right-click menus of tabs, split pairs, folders and the space follow Arc's order and wording and have no icons. Archive Tab closes a tab, and you find it again with the box at the bottom left of the sidebar. Everything that Arc doesn't have is under **More** in the same menu.
 
 ### Extra features

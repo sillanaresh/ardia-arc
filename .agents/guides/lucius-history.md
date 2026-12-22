@@ -65,6 +65,7 @@ Not copied, on purpose or because we never found the rule:
 
 - the grey backing that Arc sometimes puts behind a hovered row's close button
 - the second line under a pinned tab, such as "2 Recent"
+- Share Split View, in the split menu and the split pair's menu. Arc made a link to the split on its own servers, and Lucius has no server to host one
 - dark mode, Little Arc and the library. They still look like Ardia's. Arc's versions are written down in the next section, ready to copy if the owner asks
 
 **The sidebar is finished.** On 21 December the owner compared both side by side, called them about 95% the same, felt that the top right of the Lucius sidebar may be slightly darker, and said to leave it. Don't adjust it unless they ask.
@@ -84,7 +85,7 @@ Recorded from Arc 1.178.2 the day before it closed, in a 1280 by 776 window with
 - Each pane has its own bar, 32 tall with a hairline under it, which takes the colour at the top of the page. When the sidebar is hidden, the first pane has the sidebar button before Back. The active one shows Back, Forward, Reload, Copy Link with the site name in the middle, Site Controls, the split menu and Close. The other shows Back, Forward, the site name and Close. The site name itself is centred and the link hangs to its left. On a light page the name is black at 60%, the icons 55% and a resting arrow 25%. On a dark page they are white at 75%, 67% and 25%.
 - Back, Forward and Reload leave the top of the sidebar while a split is open.
 - In the sidebar the pair is one selected row, 36 tall, holding two grey chips 26 tall with an icon and a title each. Pointing at the row shows a cross on each chip. When the pair isn't selected the chips lose their fill.
-- Add Split View is Control Shift =. It opens a pale pane that says "Search or Enter URL…" with the command bar over the window, and closing a pane is Control Shift -.
+- Add Split View is Control Shift =. It opens a pale pane that says "Search or Enter URL…" with the command bar over the window, and closing a pane is Control Shift -. The bar lists your other open tabs, leaving out those already in the split, and the New Tab row is drawn as selected. In Arc's picture the bar sits about 80 points right of the window's centre and 45 higher; one picture wasn't enough to find the rule, so Lucius centres it as the owner asked. Lucius does the same otherwise (`centre_bar_over` in `content/split_empty.rs`, which opens the new tab bar aimed into the empty pane): picking an open tab moves it into the pane, typing an address opens it there, Escape closes the bar and a second Escape removes the empty pane. Clicking the pale pane opens the bar again.
 - Split menu: Move Left, Move Right | Add Right Split, Add Left Split | Separate Tab from Split, Convert to Vertical Split View | Share Split View.
 
 **Little Arc**
@@ -141,6 +142,7 @@ Recorded from Arc 1.178.2 the day before it closed, in a 1280 by 776 window with
 - To see whether Lucius is open use `pgrep -f "^/Applications/Lucius.app/Contents/MacOS/"`. `pgrep -x` misses it.
 - Quote globs such as `'*.rs'` in zsh. Screenshot names from macOS hold a special space before AM or PM, so match them with a glob.
 - The scripts are checked too: no comments, and every `sleep` needs a loop with an end.
+- `cx.on_next_frame` never runs in a test window, so anything it opens is missing there. Use `cx.defer_in` when the work only has to wait for the current update to finish.
 
 **Driving a hidden copy**
 - `try.sh ask '{"method":"input",...}'` clicks and types in the browser's own controls only. For the page itself use DevTools on port 9333, `Input.dispatchMouseEvent` and `Runtime.evaluate`.
